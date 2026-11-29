@@ -1,6 +1,7 @@
 package com.projectx.script.api
 
 import com.projectx.game.input.Key
+import com.projectx.game.items.Item
 import org.projectx.core.game.combat.AbilityType
 import org.projectx.core.game.combat.Effect
 import java.util.function.BooleanSupplier
@@ -329,9 +330,15 @@ private const val FINGER_OF_DEATH_STRUCT = 48297
 private const val FINGER_MAX_NECROSIS = 6
 private const val ADRENALINE_PER_NECROSIS = 10.0
 
-/** Equips the inventory item named [name] with whichever of Wield, Wear or Equip it offers. */
+/**
+ * Equips the inventory item named [name] with whichever of Wield, Wear or Equip it offers. A variant whose name
+ * carries a suffix ("Essence of Finality amulet (black)" for "Essence of Finality") counts when no exact match is held.
+ */
 fun equipFromInventory(name: String): Boolean {
-    val item = inventory.firstOrNull { it.name == name } ?: return false
+    val item = carriedNamed(name) ?: return false
     val option = item.invOps.firstOrNull { it == "Wield" || it == "Wear" || it == "Equip" } ?: return false
     return item.click(option)
 }
+
+private fun carriedNamed(name: String): Item? =
+    inventory.firstOrNull { it.name == name } ?: inventory.firstOrNull { it.name.startsWith("$name ") }

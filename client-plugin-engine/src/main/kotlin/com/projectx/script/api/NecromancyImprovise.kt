@@ -41,8 +41,7 @@ internal object NecromancyImprovise {
         }
 
         if (spend) {
-            if (deathGrasp?.active() != true && inventory.any { it.name == ESSENCE_OF_FINALITY } && adrenaline > 23) {
-                equipFromInventory(ESSENCE_OF_FINALITY)
+            if (deathGrasp?.active() != true && adrenaline > 23 && equipFromInventory(ESSENCE_OF_FINALITY)) {
                 return ESSENCE_OF_FINALITY
             }
             if (inventory.any { it.name == "Salve amulet (e)" }) equipFromInventory("Salve amulet (e)")
