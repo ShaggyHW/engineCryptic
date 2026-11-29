@@ -1487,7 +1487,10 @@ private const val MINING_STAMINA_VARBIT = 43187
 val miningStamina get() = varps.getVarBit(MINING_STAMINA_VARBIT)
 val isStunned get()= localPlayer.spotAnims.any { it.id == 4531 }
 
-val combatTarget get() = npcs.values.firstOrNull { npc -> npc.spotAnims.any { it.id in 9082..9086 || it.id in 9102..9106 } }
+/** The NPC under the target reticle, or else the attackable NPC the player is fighting: the reticle is not always drawn. */
+val combatTarget: NPC?
+    get() = npcs.values.firstOrNull { npc -> npc.spotAnims.any { it.id in 9082..9086 || it.id in 9102..9106 } }
+        ?: npcs.values.firstOrNull { it.serverIndex == localPlayer.interactionSid && it.hasOption("Attack") }
 val hasCombatTarget get() = combatTarget != null
 
 /** The action bar slot holding any of [itemIds], or null when none is on the bar. */
