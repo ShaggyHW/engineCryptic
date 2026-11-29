@@ -104,16 +104,17 @@ fun NumberInput(value: Int, onValue: (Int) -> Unit, range: IntRange = Int.MIN_VA
             write = { draft = it },
             maxLength = 11,
             accepts = { it.isDigit() || it == '-' },
-            onFocus = { draft = current.toString() },
+            // Typing replaces the value rather than appending to it, which turned 40 then 55 into an out-of-range 4055.
+            onFocus = { draft = "" },
             onDone = {
-                draft?.toIntOrNull()?.let { if (it in range && it != current) commit(it) }
+                draft?.toIntOrNull()?.coerceIn(range)?.let { if (it != current) commit(it) }
                 draft = null
             },
         )
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         StepButton(Glyph.Minus, enabled = value - step >= range.first) { onValue(value - step) }
-        TextInput(field, "", width - 64.dp, mono = true)
+        TextInput(field, value.toString(), width - 64.dp, mono = true)
         StepButton(Glyph.Plus, enabled = value + step <= range.last) { onValue(value + step) }
     }
 }
