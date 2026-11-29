@@ -138,6 +138,10 @@ pub fn extract_id_token_from_fragment(url: &str) -> Option<String> {
 /// instead of reporting a login failure.
 pub const CONSENT_CANCELLED: &str = "consent wait cancelled";
 
+/// How long the consent page has to redirect back once it opens. Jagex's consent step can be slow to load and
+/// can ask for another check, and a shorter wait failed logins while their service was struggling.
+pub const CONSENT_WAIT: Duration = Duration::from_secs(120);
+
 /// Start a local HTTP server on port 80 to capture the OAuth consent redirect.
 ///
 /// The consent flow redirects to `http://localhost#id_token=...`. Since the
@@ -147,7 +151,7 @@ pub const CONSENT_CANCELLED: &str = "consent wait cancelled";
 ///
 /// Returns a `JoinHandle` that resolves to the extracted `id_token`. Setting
 /// `cancel` makes the accept loop exit promptly and release port 80 — without it
-/// a closed login window would keep the port bound for the full 60s deadline and
+/// a closed login window would keep the port bound for the whole [`CONSENT_WAIT`] and
 /// break the next attempt.
 ///
 /// Fails if port 80 can't be bound (requires CAP_NET_BIND_SERVICE or
@@ -160,7 +164,7 @@ pub fn start_consent_callback_server(
     log::info!("Consent callback server bound to 127.0.0.1:80");
 
     let handle = std::thread::spawn(move || -> Result<String> {
-        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        let deadline = std::time::Instant::now() + CONSENT_WAIT;
 
         let html_page = r#"<!DOCTYPE html><html><body>
 <p>Completing login...</p>
@@ -179,7 +183,7 @@ fetch('/callback?' + location.hash.slice(1))
             }
             let remaining = deadline.saturating_duration_since(std::time::Instant::now());
             if remaining.is_zero() {
-                return Err(anyhow!("Consent callback timed out (60s)"));
+                return Err(anyhow!("Consent callback timed out ({}s)", CONSENT_WAIT.as_secs()));
             }
 
             match listener.accept() {
