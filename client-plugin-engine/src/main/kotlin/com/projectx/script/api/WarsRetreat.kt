@@ -66,6 +66,7 @@ class WarsRetreatTrip @JvmOverloads constructor(
 
     internal val done = mutableSetOf<WarsRetreatTask>()
     internal var finished = false
+    internal var unchangedPresetLoads = 0
 
     /** The stops this visit has already finished, which [runWarsRetreatTrip] does not run again. */
     val completed: Set<WarsRetreatTask> get() = done
@@ -74,6 +75,7 @@ class WarsRetreatTrip @JvmOverloads constructor(
     fun reset() {
         done.clear()
         finished = false
+        unchangedPresetLoads = 0
     }
 }
 
@@ -113,6 +115,7 @@ suspend fun Script.runWarsRetreatTrip(trip: WarsRetreatTrip): Boolean {
 }
 
 private const val POLL_MILLIS = 30
+private const val PRESET_ATTEMPTS = 3
 
 private suspend fun Script.settle() = delay(gaussian(190, 70))
 
@@ -145,6 +148,12 @@ private suspend fun Script.loadPreset(trip: WarsRetreatTrip): Boolean {
         settle()
         return loadPreset(trip)
     }
+    // A click as the teleport lands loads nothing; capped, since a backpack already matching the preset never changes.
+    if (wornAndCarried() == before && ++trip.unchangedPresetLoads < PRESET_ATTEMPTS) {
+        settle()
+        return false
+    }
+    trip.unchangedPresetLoads = 0
     if (trip.waitForFullHealth) awaitFullHealth(trip)
     settle()
     return true
