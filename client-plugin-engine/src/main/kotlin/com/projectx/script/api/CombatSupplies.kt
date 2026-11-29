@@ -2,6 +2,8 @@ package com.projectx.script.api
 
 import com.projectx.game.items.Item
 import org.projectx.core.game.combat.EffectType
+import world.gregs.voidps.cache.Cache
+import world.gregs.voidps.gameval.Gameval
 import java.util.function.BooleanSupplier
 
 /** A health or prayer level at or below which something is used: a fixed amount, or a percentage of the maximum. */
@@ -112,25 +114,37 @@ class CombatSupplies @JvmOverloads constructor(
         if (stock(Kind.FOOD) + stock(Kind.JELLYFISH) + stock(Kind.BREW) == 0) return teleportOut("health") || used
         if (!ready(lastEat) && !ready(lastDrink)) return used
 
+        // Each heal is counted towards the next decision, so a second item is only used when the first cannot lift
+        // health back over that item's own threshold.
+        var projected = current
+        fun stillWants(threshold: Threshold) = threshold.reached(projected, max)
+
         var solid = wantsFood
         val jellyFirst = preferJellyfishAboveAdrenaline?.let { adrenaline >= it } == true
         if (ready(lastEat)) {
-            if (jellyFirst && wantsJellyfish && eat(Kind.JELLYFISH)) {
-                used = true
-                solid = false
-                comboBrew()
+            if (jellyFirst && wantsJellyfish) {
+                eat(Kind.JELLYFISH, current, max)?.let {
+                    projected += it
+                    used = true
+                    solid = false
+                    comboBrew()
+                }
             }
-            if (solid && eat(Kind.FOOD)) used = true
-            if (!jellyFirst && wantsJellyfish && eat(Kind.JELLYFISH)) {
-                used = true
-                comboBrew()
+            if (solid && stillWants(food)) eat(Kind.FOOD, current, max)?.let { projected += it; used = true }
+            if (!jellyFirst && stillWants(jellyfish)) {
+                eat(Kind.JELLYFISH, current, max)?.let {
+                    projected += it
+                    used = true
+                    comboBrew()
+                }
             }
         }
-        if (wantsBrew && ready(lastDrink)) {
+        if (stillWants(healingPotion) && ready(lastDrink)) {
             val brew = first(Kind.BREW)
             if (brew != null && brew.click(1)) {
                 lastDrink = currentTick()
                 if (brew.name.contains(SARADOMIN_BREW)) brewSips++
+                log("drank ${brew.name} at $current/$max")
                 used = true
             }
         }
@@ -191,13 +205,16 @@ class CombatSupplies @JvmOverloads constructor(
         }
     }
 
-    private fun eat(kind: Kind): Boolean {
-        val item = first(kind) ?: return false
-        if (!item.click(1)) return false
+    /** Eats the first item of [kind]; the life points it heals, or null when nothing was eaten. */
+    private fun eat(kind: Kind, health: Int, max: Int): Int? {
+        val item = first(kind) ?: return null
+        if (!item.click(1)) return null
         lastEat = currentTick()
-        log("ate ${item.name}")
-        return true
+        log("ate ${item.name} at $health/$max")
+        return healOf(item)
     }
+
+    private fun healOf(item: Item): Int = Cache.obj(item.id)?.getParamInt(FOOD_HEAL, 0) ?: 0
 
     private fun comboBrew() {
         if (!comboBrewWithJellyfish || !ready(lastDrink)) return
@@ -249,6 +266,7 @@ class CombatSupplies @JvmOverloads constructor(
         private const val MAX_BUFF_FAILURES = 5
         private const val WARS_RETREAT_TELEPORT = "War's Retreat Teleport"
         private const val SARADOMIN_BREW = "Saradomin brew"
+        private val FOOD_HEAL = Gameval.requireId(Gameval.PARAM, "food_heal")
         private val COLOUR_TAG = Regex("<col=[0-9a-fA-F]+>")
 
         private val PRAYER = listOf(
