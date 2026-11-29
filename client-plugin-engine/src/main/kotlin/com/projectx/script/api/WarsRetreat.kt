@@ -39,7 +39,8 @@ object WarsRetreat {
  * One visit to War's Retreat between kills: [order] lists the stops, and each runs only when it is enabled and
  * still needed. The bank loads the last preset, the altar restores prayer, the crystal fills adrenaline, conjures
  * are summoned, [prebuild] runs on a training dummy until [prebuildDone], and the trip ends through the boss portal
- * named [portalName]. When the bank asks for a PIN, [bankPin] is entered.
+ * named [portalName]. When the bank asks for a PIN, [bankPin] is entered. With [waitForFullHealth], the trip waits for
+ * full health once the preset has loaded, and again before the portal.
  *
  * With [advancedMovement], the long walks are cut short the way players do it: a Dive from the teleport arrival
  * to the bank, and a Surge then Dive from the bank north to the crystal or portal, each taken [advancedMovementChance]
@@ -144,8 +145,15 @@ private suspend fun Script.loadPreset(trip: WarsRetreatTrip): Boolean {
         settle()
         return loadPreset(trip)
     }
+    if (trip.waitForFullHealth) awaitFullHealth(trip)
     settle()
     return true
+}
+
+private suspend fun Script.awaitFullHealth(trip: WarsRetreatTrip) {
+    if (healthCurrent >= healthMax) return
+    trip.lastAction = "Waiting for full health"
+    delayUntil(gaussian(60_000L, 8000L), POLL_MILLIS) { healthCurrent >= healthMax }
 }
 
 private suspend fun Script.restorePrayer(trip: WarsRetreatTrip): Boolean {
@@ -190,10 +198,7 @@ private suspend fun Script.prebuild(trip: WarsRetreatTrip): Boolean {
 }
 
 private suspend fun Script.enterPortal(trip: WarsRetreatTrip): Boolean {
-    if (trip.waitForFullHealth && healthCurrent < healthMax) {
-        trip.lastAction = "Waiting for full health"
-        delayUntil(gaussian(60_000L, 8000L), POLL_MILLIS) { healthCurrent >= healthMax }
-    }
+    if (trip.waitForFullHealth) awaitFullHealth(trip)
     trip.lastAction = "Entering ${trip.portalName}"
     val portal = findClosestObject(trip.portalName ?: return true, 60) ?: return false
     if (trip.advancedMovement) moveNorth(trip, portalApproach(portal))
