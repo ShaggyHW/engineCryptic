@@ -40,6 +40,7 @@ object Banks {
         BankSite("Canifis", Tile.of(3511, 3480, 0)),
         BankSite("Menaphos", Tile.of(3235, 2761, 0)),
         BankSite("Heavenhythe", Tile.of(3499, 1431, 0)),
+        BankSite("Prifddinas", Tile.of(2203, 3367, 1)),
     )
 
     /** The listed banks in order of straight-line distance from [from], nearest first. */
@@ -111,8 +112,7 @@ private fun loadLastPresetInReach(): Boolean =
     loadLastPresetClosestBank(checkReachable = true, range = BANK_REACH) || loadLastPresetClosestBank(range = ACROSS_COUNTER)
 
 private suspend fun Script.openBankInReach(bankPin: String?): Boolean {
-    // Bankers behind a counter, as at the Grand Exchange, can't be walked up to but are banked with across it.
-    if (!openClosestBank(checkReachable = true, range = BANK_REACH) && !openClosestBank(range = ACROSS_COUNTER)) return false
+    if (!clickBankInReach()) return false
     delayUntil(gaussian(6000L, 1_440_000L)) { bankOpen || BankPin.isOpen }
     if (BankPin.isOpen) {
         if (bankPin == null) delayUntil(gaussian(90_000L, 100_000_000L)) { !BankPin.isOpen }
@@ -120,6 +120,17 @@ private suspend fun Script.openBankInReach(bankPin: String?): Boolean {
         delayUntil(gaussian(3000L, 490_000L)) { bankOpen }
     }
     return bankOpen
+}
+
+/**
+ * Bankers behind a counter, as at the Grand Exchange and Prifddinas, can't be walked up to but are banked with across
+ * it, so one a few tiles off is reached by walking up to its counter first.
+ */
+private suspend fun Script.clickBankInReach(): Boolean {
+    if (openClosestBank(checkReachable = true, range = BANK_REACH) || openClosestBank(range = ACROSS_COUNTER)) return true
+    val counter = BankReach.closestBankTile(BANK_REACH) ?: return false
+    if (!webWalk(counter, ACROSS_COUNTER - 1).isSuccess) return false
+    return openClosestBank(range = ACROSS_COUNTER)
 }
 
 /**

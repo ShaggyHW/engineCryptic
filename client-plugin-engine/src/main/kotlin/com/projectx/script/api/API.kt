@@ -1037,6 +1037,19 @@ private fun interactClosestBank(
     }
 }
 
+/** Where the nearest thing that opens a bank stands within [range], whether or not it can be walked up to. */
+internal object BankReach {
+    fun closestBankTile(range: Int): Tile? {
+        val here = localPlayer.tile
+        val obj = findClosestObjectToTile(here, range, false) { bankOption(it::hasOption, it.name()) != null }
+        val npc = findClosestNPC(range, false) { bankOption(it::hasOption, it.name()) != null }
+        return when {
+            obj != null && (npc == null || here.getDistance(obj.tile) <= here.getDistance(npc.tile)) -> obj.tile
+            else -> npc?.tile
+        }
+    }
+}
+
 /** Opens the nearest bank booth, counter, chest or banker. */
 @JvmOverloads
 fun openClosestBank(checkReachable: Boolean = false, range: Int = 20): Boolean =
