@@ -20,6 +20,7 @@ internal object NecromancyImprovise {
     private const val FINGER_ADRENALINE = 60
     private const val ADRENALINE_PER_NECROSIS = 10
     private const val MAX_SOULS = 5
+    private val SPENDERS = listOf("Living Death", "Death Skulls")
 
     private val putridZombie by lazy { effectNamed("Putrid Zombie") }
     private val deathGrasp by lazy { effectNamed("Death Grasp") }
@@ -45,6 +46,7 @@ internal object NecromancyImprovise {
                 return ESSENCE_OF_FINALITY
             }
             if (inventory.any { it.name == "Salve amulet (e)" }) equipFromInventory("Salve amulet (e)")
+            SPENDERS.firstOrNull { abilityUsable(it) }?.let { return it }
             if (fingers > 0) return FINGER_OF_DEATH
         }
 
