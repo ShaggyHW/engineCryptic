@@ -912,9 +912,26 @@ fun interactComponent(optionNum: Int, interfaceId: Int, componentId: Int, slotId
 fun isComponentOnScreen(interfaceId: Int, componentId: Int): Boolean =
     runCatching { interfaces.getComponentRaw(interfaceId, componentId)?.onScreen == true }.getOrDefault(false)
 
-fun openAreaLoot() = interactComponent(1, 1678, 7)
-fun lootAllAreaLoot() = interactComponent(1, 1622, 21)
-fun lootCustomAllAreaLoot() = interactComponent(1, 1622, 30)
+/**
+ * Opens Area Loot: Take on the nearest pile within [AREA_LOOT_PILE_RANGE] tiles, which walks there and opens the
+ * window when the game's Area Loot is on, otherwise the Drop Log's Loot button when that window is up.
+ */
+fun openAreaLoot(): Boolean {
+    val here = localPlayer.tile
+    val pile = groundItems.filter { it.plane == here.plane && here.getDistance(it.tile) <= AREA_LOOT_PILE_RANGE }
+        .minByOrNull { here.getDistance(it.tile) }
+    return pile?.interact("Take") == true || DROPLOG_LOOT.click(1)
+}
+
+fun lootAllAreaLoot(): Boolean = AREA_LOOT_ALL.click(1)
+fun lootCustomAllAreaLoot(): Boolean = AREA_LOOT_CUSTOM.click(1)
+
+private const val AREA_LOOT_PILE_RANGE = 15
+private val DROPLOG_LOOT by lazy { componentSlot("droplog:loot_button_click") }
+private val AREA_LOOT_ALL by lazy { componentSlot("toplevel_v2_loot:loot_all_button_active_layer") }
+private val AREA_LOOT_CUSTOM by lazy { componentSlot("toplevel_v2_loot:loot_custom_button_active_layer") }
+
+private fun componentSlot(name: String): IFSlot = Gameval.requireComponentHash(name).let { IFSlot(it ushr 16, it and 0xFFFF) }
 
 val areaLootContainsHoldableItems: Boolean
     get() {
