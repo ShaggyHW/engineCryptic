@@ -6,6 +6,7 @@ import com.google.gson.JsonParser
 import com.projectx.script.Script
 import com.projectx.script.ScriptDescription
 import com.projectx.script.ScriptExecutor
+import com.projectx.script.api.StopGuards
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -47,6 +48,8 @@ data class StorePrices(val week: Int, val fortnight: Int, val month: Int, val sa
 object Entitlements {
 
     private const val ENFORCE_SECONDS = 60L
+    private const val LAPSED_POLL_MS = 600L
+    private val SAFE_STOP_LIMIT_NANOS = TimeUnit.MINUTES.toNanos(15)
     private const val REFRESH_SECONDS = 5L * 60L
     private const val WATCHED_REFRESH_SECONDS = 30L
     private const val GAME = "rs3"
@@ -69,6 +72,10 @@ object Entitlements {
     private val iconUrls = ConcurrentHashMap<String, String>()
     private val warned = ConcurrentHashMap.newKeySet<String>()
     private val perInstance = ConcurrentHashMap.newKeySet<String>()
+
+    // Running scripts whose access has ended, with when it was noticed; each stops at its next safe moment.
+    private val lapsed = ConcurrentHashMap<Script, Long>()
+    private var lapsedPolledAt = 0L
 
     @Volatile private var lastAnsweredNanos = Long.MIN_VALUE / 2
     @Volatile private var lastAskedNanos = Long.MIN_VALUE / 2
@@ -244,16 +251,38 @@ object Entitlements {
     private fun enforce() {
         for (script in ScriptExecutor.activeScripts.toList()) {
             val name = nameOf(script)
-            if (isPaid(name) && !isEntitled(name)) {
-                println(
-                    if (name in free) "[store] your free access to $name has run out; renew it free on the store. ${storeUrls[name] ?: storeBase()}"
-                    else "[store] access to $name has ended; stopping it."
-                )
-                RunReports.markStop(script.javaClass, RunEnd.ACCESS_ENDED)
-                runCatching { script.stop() }
+            if (!isPaid(name) || isEntitled(name)) {
+                lapsed.remove(script)
+                continue
             }
+            if (lapsed.putIfAbsent(script, System.nanoTime()) != null) continue
+            println(
+                (if (name in free) "[store] your free access to $name has run out; renew it free on the store. ${storeUrls[name] ?: storeBase()}"
+                else "[store] access to $name has ended.") + " It stops at its next safe moment, within 15 minutes."
+            )
         }
     }
+
+    /** On the game thread: stops each script whose access ended once it says it's safe to, or once the wait is up. */
+    fun tickLapsed() {
+        val now = System.currentTimeMillis()
+        if (now - lapsedPolledAt < LAPSED_POLL_MS) return
+        lapsedPolledAt = now
+        val running = ScriptExecutor.activeScripts.toList()
+        StopGuards.keepOnly(running)
+        if (lapsed.isEmpty()) return
+        val nowNanos = System.nanoTime()
+        lapsed.entries.removeIf { (script, since) ->
+            if (script !in running || isEntitled(nameOf(script))) return@removeIf true
+            if (!stopsNow(nowNanos - since, StopGuards.safeToStop(script))) return@removeIf false
+            println("[store] stopping ${nameOf(script)}: its access has ended.")
+            RunReports.markStop(script.javaClass, RunEnd.ACCESS_ENDED)
+            script.stop()
+            true
+        }
+    }
+
+    internal fun stopsNow(waitedNanos: Long, safe: Boolean): Boolean = safe || waitedNanos >= SAFE_STOP_LIMIT_NANOS
 
     fun refresh(): Check {
         lastAskedNanos = System.nanoTime()

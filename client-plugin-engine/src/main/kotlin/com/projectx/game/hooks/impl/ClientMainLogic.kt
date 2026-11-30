@@ -26,6 +26,7 @@ import com.projectx.script.ScriptExecutor
 import com.projectx.scheduler.ScriptPlans
 import com.projectx.store.RareDrops
 import com.projectx.store.RunReports
+import com.projectx.store.Entitlements
 import com.projectx.traversal.MasterFarmerHat
 import com.projectx.traversal.local.LocalNav
 import com.projectx.ui.UIState
@@ -55,6 +56,7 @@ object ClientMainLogic {
                 ScriptExecutor.mainLogic()
                 RunReports.tick()
                 RareDrops.tick()
+                Entitlements.tickLapsed()
                 ScriptPlans.tick()
                 MasterFarmerHat.tick()
                 CS2Executor.mainLogicTick()

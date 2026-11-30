@@ -24,6 +24,7 @@ import com.projectx.script.MultiSelectConfigItem;
 import com.projectx.script.ScriptDescription;
 import com.projectx.script.Wait;
 import com.projectx.script.api.ActionPacer;
+import com.projectx.script.api.StopGuardKt;
 import com.projectx.script.api.Area;
 import com.projectx.script.api.BankSite;
 import com.projectx.script.api.Banks;
@@ -73,6 +74,8 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
 
     @Override
     public Wait onLoop() {
+        StopGuardKt.stopOnlyWhen(this, () -> !castWorked);
+
         // Tile-taking helpers, in coordinate form.
         SceneObject rock = findClosestObjectToTile(3200, 3200, 0, "Rocks");
         SceneObject tree = findClosestObjectToTile(3200, 3200, 0, range.getValue(), false, o -> o.hasOption("Chop down"));
