@@ -84,7 +84,7 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    jvmArgs("--enable-preview")
+    jvmArgs("--enable-preview", "--add-exports=java.base/jdk.internal.vm=ALL-UNNAMED")
     // Opt-in inputs for tests that otherwise skip: fixture regeneration, and a cache copy for route tests. Gradle
     // does not forward -D to the test JVM, so the few properties that drive them are passed through by name.
     for (name in listOf("projectx.regenerateSchemaMirror", "projectx.testCache")) {

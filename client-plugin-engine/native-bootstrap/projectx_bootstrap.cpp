@@ -406,6 +406,8 @@ void *initialize_projectx(void *base_address) {
                   "-XX:ErrorFile=%s/.projectx/logs/hs_err_pid%%p.log", home);
 
     options[option_count++].optionString = const_cast<char *>("--enable-native-access=ALL-UNNAMED");
+    // BlockingScript runs a script's blocking body on the game thread through the JDK's own continuations.
+    options[option_count++].optionString = const_cast<char *>("--add-exports=java.base/jdk.internal.vm=ALL-UNNAMED");
     options[option_count++].optionString = classpath_option;
     options[option_count++].optionString = librarypath_option;
     options[option_count++].optionString = const_cast<char *>("-verbose:jni");
