@@ -47,32 +47,32 @@ class HintIcon(
          * anywhere, and with no pointer chasing it cannot fault the way a scene-graph walk can.
          */
         @JvmStatic
-        fun all(): List<HintIcon> = runCatching {
+        fun all(): List<HintIcon> {
             val list = Bootstrap.client.ptr.readLong(OClient.HINTARROW_LIST)
             if (list == 0L) return emptyList()
-            val plane = runCatching { localPlayer.tile.level }.getOrDefault(0)
-            (0 until OHintArrowList.SLOT_COUNT).mapNotNull { slot ->
+            val plane = localPlayer.tile.level
+            return (0 until OHintArrowList.SLOT_COUNT).mapNotNull { slot ->
                 if (slotPointer(list, slot) == 0L) null else descriptor(list, slot, plane)
             }
-        }.getOrDefault(emptyList())
+        }
 
         /** The tiles the live hints point at. */
         @JvmStatic
         fun tiles(): List<Tile> = all().map { it.tile }
 
         /** A slot is live exactly when its arrow entity pointer is set; the clear path nulls it. */
-        private fun slotPointer(list: Long, slot: Int) = runCatching {
+        private fun slotPointer(list: Long, slot: Int): Long {
             val address = list + OHintArrowList.ARROW_SLOTS + slot * Long.SIZE_BYTES
-            address.toMemorySegment(Long.SIZE_BYTES.toLong()).readLong(0L)
-        }.getOrDefault(0L)
+            return address.toMemorySegment(Long.SIZE_BYTES.toLong()).readLong(0L)
+        }
 
-        private fun descriptor(list: Long, slot: Int, plane: Int): HintIcon? = runCatching {
+        private fun descriptor(list: Long, slot: Int, plane: Int): HintIcon? {
             val base = list + OHintArrowList.DESCRIPTORS + slot * OHintArrowList.DESCRIPTOR_STRIDE
             val record = base.toMemorySegment(OHintArrowList.DESCRIPTOR_STRIDE)
             val fineX = record.readFloat(OHintArrowDescriptor.FINE_X)
             val fineY = record.readFloat(OHintArrowDescriptor.FINE_Y)
             if (fineX < TILE_FINE || fineY < TILE_FINE) return null
-            HintIcon(
+            return HintIcon(
                 slot = slot,
                 kind = record.readInt(OHintArrowDescriptor.KIND),
                 targetIndex = record.readInt(OHintArrowDescriptor.TARGET_INDEX),
@@ -81,6 +81,6 @@ class HintIcon(
                 height = record.readFloat(OHintArrowDescriptor.HEIGHT),
                 plane = plane,
             )
-        }.getOrNull()
+        }
     }
 }

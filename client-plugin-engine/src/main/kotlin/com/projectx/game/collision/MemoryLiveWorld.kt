@@ -20,9 +20,9 @@ import java.nio.ByteOrder
 import kotlin.math.roundToInt
 
 /**
- * The live world read through [PlatformMemory], which lets the kernel check every page: a pointer the client freed
- * a moment ago reads as a failure instead of faulting the game, so the worker thread may chase pointers the game
- * thread is changing. A read that tears is caught by the shape checks (sizes, counts, ids) and costs one pass.
+ * The live world read through [PlatformMemory] from the collision worker thread. A pointer the kernel won't read
+ * throws [MemoryReadException], which fails the whole pass and is logged with its address instead of being read as
+ * "nothing there"; the next pass starts afresh. A null pointer still means an empty slot.
  */
 internal class MemoryLiveWorld(private val clientAddress: Long, private val localEntity: () -> Long) : LiveWorld {
     private val bytes = ByteArray(BUFFER_BYTES)

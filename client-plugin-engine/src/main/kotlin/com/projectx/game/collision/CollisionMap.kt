@@ -8,9 +8,9 @@ import kotlin.math.sign
  * The live collision map: the 192x192 tiles (3x3 map squares, all four planes) around the player, composed from the
  * client's own memory by a [CollisionWorker] on its own thread and published as immutable [CollisionSnapshot]s.
  *
- * Reads are free and safe from any thread (a volatile swap, no copying). The game thread only keeps the worker told
- * where the local player is ([feed]); the worker reads the client through [MemoryLiveWorld], whose reads cannot
- * fault, so nothing it does can stall or crash the game thread.
+ * Reads are free and safe from any thread (a volatile swap, no copying). The game thread keeps the worker told where
+ * the local player is ([feed]) and, each tick, lets it read the client's memory for a moment while the game stands
+ * still ([serveReads]), so the worker never races the game thread over a pointer it is changing.
  *
  * The grids are for size-1 movers. A step that would leave the window is never allowed: ask [CollisionSnapshot.contains]
  * to tell "edge" from "blocked".
@@ -41,6 +41,8 @@ internal object CollisionMap {
 
     @Volatile
     private var localEntityAt = 0L
+
+    private val readWindow = ReadWindow()
 
     /** This client's offset table carries what the reader needs (or a test map is installed). */
     val supported: Boolean get() = testSnapshot != null || MemoryLiveWorld.supported
@@ -134,10 +136,15 @@ internal object CollisionMap {
     private fun currentEntity(): Long =
         if (System.currentTimeMillis() - localEntityAt > ENTITY_STALE_MS) 0L else localEntity
 
+    /** Game thread, once a tick: park briefly while the worker reads live memory, if it is waiting to. */
+    fun serveReads() {
+        if (thread != null) readWindow.serve()
+    }
+
     @Synchronized
     private fun start(clientAddress: Long) {
         if (thread != null) return
-        val live = MemoryLiveWorld(clientAddress, ::currentEntity)
+        val live = WindowedLiveWorld(MemoryLiveWorld(clientAddress, ::currentEntity), readWindow)
         val started = CollisionWorker(live, CacheStaticWorld, { published = it })
         worker = started
         thread = Thread({ run(started, live) }, "projectx-collision").apply {
@@ -163,6 +170,8 @@ internal object CollisionMap {
                 return
             } catch (t: Throwable) {
                 println("[CollisionMap] pass failed: $t")
+            } finally {
+                readWindow.release()
             }
         }
     }

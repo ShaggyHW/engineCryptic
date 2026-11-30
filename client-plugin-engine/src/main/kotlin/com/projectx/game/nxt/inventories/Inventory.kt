@@ -144,16 +144,12 @@ class ObjVarDomain(raw: MemorySegment) : EastlHashTable(raw.atLeast(OObjVarDomai
     val ptr: MemorySegment = raw.atLeast(OObjVarDomain.extent)
     /** The hash table's bucket-array pointer must be non-null before any bucket walk. */
     val isValid: Boolean
-        get() = runCatching { bucketArray.address() != 0L }.getOrDefault(false)
+        get() = bucketArray.address() != 0L
 
     fun getVar(id: Int) = if (!isValid) 0 else (get(id)?.readInt() ?: 0)
     fun getVarBit(id: Int): Int {
         if (!isValid) return 0
-        try {
-            val type = Cache.varbit(id) ?: return 0
-            return getVar(type.baseVar) shr type.startBit and BIT_MASKS[type.endBit - type.startBit]
-        } catch (e: Throwable) {
-            return 0
-        }
+        val type = Cache.varbit(id) ?: return 0
+        return getVar(type.baseVar) shr type.startBit and BIT_MASKS[type.endBit - type.startBit]
     }
 }

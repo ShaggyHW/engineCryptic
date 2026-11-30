@@ -30,6 +30,7 @@ import com.projectx.traversal.MasterFarmerHat
 import com.projectx.traversal.local.LocalNav
 import com.projectx.ui.UIState
 import com.projectx.ui.backend.rendering.UiFrameProducer
+import com.projectx.game.collision.CollisionMap
 import java.lang.foreign.MemorySegment
 
 object ClientMainLogic {
@@ -50,6 +51,7 @@ object ClientMainLogic {
                 MainLogicTickQueue.drain()
                 MainStateWatch.tick()
                 LocalNav.tick()
+                CollisionMap.serveReads()
                 ScriptExecutor.mainLogic()
                 RunReports.tick()
                 RareDrops.tick()

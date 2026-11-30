@@ -139,7 +139,7 @@ class InterfaceComponent(raw: MemorySegment) {
 
     /** Whether this component is drawn right now: it has geometry, and it and every ancestor are drawn by their parent. */
     val onScreen: Boolean
-        get() = runCatching { hasGeometry && ComponentEvents.drawnChain(this) }.getOrDefault(false)
+        get() = hasGeometry && ComponentEvents.drawnChain(this)
 
     private val hasGeometry: Boolean
         get() = screenWidth > 0 || screenHeight > 0 || parentRelX != 0 || parentRelY != 0

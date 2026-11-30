@@ -15,48 +15,40 @@ import kotlin.math.roundToInt
 
 class HintArrow(raw: MemorySegment) : Entity(raw) {
     private fun targetTileFromTargetPos(): Tile? {
-        val x = runCatching { ptr.readFloat(OHintArrow.TARGET_POS_VEC3 + 0x0L) }.getOrNull() ?: return null
-        val y = runCatching { ptr.readFloat(OHintArrow.TARGET_POS_VEC3 + 0x4L) }.getOrNull() ?: return null
+        val x = ptr.readFloat(OHintArrow.TARGET_POS_VEC3 + 0x0L)
+        val y = ptr.readFloat(OHintArrow.TARGET_POS_VEC3 + 0x4L)
 
         val tileX = ((x - 256f) / 512f).roundToInt()
         val tileY = ((y - 256f) / 512f).roundToInt()
 
         if (tileX == 0 || tileY == 0) return null
 
-        val z = runCatching { plane }.getOrDefault(0)
-        return Tile.of(tileX, tileY, z)
+        return Tile.of(tileX, tileY, plane)
     }
 
     val targetEntityRaw: MemorySegment?
-        get() = runCatching {
-            ptr.asSlice(OHintArrow.TARGET_ENTITY_SHARED_PTR, 0x10L).toShared().valueOrNull(EntityFactory.extent)
-        }.getOrNull()
+        get() = ptr.asSlice(OHintArrow.TARGET_ENTITY_SHARED_PTR, 0x10L).toShared().valueOrNull(EntityFactory.extent)
 
     val targetType: EntityType?
-        get() = runCatching {
-            targetEntityRaw?.let { runCatching { EntityType.fromType(it.readByte(OEntity.ENTITY_TYPE).toInt()) }.getOrNull() }
-        }.getOrNull()
+        get() = targetEntityRaw?.let { EntityType.fromTypeOrNull(it.readByte(OEntity.ENTITY_TYPE).toInt()) }
 
     val targetEntity: Entity?
-        get() = runCatching { targetEntityRaw?.let { EntityFactory.wrap(it) } }.getOrNull()
+        get() = targetEntityRaw?.let { EntityFactory.wrap(it) }
 
     /**
      * Null when this arrow has no readable target. It used to fall back to the local player's tile and
      * finally to (0,0), which turned a misread entity into a confident wrong answer instead of a miss.
      */
     val targetTile: Tile?
-        get() = runCatching { targetTileFromTargetPos() }.getOrNull()
-            ?: runCatching { targetEntity?.tile }.getOrNull()
+        get() = targetTileFromTargetPos() ?: targetEntity?.tile
 
     /** [targetTile] for Java, which cannot call the property's getter. */
     @JvmName("getTargetTile")
     fun getTargetTile(): Tile? = targetTile
 
     fun isValid(): Boolean {
-        return runCatching {
-            val type = EntityType.fromType(ptr.readByte(OEntity.ENTITY_TYPE).toInt())
-            type == EntityType.HINT_ARROW || type == EntityType.HINT_ARROW_POINTER
-        }.getOrDefault(false)
+        val type = EntityType.fromTypeOrNull(ptr.readByte(OEntity.ENTITY_TYPE).toInt())
+        return type == EntityType.HINT_ARROW || type == EntityType.HINT_ARROW_POINTER
     }
 
 

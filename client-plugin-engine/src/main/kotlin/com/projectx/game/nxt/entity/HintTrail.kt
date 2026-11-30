@@ -16,7 +16,6 @@ import world.gregs.voidps.type.Tile
 import java.lang.foreign.MemorySegment
 
 private const val TILE_FINE = 512
-private const val NO_TARGET_ID = -1
 private const val UNPLACED_HEIGHT = -1.0f
 
 /** One tile of a hint's path, in world-fine units. [height] is -1 until the tile's ground is loaded. */
@@ -35,17 +34,17 @@ class HintTrailPoint(val fineX: Float, val fineY: Float, val height: Float) {
 class HintTrail(raw: MemorySegment) : Entity(raw) {
 
     val targetId: Int
-        get() = runCatching { ptr.readInt(OHintTrail.TARGET_ID) }.getOrDefault(NO_TARGET_ID)
+        get() = ptr.readInt(OHintTrail.TARGET_ID)
 
     val points: List<HintTrailPoint>
-        get() = runCatching {
+        get() {
             val begin = ptr.readLong(OHintTrail.POINTS_BEGIN)
             val end = ptr.readLong(OHintTrail.POINTS_END)
             val stride = OHintTrail.POINT_STRIDE
             if (begin == 0L || end <= begin) return emptyList()
             val count = (end - begin) / stride
             if (count !in 1..MAX_POINTS) return emptyList()
-            (0 until count).map { index ->
+            return (0 until count).map { index ->
                 val point = (begin + index * stride).toMemorySegment(stride)
                 HintTrailPoint(
                     point.readFloat(OHintTrail.POINT_FINE_X),
@@ -53,13 +52,13 @@ class HintTrail(raw: MemorySegment) : Entity(raw) {
                     point.readFloat(OHintTrail.POINT_FINE_HEIGHT),
                 )
             }
-        }.getOrDefault(emptyList())
+        }
 
     /** Where the hint is pointing: the end of the trail, which is the tile the map icon marks. */
     val destination: Tile?
         get() {
-            val last = points.lastOrNull() ?: return targetEntity?.let { runCatching { it.tile }.getOrNull() }
-            return runCatching { last.tile(plane) }.getOrNull()
+            val last = points.lastOrNull() ?: return targetEntity?.tile
+            return last.tile(plane)
         }
 
     /** [destination] for Java, which cannot call the property's getter. */
@@ -67,10 +66,10 @@ class HintTrail(raw: MemorySegment) : Entity(raw) {
     fun getDestination(): Tile? = destination
 
     val targetEntity: Entity?
-        get() = runCatching {
+        get() {
             val raw = ptr.asSlice(OHintTrail.TARGET_ENTITY_SHARED_PTR, 0x10L).toShared().valueOrNull(EntityFactory.extent)
-            raw?.let { EntityFactory.wrap(it) }
-        }.getOrNull()
+            return raw?.let { EntityFactory.wrap(it) }
+        }
 
     companion object {
         /**
@@ -88,17 +87,16 @@ class HintTrail(raw: MemorySegment) : Entity(raw) {
          * node pointers per sweep, which is a SIGSEGV waiting for a scene reload to happen underneath it.
          */
         @JvmStatic
-        fun all(): List<HintTrail> = runCatching {
+        fun all(): List<HintTrail> {
             val container = Bootstrap.client.ptr.readLong(OClient.HINTTRAIL_LIST)
             if (container == 0L) return emptyList()
             val slots = container + OHintTrailList.SLOT_ARRAY
-            (0 until OHintTrailList.SLOT_COUNT).mapNotNull { slot ->
-                val entry = runCatching { (slots + slot * Long.SIZE_BYTES).toMemorySegment(8L).readLong(0L) }
-                    .getOrDefault(0L)
+            return (0 until OHintTrailList.SLOT_COUNT).mapNotNull { slot ->
+                val entry = (slots + slot * Long.SIZE_BYTES).toMemorySegment(8L).readLong(0L)
                 if (entry == 0L) return@mapNotNull null
                 entry.toMemorySegment(ENTITY_BYTES).getOrNull?.let { HintTrail(it) }
             }
-        }.getOrDefault(emptyList())
+        }
 
         /** Destinations of every live hint, nearest first. */
         @JvmStatic

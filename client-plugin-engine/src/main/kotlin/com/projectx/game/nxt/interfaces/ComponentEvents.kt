@@ -19,7 +19,7 @@ internal object ComponentEvents {
     private const val UINT = 0xFFFFFFFFL
 
     /** The if_setevents override for [component]'s (component, slot), or null when there is none or it cannot be read. */
-    fun maskOf(component: InterfaceComponent): Int? = runCatching {
+    fun maskOf(component: InterfaceComponent): Int? {
         val manager = Bootstrap.client.ptr.deref(OClient.INTERFACE_MANAGER, OInterfaceManager.extent).getOrNull ?: return null
         val iface = component.interfaceId and NONE
         val comp = component.componentId and NONE
@@ -36,8 +36,8 @@ internal object ComponentEvents {
             peek(node + OEventMaskNode.SLOT_COUNT) and UINT,
             slotKey, OEventMaskSlot.KEY, OEventMaskSlot.NEXT,
         ) ?: return null
-        entry.toMemorySegment(OEventMaskSlot.VALUE + Int.SIZE_BYTES).readInt(OEventMaskSlot.VALUE)
-    }.getOrNull()
+        return entry.toMemorySegment(OEventMaskSlot.VALUE + Int.SIZE_BYTES).readInt(OEventMaskSlot.VALUE)
+    }
 
     private fun lookup(buckets: Long, count: Long, key: Long, keyOffset: Long, nextOffset: Long): Long? {
         if (buckets == 0L || count == 0L) return null

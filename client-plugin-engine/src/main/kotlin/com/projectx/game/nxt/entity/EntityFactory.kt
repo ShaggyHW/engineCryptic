@@ -39,7 +39,7 @@ object EntityFactory {
 
     fun wrap(ptr: MemorySegment): Entity? {
         val raw = ptr.readByte(OEntity.ENTITY_TYPE).toInt()
-        val type = runCatching { EntityType.fromType(raw) }.getOrNull()
+        val type = EntityType.fromTypeOrNull(raw)
         if (type == null && unknownTypes.add(raw)) println("[EntityFactory] entity type $raw is not in EntityType; every entity carrying it is dropped from scene walks")
         return when (type) {
             EntityType.LOCATION -> Location(ptr)

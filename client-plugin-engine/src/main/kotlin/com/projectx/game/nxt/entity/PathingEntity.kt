@@ -62,11 +62,11 @@ abstract class PathingEntity(raw: MemorySegment) : Entity(raw) {
      * this one. Equals the drawn tile when standing still; null when the entity cannot be read.
      */
     val serverTile: Tile?
-        get() = runCatching {
+        get() {
             val drawn = tile
-            val queued = queuedWaypoints()?.let(::lastQueuedTileCentre) ?: return@runCatching drawn
-            Tile.of(queued.first, queued.second, drawn.plane)
-        }.getOrNull()
+            val queued = queuedWaypoints()?.let(::lastQueuedTileCentre) ?: return drawn
+            return Tile.of(queued.first, queued.second, drawn.plane)
+        }
 
     /** [serverTile] for Java, which cannot call the property's getter. */
     @JvmName("getServerTile")
@@ -90,10 +90,10 @@ abstract class PathingEntity(raw: MemorySegment) : Entity(raw) {
 
     /** Compass bearing of the drawn model, mid-turn included: 0 N, 90 E, 180 S, 270 W; -1 when unresolved. */
     val facingAngle: Int
-        get() = runCatching {
-            val node = ptr.deref(OEntity.GRAPH_NODE, OGraphNode.extent).getOrNull ?: return@runCatching -1
-            Bearings.ofYaw(node.readFloat(OGraphNode.MATRIX_COS), node.readFloat(OGraphNode.MATRIX_SIN))
-        }.getOrDefault(-1)
+        get() {
+            val node = ptr.deref(OEntity.GRAPH_NODE, OGraphNode.extent).getOrNull ?: return -1
+            return Bearings.ofYaw(node.readFloat(OGraphNode.MATRIX_COS), node.readFloat(OGraphNode.MATRIX_SIN))
+        }
 
     /** The nearest of the eight directions to [facingAngle]; null when that is unresolved. */
     fun facing(): Direction? = facingAngle.takeIf { it >= 0 }?.let { Bearings.direction(it.toDouble()) }

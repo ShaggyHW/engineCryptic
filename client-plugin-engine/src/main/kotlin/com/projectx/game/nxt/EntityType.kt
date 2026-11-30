@@ -25,5 +25,8 @@ enum class EntityType(val value: Int) {
         fun fromType(type: Int): EntityType {
             return entries.find { it.value == type } ?: error("Unknown entity type: $type")
         }
+
+        /** Null for a type byte this engine does not know, which a newer client can hold. */
+        fun fromTypeOrNull(type: Int): EntityType? = entries.find { it.value == type }
     }
 }

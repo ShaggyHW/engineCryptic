@@ -14,12 +14,12 @@ import world.gregs.voidps.cache.type.data.VarDomain
 object LocTransform {
     const val HIDDEN = -1
 
-    fun resolve(locId: Int): Int = runCatching {
+    fun resolve(locId: Int): Int {
         val type = Cache.loc(locId) ?: return locId
         val transforms = type.transforms
         if (transforms == null || transforms.isEmpty()) return locId
-        transforms.slotFor(keyingValue(type) ?: return locId)
-    }.getOrDefault(locId)
+        return transforms.slotFor(keyingValue(type) ?: return locId)
+    }
 
     /** Values outside the keyed slots — including the -1 of a loc with no keying var — take the
      *  trailing default slot. */

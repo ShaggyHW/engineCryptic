@@ -1,5 +1,6 @@
 package com.projectx.mcp.tools
 
+import com.projectx.game.platform.MemoryReadException
 import com.projectx.game.platform.PlatformMemory
 import com.projectx.game.memory.NativeAccess
 import io.modelcontextprotocol.kotlin.sdk.server.Server
@@ -210,14 +211,15 @@ object MemoryTools {
         if (addr == 0L) error("NULL pointer (address 0x0)")
         if (addr < 0) error("Negative address: 0x${addr.toULong().toString(16)}")
 
-        // A one-byte probe through the platform reader answers "is this mapped" without needing a
-        // region list, so it works identically on both platforms.
-        val mapped = PlatformMemory.read(addr, ByteArray(1), 1) &&
-            (size <= 1 || PlatformMemory.read(addr + size - 1, ByteArray(1), 1))
-        if (!mapped) {
-            error(
+        // A one-byte read at each end answers "is this mapped" without a region list, the same on both platforms.
+        try {
+            PlatformMemory.read(addr, ByteArray(1), 1)
+            if (size > 1) PlatformMemory.read(addr + size - 1, ByteArray(1), 1)
+        } catch (e: MemoryReadException) {
+            throw IllegalStateException(
                 "Address 0x${addr.toULong().toString(16)} (size=$size) is not in a mapped memory region. " +
-                    "The game client may have been re-injected - use get_game_state to verify."
+                    "The game client may have been re-injected - use get_game_state to verify.",
+                e,
             )
         }
     }

@@ -39,7 +39,7 @@ object HeightMap {
 
     /** Terrain fine-height (Z) at world-fine ([worldFineX], [worldFineY]) on [plane], or null. */
     fun fineHeight(plane: Int, worldFineX: Int, worldFineY: Int): Int? =
-        runCatching { sample(plane, worldFineX, worldFineY) }.getOrNull()
+        sample(plane, worldFineX, worldFineY)
 
     private fun sample(plane: Int, fineX: Int, fineY: Int): Int? {
         val world = (Bootstrap.client.sceneManager.currentWorld?.ptr ?: return null).address()

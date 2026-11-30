@@ -116,10 +116,7 @@ object CS2Executor {
         return (0 until count).map { readEastlStringAt(begin + it * ScriptState.STRING_STRIDE) }
     }
 
-    /**
-     * Read an embedded EASTL string (24-byte union) at a native address entirely via
-     * /proc/self/mem — a torn/garbage heap pointer returns "" instead of segfaulting the client.
-     */
+    /** An embedded EASTL string (24-byte union) at [addr]; a pointer the kernel won't read throws, it isn't read as "". */
     private fun readEastlStringAt(addr: Long): String {
         val slot = SafeNativeAccess.snapshotInto(addr, 24) ?: return ""
         val sizeByte = slot.get(JAVA_BYTE, 0x17L).toInt() and 0xFF

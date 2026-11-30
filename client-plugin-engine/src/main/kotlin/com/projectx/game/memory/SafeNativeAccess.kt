@@ -11,16 +11,9 @@ import java.lang.foreign.ValueLayout.JAVA_LONG_UNALIGNED
 import java.lang.foreign.ValueLayout.JAVA_SHORT_UNALIGNED
 
 /**
- * Reads native memory of THIS process through [PlatformMemory], which lets the kernel check page
- * mappings and report failure — instead of segfaulting the process the way a direct
- * `MemorySegment.get` does.
- *
- * Use this for any pointer chase where the engine may free the underlying allocation
- * out from under us (entity → render model → mesh → vertex buffer is the canonical case).
- * Returns nullable / boolean failure signals so callers can bail without crashing.
- *
- * Cost: one syscall per read. For bulk struct reads use [snapshotInto] — one syscall
- * per struct instead of per field.
+ * Reads native memory through [PlatformMemory]: a range the kernel won't read throws [MemoryReadException] instead
+ * of segfaulting the client the way a direct `MemorySegment.get` does. A null pointer (below the first page) reads as
+ * null, since that means "no object" rather than a fault. One syscall per read; [snapshotInto] reads a struct at once.
  */
 object SafeNativeAccess {
 
@@ -36,16 +29,14 @@ object SafeNativeAccess {
     val ADDRESS_UNALIGNED: AddressLayout = ValueLayout.ADDRESS.withByteAlignment(1)
 
     /**
-     * Copies `[addr, addr+size)` from process memory into a JVM-owned byte array
-     * wrapped as a [MemorySegment]. Returns null if any byte of the range is unmapped
-     * or otherwise unreadable. The returned segment is safe to dereference with any
-     * `.get(layout, offset)` for `offset < size`.
+     * Copies `[addr, addr+size)` into a JVM-owned array wrapped as a [MemorySegment]; null for a null pointer or a
+     * size out of range, and [MemoryReadException] when the kernel refuses the read.
      */
     fun snapshotInto(addr: Long, size: Long): MemorySegment? {
         if (addr < MIN_PLAUSIBLE_ADDR || size <= 0 || size > MAX_SNAPSHOT_BYTES) return null
         val intSize = size.toInt()
         val bytes = ByteArray(intSize)
-        if (!PlatformMemory.read(addr, bytes, intSize)) return null
+        PlatformMemory.read(addr, bytes, intSize)
         return MemorySegment.ofArray(bytes)
     }
 
@@ -56,6 +47,6 @@ object SafeNativeAccess {
     fun readFloat(addr: Long): Float? = snapshotInto(addr, 4L)?.get(JAVA_FLOAT_UNALIGNED, 0L)
     fun readPointer(addr: Long): Long? = snapshotInto(addr, 8L)?.get(ADDRESS_UNALIGNED, 0L)?.address()
 
-    /** True iff `[addr, addr+size)` is fully mapped. Probes by snapshotting and discarding. */
+    /** True when `[addr, addr+size)` is a plausible range that reads; throws [MemoryReadException] when it doesn't. */
     fun isReadable(addr: Long, size: Long): Boolean = snapshotInto(addr, size) != null
 }
