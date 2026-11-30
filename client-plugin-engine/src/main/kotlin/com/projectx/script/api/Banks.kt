@@ -82,6 +82,8 @@ suspend fun Script.findNearestBank(): BankSite? = Banks.byDistanceFrom(localPlay
 suspend fun Script.openNearestBank(bankPin: String? = null): Boolean {
     if (bankOpen) return true
     if (openBankInReach(bankPin)) return true
+    // The bank asked for a PIN nobody typed; any other bank would ask for the same one.
+    if (BankPin.isOpen) return false
     // No bank on foot (a closed-off spot like the Observatory's top floor): head for the nearest, teleporting if need be.
     val site = findNearestBank() ?: Banks.byDistanceFrom(localPlayer.tile).firstOrNull() ?: return false
     val walk = webWalk(site.tile, BANK_ARRIVE_DISTANCE)
