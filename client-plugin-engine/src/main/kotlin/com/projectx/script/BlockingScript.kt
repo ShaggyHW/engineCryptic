@@ -5,10 +5,12 @@ import java.util.function.BooleanSupplier
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlin.coroutines.startCoroutine
 
 /**
- * Base class for scripts written the blocking way, as BotWithUs scripts are: [onLoop] runs again and again, and
+ * Base class for scripts written the blocking way: [onLoop] runs again and again, and
  * [sleep] and [sleepUntil] simply pause it, in Java or Kotlin alike. The body still runs on the game thread, paused at
  * each sleep and picked up on a later tick, so it reads the game and acts with none of the races a thread of its own
  * would have, and the game never waits on it. Sleep only from [onLoop] and what it calls, never while holding a lock.
@@ -72,7 +74,7 @@ abstract class BlockingScript : Script() {
         val fiber = fiber ?: Fiber { runBody() }.also { fiber = it }
         while (!fiber.done) {
             if (stopped) wakeAt = 0L
-            fiber.resume()
+            suspendCancellableCoroutine { resumed -> BlockingFibers.schedule { fiber.resume(); resumed.resume(Unit) } }
             fiber.failure?.let { failure ->
                 if (failure !is ScriptStoppedException) {
                     failure.printStackTrace()
@@ -97,6 +99,26 @@ abstract class BlockingScript : Script() {
         const val SLEEP_UNTIL_POLL_MILLIS = 50L
         const val AWAIT_POLL_MILLIS = 20L
     }
+}
+
+/**
+ * Steps [BlockingScript] bodies on the game thread once it has let go of the engine lock. Scripts tick while that lock
+ * is held, and a continuation paused then takes the lock's ownership with it, leaving the game thread waiting on
+ * itself: the client freezes. Bodies are queued from the tick and stepped by [runPending] after the lock is released.
+ */
+internal object BlockingFibers {
+    private val pending = ArrayDeque<() -> Unit>()
+
+    fun schedule(step: () -> Unit) {
+        pending.addLast(step)
+    }
+
+    /** Game thread, with no lock held: runs each queued body until it next sleeps. */
+    fun runPending() {
+        while (pending.isNotEmpty()) pending.removeFirst()()
+    }
+
+    fun clear() = pending.clear()
 }
 
 /** Thrown from a [BlockingScript]'s sleep once the script is stopped, to unwind its body; it is not an error. */

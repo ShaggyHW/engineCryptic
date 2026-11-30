@@ -32,6 +32,7 @@ import com.projectx.traversal.local.LocalNav
 import com.projectx.ui.UIState
 import com.projectx.ui.backend.rendering.UiFrameProducer
 import com.projectx.game.collision.CollisionMap
+import com.projectx.script.BlockingFibers
 import java.lang.foreign.MemorySegment
 
 object ClientMainLogic {
@@ -106,6 +107,12 @@ object ClientMainLogic {
             } catch (e: Throwable) {
                 e.printStackTrace()
             }
+        }
+        if (Bootstrap.stopping) return
+        try {
+            BlockingFibers.runPending()
+        } catch (e: Throwable) {
+            e.printStackTrace()
         }
     }
 }

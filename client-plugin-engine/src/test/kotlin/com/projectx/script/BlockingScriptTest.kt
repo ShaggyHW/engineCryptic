@@ -1,14 +1,45 @@
 package com.projectx.script
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlin.test.AfterTest
 import kotlin.test.Test
+import org.junit.jupiter.api.Timeout
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
+@Timeout(15)
 class BlockingScriptTest {
+    @AfterTest
+    fun dropLeftoverSteps() = BlockingFibers.clear()
+
+    private class Untouched : BlockingScript() {
+        var passes = 0
+
+        override fun onLoop() {
+            passes++
+            sleep(5)
+        }
+    }
+
+    @Test
+    fun `a blocking script's body only runs from the step taken outside the engine lock`() {
+        val script = Untouched()
+        runBlocking {
+            val ticking = launch { script.loop() }
+            repeat(20) { yield() }
+            assertEquals(0, script.passes, "the tick only queues the body, it never runs it")
+            BlockingFibers.runPending()
+            assertEquals(1, script.passes)
+            ticking.cancel()
+        }
+    }
+
     @Test
     fun `a fiber runs on the calling thread and picks up where it paused`() {
         val steps = mutableListOf<String>()
@@ -52,7 +83,7 @@ class BlockingScriptTest {
     @Test
     fun `a blocking script loops, sleeps and ends when stopped`() {
         val script = Counter()
-        runBlocking { withTimeout(5000) { script.loop() } }
+        runStepping { script.loop() }
         assertEquals(3, script.passes)
         assertTrue(script.waited)
         assertTrue(script.stopped)
@@ -75,7 +106,7 @@ class BlockingScriptTest {
     @Test
     fun `a blocking script can run suspending helpers and Waits and get their result`() {
         val script = Awaiter()
-        runBlocking { withTimeout(5000) { script.loop() } }
+        runStepping { script.loop() }
         assertEquals(42, script.got)
         assertEquals(true, script.finished)
     }
@@ -92,7 +123,18 @@ class BlockingScriptTest {
     @Test
     fun `sleepUntil gives up when its condition never holds`() {
         val script = Timeout()
-        runBlocking { withTimeout(5000) { script.loop() } }
+        runStepping { script.loop() }
         assertEquals(false, script.result)
+    }
+
+    // Plays the main loop: ticks run the script's coroutine, and between ticks the bodies are stepped outside the lock.
+    private fun runStepping(loop: suspend () -> Unit) = runBlocking {
+        withTimeout(5000) {
+            val ticking = launch { loop() }
+            while (ticking.isActive) {
+                BlockingFibers.runPending()
+                delay(1)
+            }
+        }
     }
 }

@@ -70,6 +70,7 @@ INTERNAL_TYPES = {
     "com.projectx.script.api.BankQuantity",
     "com.projectx.script.api.BankReach",
     "com.projectx.script.api.StopGuards",
+    "com.projectx.script.BlockingFibers",
     "com.projectx.script.api.Deaths$Fired",
     "com.projectx.script.api.Deaths$Pass",
     "com.projectx.traversal.local.LocalNav$StaticScope",
