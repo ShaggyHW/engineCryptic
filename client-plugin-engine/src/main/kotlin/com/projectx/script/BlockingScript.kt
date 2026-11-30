@@ -12,7 +12,7 @@ import kotlin.coroutines.startCoroutine
  * [sleep] and [sleepUntil] simply pause it, in Java or Kotlin alike. The body still runs on the game thread, paused at
  * each sleep and picked up on a later tick, so it reads the game and acts with none of the races a thread of its own
  * would have, and the game never waits on it. Sleep only from [onLoop] and what it calls, never while holding a lock.
- * A stopped script is simply not resumed. Needs a client started by launcher 1.40.0 or newer.
+ * A stopped script is simply not resumed. Needs a client started by launcher 1.43.0 or newer.
  */
 abstract class BlockingScript : Script() {
 
