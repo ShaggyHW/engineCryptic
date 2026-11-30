@@ -32,6 +32,9 @@ import com.projectx.script.api.DangerZone;
 import com.projectx.script.api.Equipment;
 import com.projectx.script.api.Familiar;
 import com.projectx.script.api.GroupTeleports;
+import com.projectx.script.api.HerbBomb;
+import com.projectx.script.api.HerbBombsKt;
+import com.projectx.script.api.InstanceAnchor;
 import com.projectx.script.api.Lodestone;
 import com.projectx.script.api.MakeX;
 import com.projectx.script.api.Prayer;
@@ -83,6 +86,12 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         boolean clicked = interactClosestReachableObjectToTile(3200, 3200, 0, "Mine");
         walkToTile(3200, 3200, 0);
         diveToTile(3200, 3200, 0);
+        boolean bombed = HerbBombsKt.throwStickyBomb(3201, 3201, 0) || HerbBombsKt.throwBombAt(HerbBomb.POISON, 3201, 3201, 0)
+            || HerbBombsKt.throwBomb(HerbBomb.VULNERABILITY) || HerbBombsKt.throwStickyBomb();
+        Item bombs = getInventory().getItem(HerbBomb.STICKY.getItemId());
+        if (bombs != null && HerbBomb.STICKY.getCount() > 0 && !bombed) bombs.useOnTile(3201, 3201, 0);
+        InstanceAnchor arena = new InstanceAnchor(6400, 6400, 0);
+        HerbBombsKt.throwStickyBomb(arena.worldX(5), arena.worldY(3), arena.getPlane());
         if (rock != null && tree != null) System.out.println(rock.getPlane() + nearby.size() + (clicked ? 1 : 0));
 
         Tile safe = calculateClosestSafeTile(3200, 3200, 0, List.of(new DangerZone(3201, 3201, 0, 1)));

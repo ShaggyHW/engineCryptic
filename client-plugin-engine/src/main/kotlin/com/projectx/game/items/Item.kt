@@ -6,12 +6,15 @@ import com.projectx.game.nxt.entity.GroundItem
 import com.projectx.game.nxt.entity.location.SceneObject
 import com.projectx.game.nxt.entity.npc.NPC
 import com.projectx.game.nxt.inventories.ObjVarDomain
+import com.projectx.game.target
 import com.projectx.script.api.bank
 import com.projectx.script.api.equipment
 import com.projectx.script.api.interfaces
 import com.projectx.script.api.inventory
+import com.projectx.script.api.localPlayer
 import world.gregs.voidps.cache.Cache
 import world.gregs.voidps.cache.type.data.ObjType
+import world.gregs.voidps.type.Tile
 
 data class Item(
     val id: Int,
@@ -52,6 +55,18 @@ data class Item(
             return target.target()
         return false
     }
+
+    /**
+     * Uses this item on the ground at [tile], as Use and then a click on that tile does; false when the tile is on
+     * another floor or more than [TILE_REACH] tiles away. Any absolute tile works, an instance's included.
+     */
+    fun useOn(tile: Tile): Boolean {
+        if (tile.plane != localPlayer.plane || !localPlayer.tile.withinDistance(tile, TILE_REACH)) return false
+        return slot.select() && tile.target()
+    }
+
+    /** [useOn] a tile, for callers with coordinates rather than a [Tile], such as Java scripts. */
+    fun useOnTile(x: Int, y: Int, plane: Int): Boolean = useOn(Tile.of(x, y, plane))
 
     fun alch(): Boolean {
         if (!interfaces.isOpen(1886)) return false
@@ -135,4 +150,9 @@ data class Item(
     /** Whether this item carries an augment var domain (an Invention-augmented item). */
     val isAugmented: Boolean
         get() = varDomain?.let { it.isValid && it.elementCount > 0 } == true
+
+    companion object {
+        /** How far away, in tiles, a tile can be for [useOn]. */
+        const val TILE_REACH = 20
+    }
 }
