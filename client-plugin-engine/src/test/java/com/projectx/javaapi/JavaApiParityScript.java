@@ -39,6 +39,8 @@ import com.projectx.script.api.Lodestone;
 import com.projectx.script.api.MakeX;
 import com.projectx.script.api.Prayer;
 import com.projectx.script.api.PuzzleBoxKt;
+import com.projectx.script.api.Shop;
+import com.projectx.script.api.ShopAmount;
 import com.projectx.script.api.TeleportSpell;
 import com.projectx.script.api.TileArea;
 import com.projectx.script.event.impl.XPDrop;
@@ -141,6 +143,17 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
             );
         }
         if (attackable.size() + bones.size() + attackableNpcNamesNearby(15).size() > 0 && MAGIC_NOTEPAPER.isEmpty()) return Wait.ms(100);
+
+        // Shops.
+        if (Shop.isOpen() && Shop.stockOf("Water talisman") + Shop.stockOf(1444) > 0 && (Shop.isBuyTabShowing() || Shop.showBuyTab())) {
+            return Wait.sequence(
+                () -> Wait.buyFromShop(1444, ShopAmount.ALL, bought -> {}),
+                () -> Wait.buyFromShop("Water talisman", ShopAmount.ONE),
+                () -> Wait.sellToShop(1445, ShopAmount.FIVE_HUNDRED, sold -> {}),
+                () -> Wait.sellToShop("Water talisman", ShopAmount.TEN)
+            );
+        }
+        if (Shop.getInterfaceId() > 0 && !Shop.isSellTabShowing() && Shop.showSellTab() && Shop.getStock().getCapacity() > 0) return Wait.openShop("Pikkupstix", opened -> {});
 
         // Routes and collision in coordinate form.
         if (rock != null) {

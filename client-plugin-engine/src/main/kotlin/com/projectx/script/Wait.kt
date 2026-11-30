@@ -553,6 +553,35 @@ sealed class Wait {
         fun noteWithMagicNotepaper(item: Item, onResult: Consumer<Boolean>? = null): Wait =
             call(onResult) { this.noteWithMagicNotepaper(item) }
 
+        /** Trade with the nearest [npcName]; [onResult] gets whether the shop opened. Kotlin: `openShop`. */
+        @JvmStatic
+        @JvmOverloads
+        fun openShop(npcName: String, onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.openShop(npcName) }
+
+        /** Buy [amount] of [itemId] from the open shop; [onResult] gets whether the backpack gained some. Kotlin: `buyFromShop`. */
+        @JvmStatic
+        @JvmOverloads
+        fun buyFromShop(itemId: Int, amount: ShopAmount, onResult: Consumer<Boolean>? = null): Wait =
+            call(onResult) { this.buyFromShop(itemId, amount) }
+
+        /** Buy [amount] of the item named [name] from the open shop; [onResult] gets whether the backpack gained some. Kotlin: `buyFromShop`. */
+        @JvmStatic
+        @JvmOverloads
+        fun buyFromShop(name: String, amount: ShopAmount, onResult: Consumer<Boolean>? = null): Wait =
+            call(onResult) { this.buyFromShop(name, amount) }
+
+        /** Sell [amount] of [itemId] to the open shop; [onResult] gets whether the backpack lost some. Kotlin: `sellToShop`. */
+        @JvmStatic
+        @JvmOverloads
+        fun sellToShop(itemId: Int, amount: ShopAmount, onResult: Consumer<Boolean>? = null): Wait =
+            call(onResult) { this.sellToShop(itemId, amount) }
+
+        /** Sell [amount] of the item named [name] to the open shop; [onResult] gets whether the backpack lost some. Kotlin: `sellToShop`. */
+        @JvmStatic
+        @JvmOverloads
+        fun sellToShop(name: String, amount: ShopAmount, onResult: Consumer<Boolean>? = null): Wait =
+            call(onResult) { this.sellToShop(name, amount) }
+
         /** Wear a Sign of the porter from the inventory when none is worn. Kotlin: `checkPorter`. */
         @JvmStatic
         fun checkPorter(): Wait = call(null) { this.checkPorter() }
