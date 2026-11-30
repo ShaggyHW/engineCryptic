@@ -6,6 +6,9 @@ import com.projectx.script.ScriptExecutor
 import com.projectx.script.ScriptMetadata
 import com.projectx.store.RunEnd
 import com.projectx.store.RunReports
+import com.projectx.store.StartRefusal
+import com.projectx.store.StartRefusal.Reason
+import com.projectx.store.StoreNotices
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.addJsonObject
@@ -26,9 +29,9 @@ object ScriptTools {
     fun register(server: Server): Int {
         registerListScripts(server)
         registerReloadScripts(server)
-        registerControl(server, "start_script", "Instantiate a discovered script by name, apply its saved config, and activate it. No-op if already running; \"refused\" when the store denies a paid script (see the log).") { start(it) }
+        registerStarting(server, "start_script", "Instantiate a discovered script by name, apply its saved config, and activate it. No-op if already running. Waits up to 10 s while the store confirms access or this client claims an instance: \"started\", \"refused: <reason>\" once the store has said no, or \"pending\" while it is still checking (the script then starts by itself).") { start(it) }
         registerControl(server, "stop_script", "Stop a running script by name (also stops its parallel/child scripts).") { stop(it) }
-        registerControl(server, "restart_script", "Stop then immediately re-start a script by name - the way to recover a stuck script and pick up fresh config without reinjecting.") { restart(it) }
+        registerStarting(server, "restart_script", "Stop then immediately re-start a script by name - the way to recover a stuck script and pick up fresh config without reinjecting. Waits for the store the way start_script does.") { restart(it) }
         return 5
     }
 
@@ -50,14 +53,21 @@ object ScriptTools {
     }
 
     private const val LOCAL_SUFFIX = "(local)"
+    private const val QUEUED = "queued"
+    private const val START_WAIT_MS = 10_000L
+    private const val START_POLL_MS = 100L
     private const val STORE_SUFFIX = "(store)"
 
     private fun start(meta: ScriptMetadata): String {
         if (ScriptExecutor.isScriptRunning(meta.scriptClass)) return "already_running"
+        activateFresh(meta)
+        return if (ScriptExecutor.isScriptRunning(meta.scriptClass)) "started" else QUEUED
+    }
+
+    private fun activateFresh(meta: ScriptMetadata) {
         val instance = meta.scriptClass.getDeclaredConstructor().newInstance()
         if (instance is ConfigurableScript) ScriptConfigStore.applyTo(instance)
         ScriptExecutor.activate(instance)
-        return if (ScriptExecutor.isScriptRunning(meta.scriptClass)) "started" else "refused"
     }
 
     private fun stop(meta: ScriptMetadata): String {
@@ -70,10 +80,31 @@ object ScriptTools {
     private fun restart(meta: ScriptMetadata): String {
         RunReports.markStop(meta.scriptClass, RunEnd.MANUAL)
         ScriptExecutor.getScriptInstance(meta.scriptClass)?.stop()
-        val instance = meta.scriptClass.getDeclaredConstructor().newInstance()
-        if (instance is ConfigurableScript) ScriptConfigStore.applyTo(instance)
-        ScriptExecutor.activate(instance)
-        return if (ScriptExecutor.isScriptRunning(meta.scriptClass)) "restarted" else "refused"
+        activateFresh(meta)
+        return if (ScriptExecutor.isScriptRunning(meta.scriptClass)) "restarted" else QUEUED
+    }
+
+    /**
+     * A start the store hasn't cleared yet is queued, not refused: this client claims an instance, or the store
+     * re-checks access, in the background and the script starts once it may. Watches for that off the game thread.
+     */
+    private fun settle(meta: ScriptMetadata, before: StartRefusal?, started: String): String {
+        val deadline = System.currentTimeMillis() + START_WAIT_MS
+        var retried = false
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(START_POLL_MS)
+            if (onGameTick { ScriptExecutor.isScriptRunning(meta.scriptClass) }) return started
+            val notice = StoreNotices.refusal?.takeIf { it !== before && it.script == meta.name } ?: continue
+            when (verdict(notice.reason)) {
+                StartVerdict.KEEP_WAITING -> continue
+                StartVerdict.START_AGAIN -> if (!retried) {
+                    retried = true
+                    onGameTick { if (!ScriptExecutor.isScriptRunning(meta.scriptClass)) activateFresh(meta) }
+                }
+                StartVerdict.REFUSED -> return "refused: ${notice.reason.name.lowercase()}"
+            }
+        }
+        return "pending"
     }
 
     private fun registerListScripts(server: Server) {
@@ -118,6 +149,47 @@ object ScriptTools {
                             put("running", ScriptExecutor.isScriptRunning(meta.scriptClass))
                         }
                     }
+                }
+            }
+        }
+    }
+
+    internal enum class StartVerdict { KEEP_WAITING, START_AGAIN, REFUSED }
+
+    /** What a store notice about a queued start means; "start again" is the store saying yes but leaving it to the player. */
+    internal fun verdict(reason: Reason): StartVerdict = when (reason) {
+        Reason.CHECKING, Reason.INSTANCE_CHECKING -> StartVerdict.KEEP_WAITING
+        Reason.CONFIRMED, Reason.INSTANCE_READY -> StartVerdict.START_AGAIN
+        else -> StartVerdict.REFUSED
+    }
+
+    private fun registerStarting(server: Server, tool: String, purpose: String, action: (ScriptMetadata) -> String) {
+        server.addTool(
+            name = tool,
+            description = "Purpose: $purpose || Returns: envelope + {name, class, running, runtime, result}. || Inputs: `name` (required) - the script's display name, simple class name, or a substring. || Related: list_scripts.",
+            inputSchema = ToolSchema(
+                properties = buildJsonObject {
+                    putJsonObject("name") {
+                        put("type", "string")
+                        put("description", "Script display name, simple class name, or a name substring.")
+                    }
+                },
+                required = listOf("name"),
+            ),
+        ) { request ->
+            safeJsonCallAsync(tool) { _ ->
+                val query = request.arguments?.get("name")?.jsonPrimitive?.content
+                    ?: throw BadRequest("missing 'name'")
+                val meta = onGameTick { findMeta(query) } ?: throw BadRequest("no script matches '$query'")
+                val before = StoreNotices.refusal
+                val first = onGameTick { action(meta) }
+                val result = if (first == QUEUED) settle(meta, before, if (tool == "restart_script") "restarted" else "started") else first
+                put("name", meta.name)
+                put("class", meta.scriptClass.name)
+                put("result", result)
+                onGameTick {
+                    put("running", ScriptExecutor.isScriptRunning(meta.scriptClass))
+                    put("runtime", ScriptExecutor.getScriptRuntimeFormatted(meta.scriptClass) ?: "")
                 }
             }
         }
