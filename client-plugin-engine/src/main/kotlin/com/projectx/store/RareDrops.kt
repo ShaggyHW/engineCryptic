@@ -5,7 +5,6 @@ import com.projectx.game.bootstrap.Bootstrap
 import com.projectx.game.items.Item
 import com.projectx.game.nxt.MainState
 import com.projectx.script.ScriptExecutor
-import com.projectx.script.api.GrandExchangePrices
 import com.projectx.script.api.inventory
 import com.projectx.script.api.localPlayer
 import com.projectx.script.api.npcs
@@ -21,8 +20,10 @@ import java.time.Duration
 import java.util.concurrent.Executors
 
 /**
- * Tells the site about rare drops a store script gets, for the drop feed on xclient.dev and its Discord channel: loot
- * from reward chests and boss containers, drops that fall where a fought NPC stood, and pets. Only while a store script
+ * Tells the site about rare drops a store script gets, for the drop feed on xclient.dev and its Discord channel: the
+ * Collection Log rares of bosses, raids and slayer creatures, whether they land in a reward chest, a boss container or
+ * on the floor where a fought NPC stood, or the game announces them in chat; and pets. A pile of common loot is never
+ * a rare drop, whatever it is worth. Only while a store script
  * runs and "Share rare drops" is on, and only the item, how many and which script; never anything about the player.
  * Game memory is read only on the game thread, in [tick].
  */
@@ -32,7 +33,6 @@ internal object RareDrops {
     private const val VIEW_TILES = 20
     private const val SAME_DROP_MILLIS = 90_000L
     private const val PET_WAIT_POLLS = 6
-    private const val PRICES_REFRESH_MILLIS = 3_600_000L
     private const val COINS = 995
 
     private val containers = ContainerDrops()
@@ -40,7 +40,6 @@ internal object RareDrops {
     private val reported = HashMap<String, Long>()
     private val announced = AnnouncedDrops()
     private var lastPoll = 0L
-    private var lastPrices = 0L
     private var active = false
 
     @Volatile private var petPending: RareDropRules.PetMessage? = null
@@ -71,10 +70,6 @@ internal object RareDrops {
             return
         }
         active = true
-        if (now - lastPrices > PRICES_REFRESH_MILLIS) {
-            lastPrices = now
-            GrandExchangePrices.refresh()
-        }
         runCatching { containers.observe(containerContents()) }.getOrNull()?.forEach { (id, n) -> loot(id, n) }
         runCatching { groundDrops(now) }.getOrNull()?.forEach { loot(it.id, it.amount) }
         runCatching { namePendingPet() }
@@ -153,17 +148,16 @@ internal object RareDrops {
         val id = baseId(rawId)
         if (id <= 0 || id == COINS) return
         val name = nameOf(id) ?: return
+        if (!CollectionLog.contains(id)) return
         val fresh = announced.unannounced(name, amount, System.currentTimeMillis())
-        if (fresh <= 0 || !RareDropRules.worthReporting(name, stackValue(id, fresh))) return
+        if (fresh <= 0) return
         report("VALUABLE", id, name, fresh)
     }
 
-    /** The player's own News broadcast is only ever sent for a rare drop, so it counts whatever the price. */
+    /** A rare the game announced in chat, often before it reaches a chest or the floor. */
     private fun announcedLoot(drop: RareDropRules.AnnouncedDrop) {
-        val id = GrandExchangePrices.item(drop.itemName)?.id ?: 0
-        val name = (if (id > 0) nameOf(id) else null) ?: drop.itemName
-        val value = if (id > 0) stackValue(id, drop.quantity) else null
-        if (id == COINS || !(drop.news || RareDropRules.worthReporting(name, value))) return
+        val id = CollectionLog.idNamed(drop.itemName) ?: return
+        val name = nameOf(id) ?: drop.itemName
         if (report("VALUABLE", id, name, drop.quantity)) announced.announce(name, drop.quantity, System.currentTimeMillis())
     }
 
@@ -173,15 +167,6 @@ internal object RareDrops {
     }
 
     private fun nameOf(id: Int): String? = Cache.obj(id)?.name?.takeUnless { it.isBlank() || it.equals("null", ignoreCase = true) }
-
-    private fun stackValue(id: Int, amount: Int): Long? {
-        val price = GrandExchangePrices.price(id) ?: return null
-        val each = when {
-            price.high != null && price.low != null -> (price.high + price.low) / 2
-            else -> price.high ?: price.low ?: return null
-        }
-        return each * amount
-    }
 
     /** False when nothing was sent: the same item was reported moments ago, or there is no store script or token. */
     private fun report(kind: String, itemId: Int, itemName: String, quantity: Int): Boolean {

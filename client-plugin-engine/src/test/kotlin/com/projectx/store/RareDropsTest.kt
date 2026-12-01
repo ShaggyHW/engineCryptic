@@ -2,24 +2,34 @@ package com.projectx.store
 
 import com.projectx.store.RareDropRules.AnnouncedDrop
 import com.projectx.store.RareDropRules.PetMessage
+import world.gregs.voidps.cache.type.data.DbColumnValues
+import world.gregs.voidps.cache.type.data.DbRowType
+import world.gregs.voidps.gameval.Gameval
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RareDropsTest {
     @Test
-    fun `a drop is worth reporting at the site's minimum or as a clue from hard up`() {
-        assertTrue(RareDropRules.worthReporting("Codex", RareDropRules.MIN_VALUE_GP))
-        assertFalse(RareDropRules.worthReporting("Codex", RareDropRules.MIN_VALUE_GP - 1))
-        assertFalse(RareDropRules.worthReporting("Untradeable thing", null))
-        for (name in listOf("Sealed clue scroll (elite)", "Clue scroll (master)", "Clue scroll (hard)", "Reward casket (elite)")) {
-            assertTrue(RareDropRules.worthReporting(name, null), name)
-        }
-        for (name in listOf("Clue scroll (easy)", "Sealed clue scroll (medium)", "Clue scroll (elite) extra")) {
-            assertFalse(RareDropRules.isNotable(name), name)
-        }
+    fun `the rares are every item of every collection the chosen logs list, less those left out`() {
+        fun row(id: Int, column: Int, vararg values: Int) =
+            DbRowType(id, columns = mapOf(column to DbColumnValues(intArrayOf(0), values.toList())))
+        val rows = mapOf(
+            10 to row(10, 13, 100, 101),
+            11 to row(11, 13, 102),
+            12 to row(12, 13, 900),
+        )
+        val bosses = row(1, 7, 10, 11)
+        val slayer = row(2, 7, 11, 99)
+        val clues = row(3, 7, 12)
+        assertEquals(setOf(100, 101, 102), CollectionLog.itemsOf(listOf(bosses, slayer, clues, null), setOf(12), rows::get))
+    }
+
+    @Test
+    fun `every collection log row named is one the game names`() {
+        val unknown = (CollectionLog.LOGS + CollectionLog.LEFT_OUT).filter { Gameval.id(Gameval.DBROW, it) == null }
+        assertTrue(unknown.isEmpty(), "no dbrow named: $unknown")
     }
 
     @Test

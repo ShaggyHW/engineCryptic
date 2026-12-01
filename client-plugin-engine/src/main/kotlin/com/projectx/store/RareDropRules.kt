@@ -1,18 +1,7 @@
 package com.projectx.store
 
-/** What makes a drop worth telling the site about. The site prices and checks every drop again; this only saves calls. */
+/** How the game tells the player about rare drops and pets in chat. Which items are rare is [CollectionLog]'s. */
 internal object RareDropRules {
-    /** The site's RS3 minimum for the whole stack. */
-    const val MIN_VALUE_GP = 5_000_000L
-
-    private val NOTABLE = Regex("^((sealed )?clue scroll|reward casket) \\((hard|elite|master)\\)$")
-
-    /** Posted whatever it is worth: clue scrolls from hard up, sealed or not, and their reward caskets. */
-    fun isNotable(name: String): Boolean = NOTABLE.matches(name.trim().lowercase())
-
-    fun worthReporting(name: String, stackValueGp: Long?): Boolean =
-        (stackValueGp != null && stackValueGp >= MIN_VALUE_GP) || isNotable(name)
-
     enum class PetMessage { FOLLOWING, BACKPACK, DUPLICATE }
 
     private val PET_MESSAGES = listOf(
