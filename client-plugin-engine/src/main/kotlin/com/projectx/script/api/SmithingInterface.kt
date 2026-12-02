@@ -4,14 +4,15 @@ import world.gregs.voidps.cache.Cache
 import com.projectx.game.bootstrap.Bootstrap
 import com.projectx.game.interfaces.IFSlot
 import com.projectx.script.Script
+import world.gregs.voidps.gameval.Gameval
 
 object Smithing {
     const val INTERFACE = 37
-    const val ITEM_NAME = 40
-    const val MAKE_BUTTON = 163
-    const val ITEM_LIST = 32
-    const val QUANTITY_COUNTER = 34
-    const val QUANTITY_SELECT = 35
+    const val ITEM_NAME = 177
+    const val MAKE_BUTTON = 137
+    const val ITEM_LIST = 162
+    const val QUANTITY_COUNTER = 171
+    const val QUANTITY_SELECT = 172
     const val QUANTITY_MIN = 1
 
     const val BASE_OBJECT_VARP = 8333
@@ -23,7 +24,9 @@ object Smithing {
     const val METAL_BANK_INV = 858
     val metalBank get() = Bootstrap.client.inventoryManager[METAL_BANK_INV]
 
-    val TIER_BUTTON = linkedMapOf(0 to 149, 1 to 161, 2 to 159, 3 to 157, 4 to 155, 5 to 153, 50 to 151)
+    val TIER_BUTTON = linkedMapOf(
+        0 to "base", 1 to "1", 2 to "2", 3 to "3", 4 to "4", 5 to "5", 50 to "burial",
+    ).mapValuesTo(linkedMapOf()) { (_, upgrade) -> Gameval.requireComponentHash("ms_smithing_makex:info_upgrade_${upgrade}_click") and 0xFFFF }
 
     val isOpen get() = interfaces.isOpen(INTERFACE)
     val baseObjectId get() = varps.getVar(BASE_OBJECT_VARP)

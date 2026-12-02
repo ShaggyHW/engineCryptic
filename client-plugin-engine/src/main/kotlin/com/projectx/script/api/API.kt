@@ -151,7 +151,7 @@ val bank
 val beastOfBurden
     get() = Bootstrap.client.inventoryManager.getWithInterface(530, 662, 5)
 val areaLoot
-    get() = Bootstrap.client.inventoryManager.getWithInterface(773, 1622, 11)
+    get() = AREA_LOOT_ITEMS.let { Bootstrap.client.inventoryManager.getWithInterface(773, it.interfaceId, it.componentId) }
 val areaLootOpen
     get() = Bootstrap.client.inventoryManager.exists(773)
 val coinPouch
@@ -928,10 +928,18 @@ fun lootCustomAllAreaLoot(): Boolean = AREA_LOOT_CUSTOM.click(1)
 
 private const val AREA_LOOT_PILE_RANGE = 15
 private val DROPLOG_LOOT by lazy { componentSlot("droplog:loot_button_click") }
-private val AREA_LOOT_ALL by lazy { componentSlot("toplevel_v2_loot:loot_all_button_active_layer") }
-private val AREA_LOOT_CUSTOM by lazy { componentSlot("toplevel_v2_loot:loot_custom_button_active_layer") }
+private val AREA_LOOT_ALL by lazy { componentSlot("droplog:loot_all_button_click") }
+private val AREA_LOOT_CUSTOM by lazy { componentSlot("droplog:loot_custom_button_click") }
+private val AREA_LOOT_ITEMS by lazy { componentSlot("toplevel_v2_loot:item_layer") }
+private val MAKEX_MAKE by lazy { componentSlot("makex2012:make_click") }
+private val PRAYER_BUTTONS by lazy { componentSlot("toplevel_v2_prayer:prayer_buttons") }
+private val FRIENDS_TITLE by lazy { componentSlot("friends2:friends_title") }
+private val FULLMODAL_BACKGROUND by lazy { componentSlot("toplevel_v2:fullmodal_window_background") }
+private val MOVEABLE_MODALS by lazy { componentSlot("toplevel_v2:moveable_modal_windows") }
 
 private fun componentSlot(name: String): IFSlot = Gameval.requireComponentHash(name).let { IFSlot(it ushr 16, it and 0xFFFF) }
+
+private fun IFSlot.slot(slotId: Int) = IFSlot(interfaceId, componentId, slotId)
 
 val areaLootContainsHoldableItems: Boolean
     get() {
@@ -950,7 +958,7 @@ val activeMakeXLeft: Int
     get() = varcs.getVar(2229)
 
 fun continueMakeX() {
-    IFSlot(1370, 30, -1).dialogueContinue()
+    MAKEX_MAKE.dialogueContinue()
 }
 
 val dialogueOptions
@@ -1319,29 +1327,32 @@ fun getCurrentLevelOrNull(skill: Skill): Int? = try {
 /**
  * Combat utilities
  */
-enum class Prayer(val varbit: Int, val button: IFSlot) {
-    PROTECT_MAGIC(16745, IFSlot(1458, 40, 13)),
-    PROTECT_RANGED(16746, IFSlot(1458, 40, 14)),
-    PROTECT_MELEE(16747, IFSlot(1458, 40, 15)),
-    ECLIPSED_SOUL(55986, IFSlot(1458, 40, 26)),
-    DIVINE_RAGE(55729, IFSlot(1458, 40, 27)),
-    PROTECT_NECROMANCY(53274, IFSlot(1458, 40, 16)),
-    DEFLECT_MAGIC(16768, IFSlot(1458, 40, 13)),
-    DEFLECT_RANGE(16769, IFSlot(1458, 40, 14)),
-    DEFLECT_MELEE(16770, IFSlot(1458, 40, 15)),
-    DEFLECT_NECROMANCY(53281, IFSlot(1458, 40, 16)),
-    SOUL_SPLIT(16779, IFSlot(1458, 40, 35)),
-    LEECH_MELEE_STRENGTH(16775, IFSlot(1458, 40, 25)),
-    CHRONICLE_ATTRACTION(49330, IFSlot(1458, 40, 30)),
-    TURMOIL(16780, IFSlot(1458, 40, 37)),
-    ANGUISH(16783, IFSlot(1458, 40, 38)),
-    TORMENT(16784, IFSlot(1458, 40, 39)),
-    SORROW(53279, IFSlot(1458, 40, 40)),
-    MALEVOLENCE(34866, IFSlot(1458, 40, 41)),
-    DESOLATION(34867, IFSlot(1458, 40, 42)),
-    AFFLICTION(34868, IFSlot(1458, 40, 43)),
-    RUINATION(53280, IFSlot(1458, 40, 44));
+enum class Prayer(val varbit: Int, private val buttonSlot: Int) {
+    PROTECT_MAGIC(16745, 13),
+    PROTECT_RANGED(16746, 14),
+    PROTECT_MELEE(16747, 15),
+    ECLIPSED_SOUL(55986, 26),
+    DIVINE_RAGE(55729, 27),
+    PROTECT_NECROMANCY(53274, 16),
+    DEFLECT_MAGIC(16768, 13),
+    DEFLECT_RANGE(16769, 14),
+    DEFLECT_MELEE(16770, 15),
+    DEFLECT_NECROMANCY(53281, 16),
+    SOUL_SPLIT(16779, 35),
+    LEECH_MELEE_STRENGTH(16775, 25),
+    CHRONICLE_ATTRACTION(49330, 30),
+    TURMOIL(16780, 37),
+    ANGUISH(16783, 38),
+    TORMENT(16784, 39),
+    SORROW(53279, 40),
+    MALEVOLENCE(34866, 41),
+    DESOLATION(34867, 42),
+    AFFLICTION(34868, 43),
+    RUINATION(53280, 44);
 
+
+    val button: IFSlot
+        get() = PRAYER_BUTTONS.slot(buttonSlot)
 
     val active
         get() = varps.getVarBit(varbit) == 1
@@ -1846,7 +1857,7 @@ val FREE_WORLDS_NON_PK_OR_REQUIREMENTS = arrayOf(
  * THIS function gets the world from the friends list component.
  */
 fun getCurrentWorld(): Int {
-    val worldText = interfaces.getComponent(550, 48)?.text ?: return 0
+    val worldText = interfaces.getComponent(FRIENDS_TITLE.interfaceId, FRIENDS_TITLE.componentId)?.text ?: return 0
     val regex = Regex("RuneScape\\s+(\\d+)")
     return regex.find(worldText)?.groupValues?.get(1)?.toInt() ?: 0
 }
@@ -2015,7 +2026,7 @@ suspend fun Script.teleportWithGroupSystem(boss: GroupTeleports) {
         IFSlot(1188, 8, -1).dialogueContinue()
         delay(2000)
         IFSlot(1528, 67, -1).click()
-        IFSlot(1477, 738, 1).click()
+        FULLMODAL_BACKGROUND.slot(1).click()
         return
     }
 
@@ -2028,8 +2039,8 @@ suspend fun Script.teleportWithGroupSystem(boss: GroupTeleports) {
     if (groupName_Text == "You are not currently in a group.") {
         IFSlot(1519, 77, -1).click()
         IFSlot(1431, 0, 4).click()
-        delayUntil(15000) { interfaces[1477]?.get(735)?.slotChildren[15]?.text != null }
-        IFSlot(1477, 735, 15).click()
+        delayUntil(15000) { interfaces[MOVEABLE_MODALS.interfaceId]?.get(MOVEABLE_MODALS.componentId)?.slotChildren[15]?.text != null }
+        MOVEABLE_MODALS.slot(15).click()
         delay(5000)
         boss.ifSlot.click()
         delay(1000)

@@ -5,6 +5,7 @@ import com.projectx.game.cs2.CS2Executor
 import com.projectx.game.interfaces.IFSlot
 import com.projectx.script.Script
 import com.projectx.util.hashFromInterface
+import world.gregs.voidps.gameval.Gameval
 
 private const val MAKE_COUNTER_BUILD_SCRIPT = 10451
 
@@ -35,7 +36,7 @@ fun setMakeCounter(interfaceId: Int, container: Int, select: Int, min: Int, max:
 object MakeX {
     const val PARENT = 1370
     const val PANEL = 1371
-    const val MAKE_BUTTON = 30
+    const val MAKE_BUTTON = 31
     const val GRID = 22
     const val CATEGORY_TOGGLE = 28
     const val CATEGORY_BUILD = 27
@@ -46,7 +47,8 @@ object MakeX {
     const val CATEGORY_NAMES_ENUM_VARP = 7881
 
     // Overlay that hosts the built category dropdown, keyed by the active top-level (game/lobby/login).
-    val CATEGORY_OVERLAYS = listOf(CatList(1477, 896), CatList(906, 165), CatList(744, 356))
+    val CATEGORY_OVERLAYS = listOf("toplevel_v2:optext_layer", "lobbyscreen:dropdown_build", "loginscreen:popup_text")
+        .map { name -> Gameval.requireComponentHash(name).let { CatList(it ushr 16, it and 0xFFFF) } }
 
     val isOpen get() = interfaces.isOpen(PARENT)
     val hasPanel get() = interfaces.isOpen(PANEL)

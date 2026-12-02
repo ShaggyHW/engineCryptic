@@ -21,6 +21,7 @@ import com.projectx.quest.solver.SkeletonPuzzleSolver
 import com.projectx.quest.solver.SpiritOfSummerEmoteSolver
 import com.projectx.quest.solver.TheBrinkOfExtinctionPedestalsSolver
 import com.projectx.ui.backend.dsl.utils.ImGuiColors
+import world.gregs.voidps.gameval.Gameval
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,8 +104,9 @@ class OfflineSolverSpecTest {
         val r = SpiritOfSummerEmoteSolver.run()
         assertFalse(r.solved)
         val button = assertIs<QuestAction.InterfaceComponentHighlight>(r.overlayActions.single())
-        assertEquals(590, button.interfaceId)
-        assertEquals(11, button.componentId)
+        val grid = Gameval.requireComponentHash("emotes2:main")
+        assertEquals(grid ushr 16, button.interfaceId)
+        assertEquals(grid and 0xFFFF, button.componentId)
         assertEquals(4, button.slotId)
         assertEquals("Think", button.label)
         assertEquals(ImGuiColors.CYAN, button.color)
