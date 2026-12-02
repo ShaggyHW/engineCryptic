@@ -168,8 +168,8 @@ object InterfaceTools {
             description = """
                 Purpose: Read all known fields of a single InterfaceComponent at (interface_id, component_id), including its screen rect (if laid out this frame) and the heap address for further drilling.
                 || Returns: JSON envelope with all standard component fields: addr, interface_id, component_id, slot_id, type, visible, parent_rel_x/y, screen_width/height, screen_rect (nullable), text, item_id, stack_size, graphic_id. With verbose=true: raw_width/height, x/y_origin_offset, x/y_origin_mode, x/y_anchor_mode, parent_component_addr.
-                || Inputs: `interface_id` (required int), `component_id` (required int), `verbose` (optional bool).
-                || Use cases: "What text is in component 11 of interface 1188?", "Is the Continue button laid out and clickable?", "Drill into a component to find an unknown field via read_struct_field".
+                || Inputs: `interface_id` (required int), `component_id` (required int), `verbose` (optional bool), `children` (optional bool) - also list the component's script-created children (slot_id, text, graphic_id, ops, screen_rect), `children_limit` (optional int, default 200).
+                || Use cases: "What text is in component 11 of interface 1188?", "Which slot of a script-built list holds the entry I want to click?", "Is the Continue button laid out and clickable?", "Drill into a component to find an unknown field via read_struct_field".
                 || Related tools: get_interface_tree (recursive walk), list_open_interfaces (find parent ids), click_component (action layer).
                 || Pitfalls: Returns engine_state error if the parent or component is null. `visible` heuristic uses non-zero width/height. screen_rect can be null even for visible components if the layout pass hasn't run this frame.
             """.trimIndent().replace("\n", " "),
@@ -186,6 +186,14 @@ object InterfaceTools {
                     put("verbose", buildJsonObject {
                         put("type", "boolean")
                         put("description", "Include extra layout-mode fields and parent pointer")
+                    })
+                    put("children", buildJsonObject {
+                        put("type", "boolean")
+                        put("description", "Also list the script-created children with their slot ids and ops")
+                    })
+                    put("children_limit", buildJsonObject {
+                        put("type", "integer")
+                        put("description", "Max created children listed (default 200)")
                     })
                 },
                 required = listOf("interface_id", "component_id"),
@@ -205,6 +213,19 @@ object InterfaceTools {
                 putPtrField("parent", parent.ptr.address())
                 val comp = parent[compId] ?: throw EngineState("no component_id=$compId on interface_id=$ifaceId")
                 putComponentFields(comp, verbose)
+                if (args["children"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() == true) {
+                    val limit = (args["children_limit"]?.jsonPrimitive?.content?.toIntOrNull() ?: 200).coerceIn(1, 5000)
+                    val created = comp.createdChildren
+                    put("created_children_count", created.size)
+                    put("created_children", buildJsonArray {
+                        for (child in created.take(limit)) {
+                            add(buildJsonObject {
+                                putComponentFields(child, verbose)
+                                runCatching { put("ops", buildJsonArray { child.ops.forEach { add(JsonPrimitive(it)) } }) }
+                            })
+                        }
+                    })
+                }
             }
         }
     }
