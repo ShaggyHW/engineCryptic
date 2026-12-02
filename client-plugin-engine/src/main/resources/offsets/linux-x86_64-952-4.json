@@ -865,6 +865,12 @@
         "confidence": "HIGH",
         "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
         "verified_build": "952-4"
+      },
+      "LOCAL_NPC_COUNT": {
+        "value": "0xb0a0",
+        "confidence": "HIGH",
+        "note": "LOCAL_NPC_COUNT at 952-4 (not in the 951-4 table): the per-tick NPC update loads it from the manager and bounds its walk of LOCAL_NPC_INDICES with it, and the manager reset zeroes it while filling the index array with -1. Same field the Windows 952-4 tables carry.",
+        "verified_build": "952-4"
       }
     },
     "OSceneManager": {

@@ -375,6 +375,7 @@ object OPlayerManager : OffsetObject {
 object ONPCManager : OffsetObject {
     val HASH_TABLE by offset()
     val LOCAL_NPC_INDICES by offset()
+    val LOCAL_NPC_COUNT by offset()
     val HASH_ELEMENT_SIZE by offset()
 }
 
