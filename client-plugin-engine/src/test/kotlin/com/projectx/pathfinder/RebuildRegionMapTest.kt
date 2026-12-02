@@ -15,6 +15,9 @@ class RebuildRegionMapTest {
     private val world951: ByteArray = fixture("instance-layout-951.txt")
     private val checkpoint951: ByteArray = fixture("instance-checkpoint-951.txt")
 
+    // Captured from the live 952 client on entering a Gates of Elidinis instance.
+    private val gates952: ByteArray = fixture("instance-layout-952.txt")
+
     private fun fixture(name: String): ByteArray =
         HexFormat.of().parseHex(javaClass.getResource("/packets/$name")!!.readText().trim())
 
@@ -29,6 +32,31 @@ class RebuildRegionMapTest {
     @Test
     fun `on build 951 the packet is opcode 2`() {
         assertEquals(2, RebuildRegionMap.opcodeFor(951))
+    }
+
+    @Test
+    fun `on build 952 the packet is opcode 33`() {
+        assertEquals(33, RebuildRegionMap.opcodeFor(952))
+    }
+
+    @Test
+    fun `a captured 952 instance puts its own scenery on copied zones`() {
+        RebuildRegionMap.decode(gates952)
+
+        assertEquals(RebuildRegionMap.Source(85, 30, 5, 0, level = 2, rotation = 0), RebuildRegionMap.entryOf(1821, 80, 2))
+        assertEquals(RebuildRegionMap.Source(85, 30, 4, 1, level = 2, rotation = 0), RebuildRegionMap.entryOf(1820, 81, 2))
+
+        var copied = 0
+        var void = 0
+        for (plane in 0 until 4) for (x in 1808 until 1808 + 24) for (y in 72 until 72 + 24) {
+            when (RebuildRegionMap.entryOf(x, y, plane)) {
+                is RebuildRegionMap.Source -> copied++
+                RebuildRegionMap.Void -> void++
+                null -> error("zone ($x, $y, $plane) missing")
+            }
+        }
+        assertEquals(1836, copied)
+        assertEquals(468, void)
     }
 
     @Test
