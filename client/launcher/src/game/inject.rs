@@ -251,9 +251,19 @@ pub fn maybe_inject_projectx(launcher_pid: u32, plan: Option<ScriptPlan>) {
 /// — the caller picks the exact target (e.g. the Clients panel injecting one
 /// row). Runs synchronously and may block on a pkexec/sudo prompt on Linux, so
 /// callers must invoke it off the UI thread.
-#[cfg(any(all(unix, not(target_os = "macos")), windows))]
+#[cfg(all(unix, not(target_os = "macos")))]
 pub fn inject_into_pid(pid: u32) -> anyhow::Result<()> {
     platform::inject_pid(pid)
+}
+
+#[cfg(windows)]
+pub fn inject_into_pid(pid: u32) -> anyhow::Result<()> {
+    let injected = !platform::is_already_injected(pid);
+    platform::inject_pid(pid)?;
+    if injected {
+        platform::follow_relaunches_in_background(pid);
+    }
+    Ok(())
 }
 
 #[cfg(not(any(all(unix, not(target_os = "macos")), windows)))]
@@ -868,6 +878,8 @@ pub(crate) mod windows {
     const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(300);
     const MODULE_SCAN_CAPACITY: usize = 1024;
     const MAX_ANCESTOR_DEPTH: usize = 8;
+    const RELAUNCH_POLL_INTERVAL: Duration = Duration::from_secs(1);
+    const RELAUNCH_GRACE: Duration = Duration::from_secs(30);
     /// Keeps the console-subsystem injector from flashing a window over the game.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -1000,8 +1012,63 @@ pub(crate) mod windows {
                 if let Some(plan) = plan {
                     deliver_in_background(target_pid, plan);
                 }
+                follow_relaunches(target_pid);
             }
             Err(e) => log::warn!("Auto-inject: injection failed (continuing): {}", e),
+        }
+    }
+
+    pub(crate) fn follow_relaunches_in_background(pid: u32) {
+        let spawned = std::thread::Builder::new()
+            .name("projectx-follow".to_string())
+            .spawn(move || follow_relaunches(pid));
+        if let Err(e) = spawned {
+            log::warn!("Could not start watching client {} for a restart: {}", pid, e);
+        }
+    }
+
+    /// Switching renderer makes the client start a fresh copy of itself as its own child and exit, so the engine
+    /// follows the client into each new process rather than staying with the one that has gone.
+    fn follow_relaunches(mut pid: u32) {
+        while let Some(child) = wait_for_relaunch(pid) {
+            std::thread::sleep(inject_delay());
+            pid = child;
+            if !proc_is_rs2client(child) || is_already_injected(child) {
+                continue;
+            }
+            log::info!("Auto-inject: the client restarted itself as pid {}; injecting it", child);
+            match inject_pid(child) {
+                Ok(()) => crate::game::control::report_engine_start(child),
+                Err(e) => {
+                    log::warn!("Auto-inject: could not inject the restarted client {}: {}", child, e);
+                    return;
+                }
+            }
+        }
+    }
+
+    /// The uninjected rs2client that `pid` started, once there is one. None when `pid` has been gone for
+    /// [`RELAUNCH_GRACE`] without leaving one behind.
+    fn wait_for_relaunch(pid: u32) -> Option<u32> {
+        let started = creation_time(pid)?;
+        let mut gone_since: Option<std::time::Instant> = None;
+        loop {
+            let processes = snapshot_processes();
+            let child = processes.iter().find(|e| {
+                e.parent == pid
+                    && e.name.eq_ignore_ascii_case(TARGET_PROCESS_NAME)
+                    && creation_time(e.pid).is_some_and(|created| created > started)
+                    && !is_already_injected(e.pid)
+            });
+            if let Some(child) = child {
+                return Some(child.pid);
+            }
+            if processes.iter().any(|e| e.pid == pid) {
+                gone_since = None;
+            } else if gone_since.get_or_insert_with(std::time::Instant::now).elapsed() >= RELAUNCH_GRACE {
+                return None;
+            }
+            std::thread::sleep(RELAUNCH_POLL_INTERVAL);
         }
     }
 
