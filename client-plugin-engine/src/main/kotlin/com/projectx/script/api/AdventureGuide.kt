@@ -85,7 +85,7 @@ class AdventureNode internal constructor(
     /** The path this node opens, when it is a path's entry on a tier. */
     val path: AdventurePath? get() = if (pathRow < 0) null else AdventureGuide.path(pathRow)
 
-    val status: AdventureNodeStatus get() = statusOf(criteria)
+    val status: AdventureNodeStatus get() = NodeCriterion.statusOf(criteria)
 
     val isComplete: Boolean get() = status == AdventureNodeStatus.COMPLETE
 
@@ -372,19 +372,21 @@ internal interface NodeCriterion {
     data object Unchecked : NodeCriterion {
         override fun met(): Boolean? = null
     }
-}
 
-internal fun statusOf(criteria: List<NodeCriterion>): AdventureNodeStatus {
-    if (criteria.isEmpty() || NodeCriterion.Unchecked in criteria) return AdventureNodeStatus.UNKNOWN
-    var unknown = false
-    for (criterion in criteria) {
-        when (criterion.met()) {
-            false -> return AdventureNodeStatus.INCOMPLETE
-            null -> unknown = true
-            true -> Unit
+    companion object {
+        fun statusOf(criteria: List<NodeCriterion>): AdventureNodeStatus {
+            if (criteria.isEmpty() || Unchecked in criteria) return AdventureNodeStatus.UNKNOWN
+            var unknown = false
+            for (criterion in criteria) {
+                when (criterion.met()) {
+                    false -> return AdventureNodeStatus.INCOMPLETE
+                    null -> unknown = true
+                    true -> Unit
+                }
+            }
+            return if (unknown) AdventureNodeStatus.UNKNOWN else AdventureNodeStatus.COMPLETE
         }
     }
-    return if (unknown) AdventureNodeStatus.UNKNOWN else AdventureNodeStatus.COMPLETE
 }
 
 /**

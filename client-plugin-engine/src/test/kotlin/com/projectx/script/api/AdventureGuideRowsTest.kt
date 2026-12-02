@@ -91,12 +91,12 @@ class AdventureGuideRowsTest {
         val done = object : NodeCriterion { override fun met() = true }
         val notDone = object : NodeCriterion { override fun met() = false }
         val cannotTell = object : NodeCriterion { override fun met(): Boolean? = null }
-        assertEquals(AdventureNodeStatus.COMPLETE, statusOf(listOf(done, done)))
-        assertEquals(AdventureNodeStatus.INCOMPLETE, statusOf(listOf(done, notDone)))
-        assertEquals(AdventureNodeStatus.INCOMPLETE, statusOf(listOf(cannotTell, notDone)))
-        assertEquals(AdventureNodeStatus.UNKNOWN, statusOf(listOf(done, cannotTell)))
-        assertEquals(AdventureNodeStatus.UNKNOWN, statusOf(listOf(done, NodeCriterion.Unchecked)))
-        assertEquals(AdventureNodeStatus.UNKNOWN, statusOf(emptyList()))
+        assertEquals(AdventureNodeStatus.COMPLETE, NodeCriterion.statusOf(listOf(done, done)))
+        assertEquals(AdventureNodeStatus.INCOMPLETE, NodeCriterion.statusOf(listOf(done, notDone)))
+        assertEquals(AdventureNodeStatus.INCOMPLETE, NodeCriterion.statusOf(listOf(cannotTell, notDone)))
+        assertEquals(AdventureNodeStatus.UNKNOWN, NodeCriterion.statusOf(listOf(done, cannotTell)))
+        assertEquals(AdventureNodeStatus.UNKNOWN, NodeCriterion.statusOf(listOf(done, NodeCriterion.Unchecked)))
+        assertEquals(AdventureNodeStatus.UNKNOWN, NodeCriterion.statusOf(emptyList()))
     }
 
     @Test
