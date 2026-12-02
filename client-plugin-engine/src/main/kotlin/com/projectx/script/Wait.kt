@@ -439,6 +439,26 @@ sealed class Wait {
         fun lodestoneTeleport(lodestone: Lodestone, onResult: Consumer<LodestoneResult>? = null, stop: BooleanSupplier? = null): Wait =
             call(onResult) { if (stop == null) this.lodestoneTeleport(lodestone) else this.lodestoneTeleport(lodestone) { stop.asBoolean } }
 
+        /** Open the Adventure Guide's journey window; [onResult] gets whether it showed. Kotlin: `openAdventureGuide`. */
+        @JvmStatic
+        @JvmOverloads
+        fun openAdventureGuide(onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.openAdventureGuide() }
+
+        /** Show [tier] in the journey window; [onResult] gets whether it switched. Kotlin: `selectAdventureTier`. */
+        @JvmStatic
+        @JvmOverloads
+        fun selectAdventureTier(tier: AdventureTier, onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.selectAdventureTier(tier) }
+
+        /** Pick [node] in the journey window; [onResult] gets whether the game selected it. Kotlin: `selectAdventureNode`. */
+        @JvmStatic
+        @JvmOverloads
+        fun selectAdventureNode(node: AdventureNode, onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.selectAdventureNode(node) }
+
+        /** Close the Adventure Guide; [onResult] gets whether it closed. Kotlin: `closeAdventureGuide`. */
+        @JvmStatic
+        @JvmOverloads
+        fun closeAdventureGuide(onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.closeAdventureGuide() }
+
         /** Open the lodestone map if it is shut, otherwise teleport to [lodestone]. Kotlin: `useLodestone`. */
         @JvmStatic
         fun useLodestone(lodestone: Lodestone): Wait = call(null) { this.useLodestone(lodestone) }

@@ -24,6 +24,10 @@ import com.projectx.script.MultiSelectConfigItem;
 import com.projectx.script.ScriptDescription;
 import com.projectx.script.Wait;
 import com.projectx.script.api.ActionPacer;
+import com.projectx.script.api.AdventureGuide;
+import com.projectx.script.api.AdventureNode;
+import com.projectx.script.api.AdventureNodeStatus;
+import com.projectx.script.api.AdventureTier;
 import com.projectx.script.api.StopGuardKt;
 import com.projectx.script.api.Area;
 import com.projectx.script.api.BankSite;
@@ -143,6 +147,21 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
             );
         }
         if (attackable.size() + bones.size() + attackableNpcNamesNearby(15).size() > 0 && MAGIC_NOTEPAPER.isEmpty()) return Wait.ms(100);
+
+        // The Adventure Guide.
+        AdventureTier tier = AdventureGuide.getCurrentTier();
+        AdventureNode smelt = AdventureGuide.node("Smelt a Bronze Bar");
+        if (tier != null && smelt != null && smelt.getStatus() != AdventureNodeStatus.COMPLETE) {
+            Tile furnace = smelt.getLocation();
+            if (furnace != null) local += furnace.getX();
+            return Wait.sequence(
+                () -> Wait.openAdventureGuide(opened -> {}),
+                () -> Wait.selectAdventureTier(tier),
+                () -> Wait.selectAdventureNode(smelt, picked -> {}),
+                () -> AdventureGuide.isOpen() && AdventureGuide.getSelectedNode() != null ? Wait.closeAdventureGuide() : null
+            );
+        }
+        if (AdventureGuide.getTrackedNode() == null && AdventureGuide.tier(1).isGoldenPathComplete() && AdventureGuide.getPaths().size() > 0) return Wait.ms(100);
 
         // Shops.
         if (Shop.isOpen() && Shop.stockOf("Water talisman") + Shop.stockOf(1444) > 0 && (Shop.isBuyTabShowing() || Shop.showBuyTab())) {
