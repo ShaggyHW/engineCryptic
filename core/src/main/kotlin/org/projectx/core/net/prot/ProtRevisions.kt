@@ -3,6 +3,7 @@ package org.projectx.core.net.prot
 import org.projectx.core.net.prot.revision.rev949.register949
 import org.projectx.core.net.prot.revision.rev950.register950
 import org.projectx.core.net.prot.revision.rev951.register951
+import org.projectx.core.net.prot.revision.rev952.register952
 
 /**
  * Every protocol revision this build can speak.
@@ -24,6 +25,7 @@ object ProtRevisions {
         949 to ::register949,
         950 to ::register950,
         951 to ::register951,
+        952 to ::register952,
     )
 
     init {

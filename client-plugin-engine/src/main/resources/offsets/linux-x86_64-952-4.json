@@ -1,0 +1,4052 @@
+{
+  "schema": 1,
+  "imageBase": "0x0",
+  "objects": {
+    "OClient": {
+      "CLIENT_CYCLE": {
+        "value": "0x500",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x500:63).",
+        "verified_build": "952-4"
+      },
+      "CLIENT_RENDER_CYCLE": {
+        "value": "0x508",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x508:56).",
+        "verified_build": "952-4"
+      },
+      "SDL_MANAGER": {
+        "value": "0x186a0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x186a0:22).",
+        "verified_build": "952-4"
+      },
+      "INPUT": {
+        "value": "0x18d38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18d38:4).",
+        "verified_build": "952-4"
+      },
+      "BUILD_AREA_VECTOR": {
+        "value": "0x19400",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19400:10).",
+        "verified_build": "952-4"
+      },
+      "CAMERA": {
+        "value": "0x19448",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19448:92).",
+        "verified_build": "952-4"
+      },
+      "CONNECTION_MANAGER": {
+        "value": "0x19468",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19468:63).",
+        "verified_build": "952-4"
+      },
+      "HINTTRAIL_LIST": {
+        "value": "0x194b0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194b0:5).",
+        "verified_build": "952-4"
+      },
+      "INTERFACE_MANAGER": {
+        "value": "0x194b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194b8:160).",
+        "verified_build": "952-4"
+      },
+      "MAINLOGIC_MANAGER": {
+        "value": "0x194d8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194d8:53).",
+        "verified_build": "952-4"
+      },
+      "MINIMENU": {
+        "value": "0x194e0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194e0:39).",
+        "verified_build": "952-4"
+      },
+      "NPC_MANAGER": {
+        "value": "0x194e8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194e8:19).",
+        "verified_build": "952-4"
+      },
+      "ITEMSTACK_LIST": {
+        "value": "0x194f0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194f0:13).",
+        "verified_build": "952-4"
+      },
+      "PLAYER_MANAGER": {
+        "value": "0x19510",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19510:33).",
+        "verified_build": "952-4"
+      },
+      "PROJECTILE_LIST": {
+        "value": "0x19520",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19520:6).",
+        "verified_build": "952-4"
+      },
+      "SPOTANIM_MANAGER": {
+        "value": "0x19548",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19548:7).",
+        "verified_build": "952-4"
+      },
+      "INVENTORY_MANAGER": {
+        "value": "0x19588",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19588:20).",
+        "verified_build": "952-4"
+      },
+      "SCENE_MANAGER": {
+        "value": "0x19590",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19590:54).",
+        "verified_build": "952-4"
+      },
+      "MAIN_STATE": {
+        "value": "0x19b68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19b68:35).",
+        "verified_build": "952-4"
+      },
+      "LOGGED_IN_PLAYER": {
+        "value": "0x19b70",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19b70:109).",
+        "verified_build": "952-4"
+      },
+      "PLAYER_VAR_DOMAIN": {
+        "value": "0x19b80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19b80:17).",
+        "verified_build": "952-4"
+      },
+      "HINTARROW_LIST": {
+        "value": "0x194a0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x194a0:8).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInput": {
+      "GLOBAL_HANDLER": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "LAST_MOUSE_X": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x88:1200).",
+        "verified_build": "952-4"
+      },
+      "LAST_MOUSE_Y": {
+        "value": "0x8c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x8c:253).",
+        "verified_build": "952-4"
+      },
+      "CLIENT": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "CONSOLE_KEY_HELD": {
+        "value": "0x98",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x98:1031).",
+        "verified_build": "952-4"
+      },
+      "SIZE": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInputHandler": {
+      "LMOUSE_DOWN": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "LMOUSE_UP": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "MMOUSE_DOWN": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x88:1200).",
+        "verified_build": "952-4"
+      },
+      "MMOUSE_UP": {
+        "value": "0xc8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0xc8:967 0xd0:1).",
+        "verified_build": "952-4"
+      },
+      "RMOUSE_DOWN": {
+        "value": "0x108",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x108:790 0x110:1).",
+        "verified_build": "952-4"
+      },
+      "RMOUSE_UP": {
+        "value": "0x148",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x148:420 0x16c:1).",
+        "verified_build": "952-4"
+      },
+      "MOUSE_MOVE": {
+        "value": "0x188",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x188:296 0x190:1).",
+        "verified_build": "952-4"
+      },
+      "MOUSE_WHEEL": {
+        "value": "0x1c8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x1c8:239 0x1d0:1).",
+        "verified_build": "952-4"
+      },
+      "KEY_DOWN": {
+        "value": "0x208",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x208:181 0x210:1).",
+        "verified_build": "952-4"
+      },
+      "KEY_UP": {
+        "value": "0x248",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x248:195).",
+        "verified_build": "952-4"
+      },
+      "KEY_CHAR": {
+        "value": "0x288",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x288:165).",
+        "verified_build": "952-4"
+      },
+      "SIZE": {
+        "value": "0x608",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x608:12).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSDLManager": {
+      "WINDOW": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "SDL_WINDOW": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "WINDOW_FLAGS_BITFIELD": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSDLWindow": {
+      "WINDOW_NAME": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "WINDOW_DATA": {
+        "value": "0xd8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd8:776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSDLWindowData": {},
+    "OItemStackList": {
+      "RB_TREE_BASE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      }
+    },
+    "OItemStackNode": {
+      "LEFT": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "RIGHT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PARENT": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "POS_PLANE": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "POS_X": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      },
+      "POS_Y": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "ITEM_STACK": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      }
+    },
+    "OItemStack": {
+      "ITEM_VECTOR": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "ITEM_VECTOR_ELEM_SIZE": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "ITEM_ID": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "ITEM_AMOUNT": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      }
+    },
+    "OProjectileList": {
+      "SIZE": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      }
+    },
+    "OProjectile": {
+      "ID": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "LOCKON_SERVER_INDEX": {
+        "value": "0x80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x80:1902).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInterfaceManager": {
+      "INTERFACE_LIST": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      },
+      "KEY_EVENT_BEGIN": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "KEY_EVENT_END": {
+        "value": "0x78",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x78:1675).",
+        "verified_build": "952-4"
+      },
+      "EVENTMASK_BUCKETS": {
+        "value": "0x150",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x150:417 0x174:1).",
+        "verified_build": "952-4"
+      },
+      "EVENTMASK_COUNT": {
+        "value": "0x158",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x158:292).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInterfaceList": {
+      "START_PTR": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "END_PTR": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "CAPACITY_PTR": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "PARENT_OFFSET": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "ENTRY_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInterfaceParent": {
+      "CHILD_ARRAY_BEGIN": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CHILD_ARRAY_END": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "CHILD_SLOT_STRIDE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "CHILD_SLOT_HIDDEN_FLAG": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CHILD_SLOT_PTR": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "CHILDREN": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CHILDREN_END": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInterfaceComponent": {
+      "INTERFACE_ID": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "COMPONENT_ID": {
+        "value": "0x1a",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1a:247).",
+        "verified_build": "952-4"
+      },
+      "PARENT_LAYER_ID": {
+        "value": "0x1e",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e:82).",
+        "verified_build": "952-4"
+      },
+      "SLOT_ID": {
+        "value": "0x1c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c:1248).",
+        "verified_build": "952-4"
+      },
+      "PARENT_SHAREDPTR": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "FLAGS": {
+        "value": "0x41",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x41:142).",
+        "verified_build": "952-4"
+      },
+      "X_ORIGIN_OFFSET": {
+        "value": "0x44",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x44:323).",
+        "verified_build": "952-4"
+      },
+      "Y_ORIGIN_OFFSET": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "RAW_WIDTH": {
+        "value": "0x5c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x5c:252).",
+        "verified_build": "952-4"
+      },
+      "RAW_HEIGHT": {
+        "value": "0x64",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x64:281).",
+        "verified_build": "952-4"
+      },
+      "PARENT_REL_X": {
+        "value": "0x78",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x78:1675).",
+        "verified_build": "952-4"
+      },
+      "PARENT_REL_Y": {
+        "value": "0x7c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x7c:213).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_WIDTH": {
+        "value": "0x80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x80:1902).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_HEIGHT": {
+        "value": "0x84",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x84:295).",
+        "verified_build": "952-4"
+      },
+      "TEXT": {
+        "value": "0x190",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x190:398 0x198:1).",
+        "verified_build": "952-4"
+      },
+      "GRAPHIC_ID": {
+        "value": "0x1cc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1cc:26).",
+        "verified_build": "952-4"
+      },
+      "ITEM_ID": {
+        "value": "0x1b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1b8:727).",
+        "verified_build": "952-4"
+      },
+      "STACK_SIZE": {
+        "value": "0x1c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c0:427).",
+        "verified_build": "952-4"
+      },
+      "MODEL_ID": {
+        "value": "0x1c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c0:427).",
+        "verified_build": "952-4"
+      },
+      "MODEL_OBJECT": {
+        "value": "0x1c8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x1c8:239 0x1d0:1).",
+        "verified_build": "952-4"
+      },
+      "HOOKS": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "TEXT_TRANSFORM": {
+        "value": "0x170",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x170:420).",
+        "verified_build": "952-4"
+      },
+      "STATIC_CHILDREN": {
+        "value": "0x1b0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1b0:341).",
+        "verified_build": "952-4"
+      },
+      "STATIC_CHILDREN_END": {
+        "value": "0x1b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1b8:727).",
+        "verified_build": "952-4"
+      },
+      "STATIC_CHILDREN_CAPACITY": {
+        "value": "0x1c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c0:427).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_CHILDREN": {
+        "value": "0x1c8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x1c8:239 0x1d0:1).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_CHILDREN_END": {
+        "value": "0x1d0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1d0:243).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_CHILDREN_CAPACITY": {
+        "value": "0x1d8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1d8:221).",
+        "verified_build": "952-4"
+      },
+      "SLOT_CHILDREN": {
+        "value": "0x1e0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e0:329).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_SLOT_CHILDREN": {
+        "value": "0x1f8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1f8:401).",
+        "verified_build": "952-4"
+      },
+      "PAGES": {
+        "value": "0x1d8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1d8:221).",
+        "verified_build": "952-4"
+      },
+      "PAGES_END": {
+        "value": "0x1e0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e0:329).",
+        "verified_build": "952-4"
+      },
+      "PAGES_CAPACITY": {
+        "value": "0x1e8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e8:208).",
+        "verified_build": "952-4"
+      },
+      "PAGE_STRIDE": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      },
+      "ACTIVE_PAGE": {
+        "value": "0x3a1",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x3a1:38).",
+        "verified_build": "952-4"
+      },
+      "STATIC_PAGE_COUNT": {
+        "value": "0x3a0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x3a0:84).",
+        "verified_build": "952-4"
+      },
+      "PAGE_INDEX": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      },
+      "ID": {
+        "value": "0x1c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c:1248).",
+        "verified_build": "952-4"
+      },
+      "X_ANCHOR_FRACTION": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "X_ORIGIN_FRACTION": {
+        "value": "0x4c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4c:279).",
+        "verified_build": "952-4"
+      },
+      "Y_ANCHOR_FRACTION": {
+        "value": "0x54",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x54:345).",
+        "verified_build": "952-4"
+      },
+      "Y_ORIGIN_FRACTION": {
+        "value": "0x58",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x58:2110).",
+        "verified_build": "952-4"
+      },
+      "X_SIZE_SCALE": {
+        "value": "0x60",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x60:2558).",
+        "verified_build": "952-4"
+      },
+      "Y_SIZE_SCALE": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      },
+      "ASPECT_LOCK_MODE": {
+        "value": "0x6c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x6c:218).",
+        "verified_build": "952-4"
+      },
+      "OPS_BEGIN": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "OPS_END": {
+        "value": "0xa8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa8:1181).",
+        "verified_build": "952-4"
+      },
+      "OPS_STRIDE": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      },
+      "ACTIVE_PROPS": {
+        "value": "0x140",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x140:625 0x164:1).",
+        "verified_build": "952-4"
+      },
+      "KIND_GETTER": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OComponentKind": {
+      "CHILD_VECTOR_KINDS": {
+        "value": "0x17000a0",
+        "confidence": "MEDIUM",
+        "note": "CHILD_VECTOR_KINDS at 952-4 (951-4: 0x17000a0): a bitmask of component kinds 5, 7, 20, 21, 22 and 24, not an address. The kinds are the client's own class numbering, carried from 951-4; the 952 interface cache decodes with every component type unchanged.",
+        "verified_build": "952-4"
+      }
+    },
+    "OLoggedInPlayer": {
+      "PLAYER_RIGHTS": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PLAYER_INDEX": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "PLAYER_NAME": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      },
+      "TARGET_INDEX": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "TARGET_TYPE": {
+        "value": "0xa2",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa2:9).",
+        "verified_build": "952-4"
+      }
+    },
+    "OPlayerManager": {
+      "PLAYER_LIST": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "PLAYER_LIST_NODE_ENTITY": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      }
+    },
+    "ONPCManager": {
+      "HASH_TABLE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_NPC_INDICES": {
+        "value": "0xa0a0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0a0:1).",
+        "verified_build": "952-4"
+      },
+      "HASH_ELEMENT_SIZE": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSceneManager": {
+      "WORLD_ARRAY": {
+        "value": "0x58",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x58:2110).",
+        "verified_build": "952-4"
+      },
+      "CURRENT_WORLD_INDEX": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "WORLD_ARRAY_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OWorld": {
+      "VIEW_MATRIX": {
+        "value": "0x137e0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x137e0:2).",
+        "verified_build": "952-4"
+      },
+      "PROJECTION_MATRIX": {
+        "value": "0x138e0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x138e0:6).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARE_X_OFFSET": {
+        "value": "0x146b4",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x146b4:31).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARE_Y_OFFSET": {
+        "value": "0x146b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x146b8:27).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARE_X_MAX": {
+        "value": "0x146bc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x146bc:24).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARE_Y_MAX": {
+        "value": "0x146c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x146c0:23).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARES_VECTOR": {
+        "value": "0x14700",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x14700:22).",
+        "verified_build": "952-4"
+      },
+      "ROOT_GRAPH_NODE": {
+        "value": "0x10170",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x10170:27).",
+        "verified_build": "952-4"
+      },
+      "HEIGHT_MAP": {
+        "value": "0x14738",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x14738:26).",
+        "verified_build": "952-4"
+      },
+      "LINK_MAP": {
+        "value": "0x14748",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x14748:30).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHeightMap": {
+      "GRID": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CELL_STRIDE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "CELL_CONTAINER": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CELL_SENTINEL": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "EMPTY_CELL_SENTINEL_REL": {
+        "value": "0x1e66170",
+        "confidence": "HIGH",
+        "note": "EMPTY_CELL_SENTINEL_REL at 952-4 (951-4: 0x1e59030): 157/173 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      }
+    },
+    "ORegionHeightContainer": {
+      "PRIMARY": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "FALLBACK": {
+        "value": "0xebb0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xebb0:13).",
+        "verified_build": "952-4"
+      },
+      "READY_LO": {
+        "value": "0x21",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x21:139).",
+        "verified_build": "952-4"
+      },
+      "READY_HI": {
+        "value": "0x22",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x22:107).",
+        "verified_build": "952-4"
+      },
+      "NOT_LOADED_FLAG": {
+        "value": "0x169",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x169:11).",
+        "verified_build": "952-4"
+      },
+      "PLANE_VEC_BEGIN": {
+        "value": "0x170",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x170:420).",
+        "verified_build": "952-4"
+      },
+      "PLANE_VEC_END": {
+        "value": "0x178",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x178:250).",
+        "verified_build": "952-4"
+      },
+      "PLANE_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "PLANE_ELEM": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PLANE0_BRIDGE_GRID": {
+        "value": "0x1f8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1f8:401).",
+        "verified_build": "952-4"
+      },
+      "VERTEX_COL_STRIDE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "VERTEX_ROW_STRIDE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "LINK_HEIGHT_PLANE_COUNT": {
+        "value": "0x1e0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e0:329).",
+        "verified_build": "952-4"
+      },
+      "LINK_HEIGHT_GRID": {
+        "value": "0x1e8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1e8:208).",
+        "verified_build": "952-4"
+      },
+      "LINK_PLANE_STRIDE": {
+        "value": "0x4000",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4000:40).",
+        "verified_build": "952-4"
+      },
+      "LINK_COL_STRIDE": {
+        "value": "0x100",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x100:992).",
+        "verified_build": "952-4"
+      },
+      "LINK_ROW_STRIDE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "SETTINGS_LEVELS": {
+        "value": "0x200",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x200:322).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMapSquare": {
+      "MAPSQUARE_X": {
+        "value": "0x6c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x6c:218).",
+        "verified_build": "952-4"
+      },
+      "MAPSQUARE_Y": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "COMPOSITE_DATA_COUNTER": {
+        "value": "0x78",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x78:1675).",
+        "verified_build": "952-4"
+      },
+      "COMPOSITE_DATA": {
+        "value": "0x80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x80:1902).",
+        "verified_build": "952-4"
+      },
+      "LOCATION_CONTAINERS": {
+        "value": "0xeb90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xeb90:21).",
+        "verified_build": "952-4"
+      },
+      "LOCATION_CONTAINER_ENTRY_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "LOCATION_CONTAINER_ENTRY_PTR_OFFSET": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PLACEMENTS": {
+        "value": "0xeb70",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xeb70:6).",
+        "verified_build": "952-4"
+      },
+      "PLACEMENT_ENTRY_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "PLACEMENT_ENTRY_PTR_OFFSET": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OPlacement": {
+      "TYPE_ID": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "PLANE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_X": {
+        "value": "0x5",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x5:808).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_Y": {
+        "value": "0x6",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x6:879).",
+        "verified_build": "952-4"
+      },
+      "SHAPE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "ROTATION": {
+        "value": "0x9",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x9:494).",
+        "verified_build": "952-4"
+      },
+      "LOCATION_TYPE": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      }
+    },
+    "OLocationContainer": {
+      "ENTRY_STRIDE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "ENTRY_LOCATION_PTR_OFFSET": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PRIMARY_LOCATIONS_BEGIN": {
+        "value": "0x308",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x308:99).",
+        "verified_build": "952-4"
+      },
+      "PRIMARY_LOCATIONS_END": {
+        "value": "0x310",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x310:170).",
+        "verified_build": "952-4"
+      },
+      "MULTI_LOCATIONS_BEGIN": {
+        "value": "0xc0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc0:1484).",
+        "verified_build": "952-4"
+      },
+      "MULTI_LOCATIONS_END": {
+        "value": "0xc8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0xc8:967 0xd0:1).",
+        "verified_build": "952-4"
+      },
+      "TERTIARY_LOCATIONS_BEGIN": {
+        "value": "0x320",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x320:117 0x328:1).",
+        "verified_build": "952-4"
+      },
+      "TERTIARY_LOCATIONS_END": {
+        "value": "0x328",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x328:147).",
+        "verified_build": "952-4"
+      },
+      "DISPATCH_SLOT_TABLE_START": {
+        "value": "0xd8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd8:776).",
+        "verified_build": "952-4"
+      },
+      "DISPATCH_SLOT_STRIDE": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "DISPATCH_SLOT_COUNT": {
+        "value": "0x5",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x5:808).",
+        "verified_build": "952-4"
+      },
+      "SPAWNED_LOCATIONS_BEGIN": {
+        "value": "0xc0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc0:1484).",
+        "verified_build": "952-4"
+      },
+      "SPAWNED_LOCATIONS_END": {
+        "value": "0xc8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0xc8:967 0xd0:1).",
+        "verified_build": "952-4"
+      },
+      "SPAN_LOCATIONS_BEGIN": {
+        "value": "0x2f0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x2f0:144 0x2f8:1).",
+        "verified_build": "952-4"
+      },
+      "SPAN_LOCATIONS_END": {
+        "value": "0x2f8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2f8:122).",
+        "verified_build": "952-4"
+      }
+    },
+    "OLocation": {
+      "RENDER_NODE_CTRL": {
+        "value": "0x278",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x278:175 0x280:1).",
+        "verified_build": "952-4"
+      },
+      "RENDER_NODE": {
+        "value": "0x280",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x280:233 0x288:1).",
+        "verified_build": "952-4"
+      },
+      "VISIBLE_TYPE": {
+        "value": "0xd0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd0:1106).",
+        "verified_build": "952-4"
+      },
+      "ORIGINAL_TYPE": {
+        "value": "0xe0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xe0:1007).",
+        "verified_build": "952-4"
+      },
+      "SHAPE": {
+        "value": "0x128",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x128:454 0x130:1).",
+        "verified_build": "952-4"
+      },
+      "ROTATION": {
+        "value": "0x129",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x129:102).",
+        "verified_build": "952-4"
+      },
+      "POS_X": {
+        "value": "0x174",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x174:28).",
+        "verified_build": "952-4"
+      },
+      "POS_Y": {
+        "value": "0x178",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x178:250).",
+        "verified_build": "952-4"
+      },
+      "IS_DELETED": {
+        "value": "0x195",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x195:34).",
+        "verified_build": "952-4"
+      },
+      "IS_HIDDEN": {
+        "value": "0x197",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x197:47).",
+        "verified_build": "952-4"
+      },
+      "TYPE_ID": {
+        "value": "0x1b0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1b0:341).",
+        "verified_build": "952-4"
+      },
+      "HIGHLIGHT_INTENSITY": {
+        "value": "0x32c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x32c:33).",
+        "verified_build": "952-4"
+      },
+      "HIGHLIGHT_CATEGORY": {
+        "value": "0x334",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x334:11).",
+        "verified_build": "952-4"
+      },
+      "SHOW_AS_IMPORTANT": {
+        "value": "0x33c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x33c:16).",
+        "verified_build": "952-4"
+      },
+      "OWN_TYPE": {
+        "value": "0xc0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc0:1484).",
+        "verified_build": "952-4"
+      }
+    },
+    "OCombinedLocation": {
+      "LOCATION_DATA_VECTOR": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "VECTOR_ELEMENT_LOC_SHAREDPTR": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "RENDER_MODEL": {
+        "value": "0x958",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x958:17).",
+        "verified_build": "952-4"
+      }
+    },
+    "OCombinedLocationSection": {
+      "TYPE_SHAREDPTR": {
+        "value": "0xa8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa8:1181).",
+        "verified_build": "952-4"
+      },
+      "HIDDEN": {
+        "value": "0xf2",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xf2:8).",
+        "verified_build": "952-4"
+      },
+      "SHAPE": {
+        "value": "0xb8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xb8:1082).",
+        "verified_build": "952-4"
+      },
+      "ROTATION": {
+        "value": "0xb9",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xb9:45).",
+        "verified_build": "952-4"
+      },
+      "POS_X": {
+        "value": "0xa0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa0:1448).",
+        "verified_build": "952-4"
+      },
+      "POS_Y": {
+        "value": "0xa4",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa4:127).",
+        "verified_build": "952-4"
+      },
+      "POS_PLANE": {
+        "value": "0x9c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x9c:132).",
+        "verified_build": "952-4"
+      }
+    },
+    "OLocationType": {
+      "ID": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "SIZE_X": {
+        "value": "0x37c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x37c:35).",
+        "verified_build": "952-4"
+      },
+      "SIZE_Y": {
+        "value": "0x380",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x380:81).",
+        "verified_build": "952-4"
+      },
+      "CLIP_TYPE": {
+        "value": "0x384",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x384:5).",
+        "verified_build": "952-4"
+      },
+      "BLOCKS_PROJECTILE": {
+        "value": "0x388",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x388:68).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSpotAnimManager": {
+      "VTABLE": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CLIENT_REF": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "FIRST_NODE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "LIST_SIZE": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "POOL_FREE_LIST_HEAD": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "POOL_BUMP_CURSOR": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "POOL_BUMP_LIMIT": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "POOL_ELEMENT_STRIDE": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      }
+    },
+    "OSpotAnimNode": {
+      "NEXT": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "VALUE": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OPlayerVarDomain": {
+      "HASH_TABLE": {
+        "value": "0x1c0c0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c0c0:2).",
+        "verified_build": "952-4"
+      },
+      "VAR_ID": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "VAR_VALUE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OClientVarDomain": {
+      "HASH_TABLE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "VAR_ID": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "VAR_VALUE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMiniMenuEntry": {
+      "TARGET_STRING": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "ACTION_STRING": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "HIGHLIGHT_TYPE": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "ACTION": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      },
+      "UNK_1": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      },
+      "ITEM_ID": {
+        "value": "0x44",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x44:323).",
+        "verified_build": "952-4"
+      },
+      "PARAM_1": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "PARAM_2": {
+        "value": "0x4c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4c:279).",
+        "verified_build": "952-4"
+      },
+      "PARAM_3": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "TARGETED_ENTITY": {
+        "value": "0x120",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x120:615 0x128:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMiniMenu": {
+      "MENU_OPEN": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMiniMenuAction": {
+      "ACTION_VTABLE": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CLIENT": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "VTABLE_ACTION_SEND_FUNCTION": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "ACTION_ID": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMainLogicManager": {
+      "STAT_TABLE": {
+        "value": "0x7070",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x7070:36).",
+        "verified_build": "952-4"
+      },
+      "CLIENT_VAR_DOMAIN": {
+        "value": "0x7078",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x7078:13).",
+        "verified_build": "952-4"
+      },
+      "CLICK_BUFFER_BASE": {
+        "value": "0x4260",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4260:1).",
+        "verified_build": "952-4"
+      },
+      "CLICK_BUFFER_CAPACITY": {
+        "value": "0x32",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x32:59).",
+        "verified_build": "952-4"
+      },
+      "CLICK_ENTRY_SIZE": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "CLICK_BUFFER_WRITE": {
+        "value": "0x4a30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4a30:6).",
+        "verified_build": "952-4"
+      },
+      "CLICK_BUFFER_READ": {
+        "value": "0x4a34",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4a34:5).",
+        "verified_build": "952-4"
+      },
+      "MOVE_BUFFER_BASE": {
+        "value": "0x4a38",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x4a38:1).",
+        "verified_build": "952-4"
+      },
+      "MOVE_BUFFER_WRITE": {
+        "value": "0x6978",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x6978:3).",
+        "verified_build": "952-4"
+      },
+      "MOVE_BUFFER_READ": {
+        "value": "0x697c",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x697c:2).",
+        "verified_build": "952-4"
+      },
+      "MOVE_BUFFER_CAPACITY": {
+        "value": "0xc8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0xc8:967 0xd0:1).",
+        "verified_build": "952-4"
+      },
+      "MOVE_ENTRY_SIZE": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMouseSample": {
+      "BUTTON": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "X": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "Y": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "TIMESTAMP_MS": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      }
+    },
+    "OStatTable": {
+      "TABLE_SIZE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "TABLE_BEGIN": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "ENTRY_SIZE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      }
+    },
+    "OStat": {
+      "INFO_PTR": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "EXPERIENCE": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      },
+      "REAL_LEVEL": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "CURRENT_LEVEL": {
+        "value": "0x14",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x14:1600 0x18:2).",
+        "verified_build": "952-4"
+      },
+      "XP_IN_TENTHS": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInventory": {
+      "INVENTORY_ID": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "INVENTORY_ITEMS": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "OBJ_VAR_DOMAINS": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "OBJ_VAR_DOMAIN_STRIDE": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      },
+      "OBJ_VAR_DOMAIN_FIELD": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OObjVarDomain": {
+      "ELEMENT_SIZE": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      }
+    },
+    "OGraphNode": {
+      "DIRECTION_X": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "DIRECTION_Y": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "DIRECTION_Z": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MIN_X": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MIN_Z": {
+        "value": "0x44",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x44:323).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MIN_Y": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MAX_X": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MAX_Z": {
+        "value": "0x54",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x54:345).",
+        "verified_build": "952-4"
+      },
+      "BOUNDS_MAX_Y": {
+        "value": "0x58",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x58:2110).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MIN_X": {
+        "value": "0x60",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x60:2558).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MIN_Z": {
+        "value": "0x64",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x64:281).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MIN_Y": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MAX_X": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MAX_Z": {
+        "value": "0x74",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x74:247).",
+        "verified_build": "952-4"
+      },
+      "SRC_BOUNDS_MAX_Y": {
+        "value": "0x78",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x78:1675).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_X": {
+        "value": "0xd0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd0:1106).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_Z": {
+        "value": "0xd4",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd4:333).",
+        "verified_build": "952-4"
+      },
+      "LOCAL_Y": {
+        "value": "0xd8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xd8:776).",
+        "verified_build": "952-4"
+      },
+      "DEPTH": {
+        "value": "0xdc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xdc:106).",
+        "verified_build": "952-4"
+      },
+      "SCENE_X": {
+        "value": "0xf0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xf0:881).",
+        "verified_build": "952-4"
+      },
+      "SCENE_Y": {
+        "value": "0xf8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xf8:629).",
+        "verified_build": "952-4"
+      },
+      "SCENE_Z": {
+        "value": "0xf4",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xf4:68).",
+        "verified_build": "952-4"
+      },
+      "FLAGS": {
+        "value": "0xfc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xfc:154).",
+        "verified_build": "952-4"
+      },
+      "CHILDREN": {
+        "value": "0x138",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x138:395).",
+        "verified_build": "952-4"
+      },
+      "ENTITY": {
+        "value": "0x1a0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1a0:465).",
+        "verified_build": "952-4"
+      },
+      "FRAME_COUNT": {
+        "value": "0x1ac",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1ac:45).",
+        "verified_build": "952-4"
+      },
+      "MATRIX_COS": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "MATRIX_SIN": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OEntity": {
+      "GRAPH_NODE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "ENTITY_TYPE": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "PICK_TYPE": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_X1": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_Y1": {
+        "value": "0x2c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c:673).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_X2": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_Y2": {
+        "value": "0x34",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x34:574).",
+        "verified_build": "952-4"
+      },
+      "LINE_RADIUS": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_CENTER_X": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      },
+      "SCREEN_CENTER_Y": {
+        "value": "0x44",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x44:323).",
+        "verified_build": "952-4"
+      },
+      "POINT_RADIUS": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "ENTITY_PLANE": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "SIZE": {
+        "value": "0x18c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18c:65).",
+        "verified_build": "952-4"
+      },
+      "ANIMATION_SHARED_PTR": {
+        "value": "0xab0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xab0:11).",
+        "verified_build": "952-4"
+      },
+      "RENDER_MODEL": {
+        "value": "0xc68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc68:27).",
+        "verified_build": "952-4"
+      },
+      "ANIM_IDS_BEGIN": {
+        "value": "0x2d8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2d8:129).",
+        "verified_build": "952-4"
+      },
+      "ANIM_IDS_END": {
+        "value": "0x2e0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x2e0:141 0x2e8:1).",
+        "verified_build": "952-4"
+      },
+      "ANIMATION_ID": {
+        "value": "0xa98",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xa98:12).",
+        "verified_build": "952-4"
+      }
+    },
+    "ORenderModel": {
+      "WORLD_TRANSFORM": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "MESH_COMPONENTS": {
+        "value": "0x268",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x268:233 0x270:1).",
+        "verified_build": "952-4"
+      },
+      "HL_COLOR_R": {
+        "value": "0x100",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x100:992).",
+        "verified_build": "952-4"
+      },
+      "HL_COLOR_G": {
+        "value": "0x104",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x104:112).",
+        "verified_build": "952-4"
+      },
+      "HL_COLOR_B": {
+        "value": "0x108",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x108:790 0x110:1).",
+        "verified_build": "952-4"
+      },
+      "HL_BASE_ALPHA": {
+        "value": "0x10c",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10c:64 0x114:1).",
+        "verified_build": "952-4"
+      },
+      "HL_STRENGTH": {
+        "value": "0x110",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x110:672 0x118:1).",
+        "verified_build": "952-4"
+      },
+      "HL_FACTOR": {
+        "value": "0x114",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x114:66).",
+        "verified_build": "952-4"
+      },
+      "HL_MODE": {
+        "value": "0x134",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x134:35).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMeshComponent": {
+      "MESH_DATA": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "BONE_COUNT": {
+        "value": "0x2f0",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x2f0:144 0x2f8:1).",
+        "verified_build": "952-4"
+      },
+      "BONE_MATRICES": {
+        "value": "0x2f8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2f8:122).",
+        "verified_build": "952-4"
+      },
+      "BONE_ANIM_CHECK": {
+        "value": "0x350",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x350:136).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMeshData": {
+      "VERTEX_SCALE": {
+        "value": "0x2c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c:673).",
+        "verified_build": "952-4"
+      },
+      "INDEX_BUFFER": {
+        "value": "0xb8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xb8:1082).",
+        "verified_build": "952-4"
+      },
+      "INDEX_BUFFER_END": {
+        "value": "0xc0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc0:1484).",
+        "verified_build": "952-4"
+      },
+      "VERTEX_POSITIONS": {
+        "value": "0x118",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x118:765 0x13c:1).",
+        "verified_build": "952-4"
+      },
+      "SKINNING_DATA": {
+        "value": "0x138",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x138:395).",
+        "verified_build": "952-4"
+      },
+      "SKINNED_VERTEX_DATA": {
+        "value": "0x130",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x130:476).",
+        "verified_build": "952-4"
+      },
+      "VERTEX_WEIGHTS": {
+        "value": "0x148",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x148:420 0x16c:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OAnimation": {
+      "ID": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CURRENT_FRAME": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      }
+    },
+    "ONPC": {
+      "FRAMES_ALIVE": {
+        "value": "0x920",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x920:9).",
+        "verified_build": "952-4"
+      },
+      "ID": {
+        "value": "0x1070",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1070:11).",
+        "verified_build": "952-4"
+      },
+      "TYPE_ID": {
+        "value": "0x1074",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1074:1).",
+        "verified_build": "952-4"
+      },
+      "CURRENT_HP": {
+        "value": "0x113c",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x113c:2).",
+        "verified_build": "952-4"
+      },
+      "MAX_HP": {
+        "value": "0x1158",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1158:6).",
+        "verified_build": "952-4"
+      },
+      "HIDDEN_MENUOP_FLAGS": {
+        "value": "0x116c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x116c:4).",
+        "verified_build": "952-4"
+      },
+      "SHOW_AS_IMPORTANT": {
+        "value": "0x1110",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1110:22).",
+        "verified_build": "952-4"
+      },
+      "RENDER_ANIM": {
+        "value": "0x968",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: 18 of 20 paired reads keep 0x968; the 2 that move by +0x11c0 come from the object at Client+0x19a48, which grew by 0x11c0 in 952 and is not in this table. The same field is unanimous on Windows.",
+        "verified_build": "952-4"
+      }
+    },
+    "ONPCType": {
+      "ID": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      }
+    },
+    "OPathingEntity": {
+      "SERVER_INDEX": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x88:1200).",
+        "verified_build": "952-4"
+      },
+      "NAME": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "INTERACTING_NPC_SID": {
+        "value": "0x1c4",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c4:44).",
+        "verified_build": "952-4"
+      },
+      "ROUTE_WAYPOINT_MANAGER": {
+        "value": "0x278",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x278:175 0x280:1).",
+        "verified_build": "952-4"
+      },
+      "WAYPOINT_COUNT": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "HITMARKS_AND_HEADBARS": {
+        "value": "0xf08",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xf08:18).",
+        "verified_build": "952-4"
+      },
+      "FINE_POS_X": {
+        "value": "0x280",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x280:233 0x288:1).",
+        "verified_build": "952-4"
+      },
+      "FINE_POS_Y": {
+        "value": "0x284",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x284:23).",
+        "verified_build": "952-4"
+      },
+      "FINE_POS_Z": {
+        "value": "0x288",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x288:165).",
+        "verified_build": "952-4"
+      },
+      "MOVE_TARGET_X": {
+        "value": "0x2b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2b8:127).",
+        "verified_build": "952-4"
+      },
+      "MOVE_TARGET_Y": {
+        "value": "0x2c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c0:161).",
+        "verified_build": "952-4"
+      },
+      "MOVE_TARGET_Z": {
+        "value": "0x2c8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c8:139).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHitmarksAndHeadbars": {
+      "HIT_CAPACITY": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "HIT_VECTOR": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "HEADBAR_LINKEDLIST_VECTOR_START": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "HEADBAR_STRIDE": {
+        "value": "0x1b0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1b0:341).",
+        "verified_build": "952-4"
+      },
+      "HEADBAR_VECTOR_END": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHit": {
+      "TYPE": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "DAMAGE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "CLIENTCYCLE_CREATED": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "UNKNEG1_1": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      },
+      "UNKNEG1_2": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "DURATION_CLIENTCYLES": {
+        "value": "0x14",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x14:1600 0x18:2).",
+        "verified_build": "952-4"
+      },
+      "STRIDE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHeadbar": {
+      "TYPE_PTR": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "TYPE_ID": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CLIENTCYCLE_CREATED": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "FROM_FILL": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      },
+      "ZERO": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "TO_FILL": {
+        "value": "0x2c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c:673).",
+        "verified_build": "952-4"
+      },
+      "ZERO2": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "DURATION_CLIENTCYCLES": {
+        "value": "0x34",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x34:574).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHitmark": {},
+    "OSpotAnim": {
+      "ID": {
+        "value": "0x84",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x84:295).",
+        "verified_build": "952-4"
+      },
+      "CREATED_CLIENTCYCLE": {
+        "value": "0x19c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x19c:42).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHintArrow": {
+      "TARGET_ENTITY_SHARED_PTR": {
+        "value": "0xc8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0xc8:967 0xd0:1).",
+        "verified_build": "952-4"
+      },
+      "TARGET_POS_VEC3": {
+        "value": "0x80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x80:1902).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHintTrailList": {
+      "SLOT_ARRAY": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "SLOT_COUNT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OServerConnection": {
+      "CLIENT_STREAM": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "CURRENT_OPCODE": {
+        "value": "0x2c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c:673).",
+        "verified_build": "952-4"
+      },
+      "RESOLVED_SIZE": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      },
+      "ISAAC_PTR": {
+        "value": "0x2b8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2b8:127).",
+        "verified_build": "952-4"
+      },
+      "PACKET_BASE": {
+        "value": "0x2c0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c0:161).",
+        "verified_build": "952-4"
+      },
+      "BUF_DATA": {
+        "value": "0x2d0",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2d0:162).",
+        "verified_build": "952-4"
+      },
+      "BUF_POS": {
+        "value": "0x2d8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2d8:129).",
+        "verified_build": "952-4"
+      },
+      "PENDING_LIST_HEAD": {
+        "value": "0x48",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x48:2758).",
+        "verified_build": "952-4"
+      },
+      "PENDING_COUNT": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x88:1200).",
+        "verified_build": "952-4"
+      }
+    },
+    "OConnectionManager": {
+      "GAME_CONNECTION": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "LOGIN_CONNECTION": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "HANDLE_STATE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OLocChangeRecord": {
+      "RECORD": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "PLANE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "TILE_X": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      },
+      "TILE_Y": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "KIND": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      }
+    },
+    "OTcpConnectionMessage": {
+      "FIXED_SIZE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "BUF_DATA": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "BUF_WRITE_POS": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "PAYLOAD_LENGTH": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "PROT_PTR": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x30:4901).",
+        "verified_build": "952-4"
+      }
+    },
+    "OVarInfo": {
+      "TYPE_PTR": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "VAR_ID": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OMouseProtSender": {
+      "VTABLE": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CLIENT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "LAST_SENT_X": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "LAST_SENT_Y": {
+        "value": "0x14",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x14:1600 0x18:2).",
+        "verified_build": "952-4"
+      },
+      "LAST_MOVE_SAMPLE_TIME": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "LAST_CLICK_SAMPLE_TIME": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OKeyEvent": {
+      "KEY_ID": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CHAR_CODE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "RAW_KEY_CODE": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "REPEAT": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      },
+      "MODIFIER_MASK": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "TIMESTAMP_MS": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "SIZE": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      }
+    },
+    "OClientProt": {
+      "CLIENT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "EVENT_MOUSE_SENDER": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "NATIVE_MOUSE_SENDER": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      },
+      "LAST_KEY_EVENT_TIME": {
+        "value": "0x2818",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2818:2).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHintTrail": {
+      "TARGET_ID": {
+        "value": "0x70",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x70:2043 0x78:1).",
+        "verified_build": "952-4"
+      },
+      "POINTS_BEGIN": {
+        "value": "0x80",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x80:1902).",
+        "verified_build": "952-4"
+      },
+      "POINTS_END": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x88:1200).",
+        "verified_build": "952-4"
+      },
+      "POINT_STRIDE": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      },
+      "POINT_FINE_X": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "POINT_FINE_HEIGHT": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      },
+      "POINT_FINE_Y": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "TARGET_ENTITY_SHARED_PTR": {
+        "value": "0x14a8",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x14a8:113).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHintArrowList": {
+      "ARROW_SLOTS": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "POINTER_SLOTS": {
+        "value": "0x50",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x50:3155).",
+        "verified_build": "952-4"
+      },
+      "DESCRIPTORS": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x90:1457).",
+        "verified_build": "952-4"
+      },
+      "DESCRIPTOR_STRIDE": {
+        "value": "0x2c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x2c:673).",
+        "verified_build": "952-4"
+      },
+      "SLOT_COUNT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OHintArrowDescriptor": {
+      "KIND": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "TARGET_INDEX": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "FINE_X": {
+        "value": "0x1c",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x1c:1248).",
+        "verified_build": "952-4"
+      },
+      "HEIGHT": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "FINE_Y": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      }
+    },
+    "OInputState": {
+      "KEY_NODE_VK": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "KEY_NODE_PRESSED": {
+        "value": "0x24",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x24:953).",
+        "verified_build": "952-4"
+      },
+      "KEY_NODE_RIGHT": {
+        "value": "0x0",
+        "confidence": "MEDIUM",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "KEY_NODE_LEFT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "KEY_DOWN_MAP_ROOT": {
+        "value": "0x1ea5450",
+        "confidence": "HIGH",
+        "note": "KEY_DOWN_MAP_ROOT at 952-4 (951-4: 0x1e94f10): 6/6 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "KEY_DOWN_MAP_ANCHOR": {
+        "value": "0x1ea5440",
+        "confidence": "HIGH",
+        "note": "KEY_DOWN_MAP_ANCHOR at 952-4 (951-4: 0x1e94f00): 20/20 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      }
+    },
+    "OPendingMessageNode": {
+      "MESSAGE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      }
+    },
+    "OFunctions": {
+      "CONNECTIONMANAGER_TCPIN": {
+        "value": "0x141ace0",
+        "confidence": "HIGH",
+        "note": "CONNECTIONMANAGER_TCPIN at 952-4 (951-4: 0x1405050): 3/3 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENT_SETMAINSTATE": {
+        "value": "0x16ef660",
+        "confidence": "HIGH",
+        "note": "CLIENT_SETMAINSTATE at 952-4 (951-4: 0x16e44d0): 12/12 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CHATHISTORY_ADDCHAT_HOOKABLE": {
+        "value": "0x13f28f0",
+        "confidence": "HIGH",
+        "note": "CHATHISTORY_ADDCHAT_HOOKABLE at 952-4 (951-4: 0x13e2fb0): 8/8 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "PLAYERVARDOMAIN_SETVARVALUEFROMSERVER": {
+        "value": "0xa4fe30",
+        "confidence": "HIGH",
+        "note": "PLAYERVARDOMAIN_SETVARVALUEFROMSERVER at 952-4 (951-4: 0xa4b7f0): 2/2 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "PLAYERVARDOMAIN_SETVARVALUE": {
+        "value": "0xa50740",
+        "confidence": "HIGH",
+        "note": "PLAYERVARDOMAIN_SETVARVALUE at 952-4 (951-4: 0xa4c100): 2/2 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENTVARDOMAIN_SETVARVALUE": {
+        "value": "0x13d82f0",
+        "confidence": "HIGH",
+        "note": "CLIENTVARDOMAIN_SETVARVALUE at 952-4 (951-4: 0x13bf7a0): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "MINIMENU_DOACTION": {
+        "value": "0x1b99d0",
+        "confidence": "HIGH",
+        "note": "MINIMENU_DOACTION at 952-4 (951-4: 0x1b9ac0): 6/6 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "PROJECTILELIST_ADD": {
+        "value": "0x26fdd0",
+        "confidence": "HIGH",
+        "note": "PROJECTILELIST_ADD at 952-4 (951-4: 0x271230): 5/5 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "ENTITY_ENTITY_DESTRUCT": {
+        "value": "0xb1e580",
+        "confidence": "HIGH",
+        "note": "ENTITY_ENTITY_DESTRUCT at 952-4 (951-4: 0xb1a660): 10/10 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INVENTORYMANAGER_GETINVENTORY": {
+        "value": "0xa542a0",
+        "confidence": "HIGH",
+        "note": "INVENTORYMANAGER_GETINVENTORY at 952-4 (951-4: 0xa4fc60): 12/12 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "HITMARKSANDHEADBARS_ADDHEADBAR": {
+        "value": "0xacac70",
+        "confidence": "HIGH",
+        "note": "HITMARKSANDHEADBARS_ADDHEADBAR at 952-4 (951-4: 0xac6380): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "HITMARKSANDHEADBARS_ADDHITMARK": {
+        "value": "0xacbab0",
+        "confidence": "HIGH",
+        "note": "HITMARKSANDHEADBARS_ADDHITMARK at 952-4 (951-4: 0xac71c0): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONKEYDOWNINNER": {
+        "value": "0x35c9a0",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONKEYDOWNINNER at 952-4 (951-4: 0x35d750): 2/2 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONKEYUPINNER": {
+        "value": "0x35cf00",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONKEYUPINNER at 952-4 (951-4: 0x35dcb0): 2/2 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SCRIPTRUNNER_EXECUTESCRIPT": {
+        "value": "0x124f8f0",
+        "confidence": "HIGH",
+        "note": "SCRIPTRUNNER_EXECUTESCRIPT at 952-4 (951-4: 0x126d850): 11/11 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SCRIPTRUNNER_GETCLIENTSCRIPTSTATE": {
+        "value": "0x1232350",
+        "confidence": "HIGH",
+        "note": "SCRIPTRUNNER_GETCLIENTSCRIPTSTATE at 952-4 (951-4: 0x1248eb0): 11/11 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SCRIPTRUNNER_CONTINUESCRIPT": {
+        "value": "0x124f560",
+        "confidence": "HIGH",
+        "note": "SCRIPTRUNNER_CONTINUESCRIPT at 952-4 (951-4: 0x126d4c0): 3/3 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SCRIPTRUNNER_GET_BY_ID": {
+        "value": "0x1280190",
+        "confidence": "HIGH",
+        "note": "SCRIPTRUNNER_GET_BY_ID at 952-4 (951-4: 0x126dc80): 4/4 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONMOUSEMOTION": {
+        "value": "0x3799b0",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONMOUSEMOTION at 952-4 (951-4: 0x379070): 7/7 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONLEFTBUTTONDOWN": {
+        "value": "0x37a960",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONLEFTBUTTONDOWN at 952-4 (951-4: 0x37a020): 3/3 call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONLEFTBUTTONUP": {
+        "value": "0x37a550",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONLEFTBUTTONUP at 952-4 (951-4: 0x379c10): 2/2 call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONSCROLLWHEEL": {
+        "value": "0x379120",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONSCROLLWHEEL at 952-4 (951-4: 0x3787e0): 4/4 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUT_INPUT_ONKEYCHARINNER": {
+        "value": "0x35c130",
+        "confidence": "HIGH",
+        "note": "INPUT_INPUT_ONKEYCHARINNER at 952-4 (951-4: 0x35cee0): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "EVENTLISTENERS_CALLLISTENERS_FF": {
+        "value": "0x378c60",
+        "confidence": "HIGH",
+        "note": "EVENTLISTENERS_CALLLISTENERS_FF at 952-4 (951-4: 0x378320): 8/8 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INPUTSTATE_ISKEYDOWN": {
+        "value": "0x3790b0",
+        "confidence": "HIGH",
+        "note": "INPUTSTATE_ISKEYDOWN at 952-4 (951-4: 0x378770): 41/41 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SENDCLIENTMESSAGE": {
+        "value": "0xe4960",
+        "confidence": "HIGH",
+        "note": "SENDCLIENTMESSAGE at 952-4 (951-4: 0xe4660): 45/45 call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "BUILD_AREA_INIT": {
+        "value": "0x848b80",
+        "confidence": "HIGH",
+        "note": "BUILD_AREA_INIT at 952-4 (951-4: 0x844c60): 2/2 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENTERROR_REPORTERROR": {
+        "value": "0x84d490",
+        "confidence": "HIGH",
+        "note": "CLIENTERROR_REPORTERROR at 952-4 (951-4: 0x849230): 4/4 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENTSTREAM_READ": {
+        "value": "0x532c80",
+        "confidence": "HIGH",
+        "note": "CLIENTSTREAM_READ at 952-4 (951-4: 0x5310e0): 13/13 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENTSTREAM_WRITE": {
+        "value": "0x5324b0",
+        "confidence": "HIGH",
+        "note": "CLIENTSTREAM_WRITE at 952-4 (951-4: 0x530910): 19/19 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SERVERCONNECTION_FLUSHCLIENTMESSAGES": {
+        "value": "0xa49410",
+        "confidence": "HIGH",
+        "note": "SERVERCONNECTION_FLUSHCLIENTMESSAGES at 952-4 (951-4: 0xa44900): 3/3 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENTPROT_FLUSHMOUSEPROTSENDER": {
+        "value": "0x13c7490",
+        "confidence": "HIGH",
+        "note": "CLIENTPROT_FLUSHMOUSEPROTSENDER at 952-4 (951-4: 0x13b7140): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SERVERPROT_DECODE_UPDATE_INV_PARTIAL": {
+        "value": "0x13eb690",
+        "confidence": "HIGH",
+        "note": "SERVERPROT_DECODE_UPDATE_INV_PARTIAL at 952-4 (951-4: 0x13bcf60): 2/2 identical function paired at this entry and data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SERVERPROT_DECODE_UPDATE_INV_FULL": {
+        "value": "0x13f24c0",
+        "confidence": "HIGH",
+        "note": "SERVERPROT_DECODE_UPDATE_INV_FULL at 952-4 (951-4: 0x13e2b80): 2/2 identical function paired at this entry and data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "REBUILD_NORMAL_HANDLER": {
+        "value": "0x1404eb0",
+        "confidence": "HIGH",
+        "note": "REBUILD_NORMAL_HANDLER at 952-4 (951-4: 0x14232d0): 1/1 data-reference votes from paired functions. Its body changed in this build.",
+        "verified_build": "952-4"
+      },
+      "STATTABLE_UPDATESTAT": {
+        "value": "0x14157d0",
+        "confidence": "HIGH",
+        "note": "STATTABLE_UPDATESTAT at 952-4 (951-4: 0x1438130): 1/1 data-reference votes from paired functions. Its body changed in this build.",
+        "verified_build": "952-4"
+      },
+      "INTERFACEMANAGER_IFBUTTONXINNER": {
+        "value": "0x12f0c20",
+        "confidence": "HIGH",
+        "note": "INTERFACEMANAGER_IFBUTTONXINNER at 952-4 (951-4: 0x12d38c0): 2/2 call-target votes from paired functions. Its body changed in this build.",
+        "verified_build": "952-4"
+      },
+      "ENTITY_ENTITY": {
+        "value": "0x1605420",
+        "confidence": "HIGH",
+        "note": "ENTITY_ENTITY at 952-4 (951-4: 0x15f8db0): 7/7 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SCRIPTRUNNER_EXECUTEHOOKINNER": {
+        "value": "0x1251880",
+        "confidence": "HIGH",
+        "note": "SCRIPTRUNNER_EXECUTEHOOKINNER at 952-4 (951-4: 0x126edd0): 19/19 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "INTERFACEMANAGER_DRAWCOMPONENTLIST": {
+        "value": "0x1312d80",
+        "confidence": "HIGH",
+        "note": "INTERFACEMANAGER_DRAWCOMPONENTLIST at 952-4 (951-4: 0x1307230): 12/12 identical function paired at this entry and call-target votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "APPLY_LOC_CHANGE": {
+        "value": "0x1459040",
+        "confidence": "HIGH",
+        "note": "APPLY_LOC_CHANGE at 952-4 (951-4: 0x144bdb0): 1/1 identical function paired at this entry from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENT_MAINLOGIC": {
+        "value": "0x1702680",
+        "confidence": "HIGH",
+        "note": "CLIENT_MAINLOGIC at 952-4 (951-4: 0x16f75b0): body changed; 11 of 14 mapped callees are called from here, it moved by +0xb0d0 between paired neighbours at +0xb0d0 and +0xb0c0, the decompiles match at 0.93 and the (Client*, bool) signature is unchanged.",
+        "verified_build": "952-4"
+      },
+      "CLIENTPROT_FLUSHPERTICK": {
+        "value": "0x13d4c80",
+        "confidence": "HIGH",
+        "note": "CLIENTPROT_FLUSHPERTICK at 952-4 (951-4: 0x13c8160): body changed; 11 of 13 mapped callees are called from here, both paired neighbours moved by exactly +0xcb20, and the decompiles match at 0.98.",
+        "verified_build": "952-4"
+      },
+      "CLIENTPROT_SENDNATIVEMOUSECLICK": {
+        "value": "0x13c79a0",
+        "confidence": "HIGH",
+        "note": "CLIENTPROT_SENDNATIVEMOUSECLICK at 952-4 (951-4: 0x13b4d90): body changed with the click packet; it is a virtual method, and the new vtable (moved +0xd170 by data votes) holds it in the same slot, between neighbours whose code is identical; decompiles match at 0.71, one-argument signature unchanged.",
+        "verified_build": "952-4"
+      },
+      "CLIENTPROT_SENDEVENTMOUSECLICK": {
+        "value": "0x13c7bb0",
+        "confidence": "HIGH",
+        "note": "CLIENTPROT_SENDEVENTMOUSECLICK at 952-4 (951-4: 0x13b4fe0): body changed with the click packet; it is a virtual method, and the new vtable keeps every neighbouring slot on the same functions (each mapped by unique code shape); decompiles match at 0.73 against 0.61 for its sibling, one-argument signature unchanged.",
+        "verified_build": "952-4"
+      }
+    },
+    "OGlobal": {
+      "MONOTONIC_CLOCK_MS": {
+        "value": "0x1e8a590",
+        "confidence": "HIGH",
+        "note": "MONOTONIC_CLOCK_MS at 952-4 (951-4: 0x1e7d310): 183/183 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "CLIENT": {
+        "value": "0x1eddde0",
+        "confidence": "HIGH",
+        "note": "CLIENT at 952-4 (951-4: 0x1ed0ca0): 43/43 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "SERVERPROT_TABLE": {
+        "value": "0x1ec0ca0",
+        "confidence": "HIGH",
+        "verified_build": "952-4",
+        "note": "SERVERPROT_TABLE at 952-4 (951-4: 0x1eb45e0): 2/2 data-reference votes from paired functions."
+      }
+    },
+    "OInputGlobals": {
+      "MOUSE_X": {
+        "value": "0x1edf174",
+        "confidence": "HIGH",
+        "note": "MOUSE_X at 952-4 (951-4: 0x1ed1e04): 8/8 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "MOUSE_Y": {
+        "value": "0x1edf170",
+        "confidence": "HIGH",
+        "note": "MOUSE_Y at 952-4 (951-4: 0x1ed1e00): 8/8 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "LEFT_BUTTON_STATE": {
+        "value": "0x1edf178",
+        "confidence": "HIGH",
+        "note": "LEFT_BUTTON_STATE at 952-4 (951-4: 0x1ed1e08): 6/6 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "MIDDLE_BUTTON_STATE": {
+        "value": "0x1edf179",
+        "confidence": "HIGH",
+        "note": "MIDDLE_BUTTON_STATE at 952-4 (951-4: 0x1ed1e09): 2/2 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      },
+      "RIGHT_BUTTON_STATE": {
+        "value": "0x1edf17a",
+        "confidence": "HIGH",
+        "note": "RIGHT_BUTTON_STATE at 952-4 (951-4: 0x1ed1e0a): 5/5 data-reference votes from paired functions.",
+        "verified_build": "952-4"
+      }
+    },
+    "OComponentPage": {
+      "SIZE": {
+        "value": "0x68",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x68:1660).",
+        "verified_build": "952-4"
+      },
+      "STATIC_CHILDREN": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "STATIC_CHILDREN_END": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_CHILDREN": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "DYNAMIC_CHILDREN_END": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "ENABLED": {
+        "value": "0x40",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x40:4291).",
+        "verified_build": "952-4"
+      }
+    },
+    "OChildSlot": {
+      "SIZE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "REMOVED": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "REF_COUNT": {
+        "value": "0x8",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x8:21834 0x10:1).",
+        "verified_build": "952-4"
+      },
+      "COMPONENT": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    },
+    "OScriptHookEvent": {
+      "SUPPRESS_DISPATCH": {
+        "value": "0x179",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: stable across paired functions (0x179:2).",
+        "verified_build": "952-4"
+      },
+      "SOURCE_COMPONENT": {
+        "value": "0x140",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x140:625 0x164:1).",
+        "verified_build": "952-4"
+      }
+    },
+    "OServerProtDescriptor": {
+      "OPCODE": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "HANDLER": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "HANDLER_INVOKER": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      }
+    },
+    "ORouteWaypointManager": {
+      "WAYPOINTS_BEGIN": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x20:8776).",
+        "verified_build": "952-4"
+      },
+      "WAYPOINTS_END": {
+        "value": "0x28",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x28:5809).",
+        "verified_build": "952-4"
+      }
+    },
+    "ORouteWaypoint": {
+      "STRIDE": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "FINE_X": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "FINE_Y": {
+        "value": "0xc",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0xc:3523).",
+        "verified_build": "952-4"
+      }
+    },
+    "OEventMaskNode": {
+      "KEY": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "SLOT_BUCKETS": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      },
+      "SLOT_COUNT": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x18:12127).",
+        "verified_build": "952-4"
+      },
+      "NEXT": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Unchanged from 951-4: stable across paired functions (0x38:4153).",
+        "verified_build": "952-4"
+      }
+    },
+    "OEventMaskSlot": {
+      "KEY": {
+        "value": "0x0",
+        "confidence": "HIGH",
+        "note": "First member, unchanged from 951-4; every other field of the struct with evidence is unchanged.",
+        "verified_build": "952-4"
+      },
+      "VALUE": {
+        "value": "0x4",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x4:4714 0x8:3).",
+        "verified_build": "952-4"
+      },
+      "NEXT": {
+        "value": "0x10",
+        "confidence": "MEDIUM",
+        "note": "Unchanged from 951-4: majority across paired functions (0x10:16586 0x14:4).",
+        "verified_build": "952-4"
+      }
+    }
+  },
+  "objectNotes": {
+    "doActions": "66 DoActions total, all registered by ONE function on Linux: the jag::MiniMenu ctor FUN_00078b4e installs every sender inline (there is no second component-action registrar as there is on Windows). Action object layout: +0x00 client ctx, +0x10 invoker thunk, +0x18 sender fn (all three written at runtime by the ctor), +0x20 dispatch id, +0x24 kind (both written by the static initializer FUN_000af050). Layout re-derived from this binary and validated by reproducing five already-correct rows exactly before any change: SELECT_NPC 8, WALK 23, DIALOGUE 30, SELECT_TILE 59, and COMPONENT 57 / COMPONENT_SIXPLUS 1007 sharing one sender. LOC FAMILY CORRECTED 2026-07: the loc rows were mis-paired, every name sitting one slot below its true sender, which left OBJECT_4 with no address at all (0x0, so DoActionOpcode.OBJECT_4.fire() was a no-op). True kind-3 mapping is id 1 SELECT_OBJECT 0x162af0, 2 OBJECT_1 0x162bc0, 3 OBJECT_2 0x162ba0, 4 OBJECT_3 0x162b80, 5 OBJECT_4 0x162b60, 1001 OBJECT_5 0x162b40, 1002 OBJECT_6 0x162b20. SELECT_OBJECT's sender was previously absent from the table entirely; it is the only loc sender that branches on jag::g_protocolRevision (descriptor DAT_016844b0 = ClientProt op 9 size 17 below 0x3b5, else DAT_01683e10 = op 116 size 18) and the only one SendOpLoc special-cases to also emit the pending selection state, and FUN_001cdfa0 groups its action object with the other select-family objects (SELECT_TILE, SELECT_NPC, SELECT_GROUND_ITEM, PLAYER_SELECT, COMP_ON_PLAYER, SELECT_COMPONENT_ITEM) and no other loc action. Each of DoOpLoc1..6 dispatches a distinct fixed-size-9 ClientProt op (41, 70, 33, 91, 1, 88), so a wrong pairing would have sent the wrong in-game action rather than failing loudly. ALIAS IDS: Linux has the same alias-copy pattern as Windows - the ctor calls FUN_00cbee00(dst,src) to copy a registered object's callable into a second object under another id, giving loc 1001/1002 also as 6/7 (recorded as OBJECT_5_ALT/OBJECT_6_ALT), npc 2009-2013/3003 also as 9-13/1003, player 44-53 also as 2044-2053. Which id of a pair the client actually dispatches at runtime is UNKNOWN and matters only for DoActionOpcode.getActionById; no existing row's id was flipped between members of a pair. Next lead for that: capture real menu clicks on a 5-op and a 6-op loc and read the dispatched id. The third-party 951-4 table agrees on all 47 DoOp addresses it lists.",
+    "OInputGlobals": "jag::input::InputState file-scope statics. Y precedes X in memory and both are floats — the same order and type were confirmed independently in the Windows build, so this is a real field order.",
+    "OClient": "Client object byte-identical 948-5→949-1 (both constructors alloc size 0x53358 with identical field init), so every OClient offset is unchanged. All //949-1 tags below are direct-verified STABLE, not carried.",
+    "OInputHandler": "EventListeners slots on jag::input::InputHandler: slot n at 0x08 + n*0x40, each { begin, end, capacityEnd, mutex }. Middle and right buttons have no Input entry point — the platform adapter writes the OInputGlobals button byte itself and calls CallListeners on these slots directly.",
+    "OSDLWindow": "https://github.com/libsdl-org/SDL/blob/dd4f5df8242b36ab61f843a5e3fc8cf024156514/src/video/SDL_sysvideo.h#L45",
+    "OSDLWindowData": "https://github.com/libsdl-org/SDL/blob/dd4f5df8242b36ab61f843a5e3fc8cf024156514/src/video/x11/SDL_x11window.h#L43",
+    "OProjectile": "Construction re-verified byte-identical in ProjectileList::Add (949-1).",
+    "OWorld": "Whole World struct shifted +0x20 (948-5 -> 949-1). Matrices verified via the world->screen projection helper (FUN_00a6e2b0 caller FUN_00482760) + ProcessCollectedEntities; grid/heightmap/ linkmap via HeightMap::GetFineHeight, FUN_001463e0, Location::SetupRenderNodes; root via World ctor.",
+    "OHeightMap": "jag::game::HeightMap (World[HEIGHT_MAP]). GetFineHeight: grid = *(HeightMap + GRID); the grid's region bounds & map-square vector ARE the OWorld build-area fields (MAPSQUARE_*_OFFSET/_MAX, MAPSQUARES_VECTOR), so those are referenced from OWorld, not duplicated. Each vector cell (CELL_STRIDE) holds the per-map- square ORegionHeightContainer at +CELL_CONTAINER; an empty cell reads BASE + EMPTY_CELL_SENTINEL_REL.",
+    "ORegionHeightContainer": "jag::game::RegionHeightContainer — per-map-square height data. SampleRegionFineHeight@0x0049aff0 selects PRIMARY or FALLBACK (usable iff byte[READY_LO]==byte[READY_HI]; byte[NOT_LOADED_FLAG]!=0 => not loaded), samples the per-plane int32 vertex grid (PLANE_VEC_*, or PLANE0_BRIDGE_GRID for plane 0), then ADDS the signed-int16 LINK_HEIGHT grid (SampleTileLinkHeightOffset@0x0047ab50 — raised platforms/bridge decks).",
+    "OMapSquare": "+0x18 was inserted before LOCATION_CONTAINERS (LocationContainerAt reads [MS+0xeb80] in 949-1 vs [MS+0xeb68] in 948-5). Header stable: CHUNK_SIZE_FLAG@0x70 and the height-container ptr@0x90 are read at the same offsets in both builds, so everything <=0xb0 is unshifted. 950-1: the chunk-size conditional was DELETED from the client. GetLocationContainerAt no longer tests COMPOSITE_DATA at all - the divisor is a hard-coded 16 on both axes (signed-shift idiom), so CHUNK_SIZE_FLAG has no reader left and its value here is only the still-live COMPOSITE_DATA displacement. Two further changes in the same accessor: the inner element stride is now 0x10 (was 8), and each element is a shared_ptr pair whose container pointer lives at element+8 (was a bare pointer at element+0) - callers load [result+8]. Confirmed identically on Linux and Windows. ENGINE ACTION REQUIRED in SceneManager.kt: chunkSize must stop branching on the flag, the inner Vector element size must go 0x8 -> LOCATION_CONTAINER_ENTRY_STRIDE, and the container deref must go through LOCATION_CONTAINER_ENTRY_PTR_OFFSET. Updating the stride alone leaves the pointer read silently wrong.",
+    "OLocationContainer": "LocationContainer slot vectors — STABLE 948-5 -> 949-1 (all offsets read at the same positions in FUN_00499210 + UPDATE_ZONE_FULL_FOLLOWS on 949-1). Entry stride 0x10 {shared_ptr ctrl, Location*}; the Location pointer lives at entry+8.",
+    "OLocation": "Location struct STABLE 948-5 -> 949-1 (distinct object, no growth): +0x8 graphNode, +0x10 type, +0x40 plane, +0x50 worldData, +0x58/+0x60 render node all read identically in Location::SetupRenderNodes/GetPickPriority; POS_X/POS_Y/IS_DELETED re-read in FUN_00499210 + UPDATE_ZONE_FULL_FOLLOWS on 949-1. Fields not individually re-read carry over unchanged.",
+    "OCombinedLocation": "!!! 949-1 UNVERIFIED — CombinedLocation/Section only seen in the 948-5 UPDATE_ZONE decoder (section X@0x9c, Y@0xa0, type shared_ptr@0xa8). Re-derive against the 949-1 zone decoder before trusting for composite/instanced maps.",
+    "OMainLogicManager": "MLM reached via Client+MAINLOGIC_MANAGER (verified). Click ring re-verified STABLE in SendEventMouseClick (949-1).",
+    "OServerConnection": "All fields re-verified STABLE in ConnectionManager::TcpIn (949-1).",
+    "OLocChangeRecord": "Loc record reached via *(collectorArg+RECORD) inside jag::game::ApplyLocChange.",
+    "OTcpConnectionMessage": "Outgoing jag::game::TcpConnectionMessage object (sharedPtr value at +8), read in SendClientMessage.",
+    "OVarInfo": "varInfo -> VarType (TYPE_PTR) -> var id (VAR_ID), read in PlayerVarDomain/ClientVarDomain set hooks.",
+    "ONPC": "CURRENT_HP/MAX_HP hold a 0-100 health RATIO, not absolute hitpoints — the NXT client is only told the headbar proportion. Verified live on 949-1: Man, Cow, Skoblin and Guard all read 100/100 at full health, with every neighbouring dword zero, so the values are deliberate rather than garbage. A displacement scan of .text finds no direct dword access at either offset; the write goes through the update-mask handler's computed pointer. Do not 'correct' these to absolute HP on that scan alone — still unconfirmed is whether they track damage, which needs an NPC observed at partial health.",
+    "OInterfaceComponent": "950-1: the struct was REORGANIZED, not shifted - measured deltas across directly-read field pairs are non-monotonic, so no field may be predicted from another. ITEM_ID/STACK_SIZE and MODEL_ID/MODEL_OBJECT belong to DIFFERENT component subclasses and now overlap: reading a model field off an obj-class component returns the obj field's bytes. Discriminate on the component's vtable type call before reading any of the four. COMPONENT_TYPE remains a deliberate negative - the CS2 type tag is consumed by the component factory to pick the C++ subclass and is never written back onto the object.",
+    "OScriptHookEvent": "jag::ScriptHookEvent, the record queued for a clientscript hook and drained by the hook dispatcher. Not an InterfaceComponent: two 949-5 windows entries filed it there by mistake.",
+    "OServerProtDescriptor": "One per server prot, reached through OGlobal.SERVERPROT_TABLE."
+  },
+  "doActions": [
+    {
+      "name": "SELECT_OBJECT",
+      "id": 1,
+      "method": "DoOpSelectLoc",
+      "value": "0x143b870",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_1",
+      "id": 2,
+      "method": "DoOpLoc1",
+      "value": "0x143b930",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_2",
+      "id": 3,
+      "method": "DoOpLoc2",
+      "value": "0x143b910",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_3",
+      "id": 4,
+      "method": "DoOpLoc3",
+      "value": "0x143b8f0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_4",
+      "id": 5,
+      "method": "DoOpLoc4",
+      "value": "0x143b8d0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "SELECT_NPC",
+      "id": 8,
+      "method": "DoOpTargetNpc",
+      "value": "0x143b440",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_SELECT",
+      "id": 15,
+      "method": "DoOpSelectPlayer",
+      "value": "0x1420720",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "COMP_ON_PLAYER",
+      "id": 16,
+      "method": "DoOpComponentOnPlayer",
+      "value": "0x1420700",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "SELECT_GROUND_ITEM",
+      "id": 17,
+      "method": "DoOpSelectObjStack",
+      "value": "0x1410960",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_1",
+      "id": 18,
+      "method": "DoOpObjStack1",
+      "value": "0x14110d0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_2",
+      "id": 19,
+      "method": "DoOpObjStack2",
+      "value": "0x14110b0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_3",
+      "id": 20,
+      "method": "DoOpObjStack3",
+      "value": "0x1411090",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_4",
+      "id": 21,
+      "method": "DoOpObjStack4",
+      "value": "0x1411070",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_5",
+      "id": 22,
+      "method": "DoOpObjStack5",
+      "value": "0x1411050",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "WALK",
+      "id": 23,
+      "method": "DoOpWalk",
+      "value": "0x1420130",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "SELECT_COMPONENT",
+      "id": 25,
+      "method": "DoOpTargetComponent",
+      "value": "0x1411510",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "DIALOGUE",
+      "id": 30,
+      "method": "DoOpDialog",
+      "value": "0x1411410",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_1",
+      "id": 2044,
+      "method": "DoOpPlayer1",
+      "value": "0x1410df0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_2",
+      "id": 2045,
+      "method": "DoOpPlayer2",
+      "value": "0x1410dd0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_3",
+      "id": 2046,
+      "method": "DoOpPlayer3",
+      "value": "0x1410db0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_4",
+      "id": 2047,
+      "method": "DoOpPlayer4",
+      "value": "0x1410d90",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_5",
+      "id": 2048,
+      "method": "DoOpPlayer5",
+      "value": "0x1410d70",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_6",
+      "id": 2049,
+      "method": "DoOpPlayer6",
+      "value": "0x1410d50",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_7",
+      "id": 2050,
+      "method": "DoOpPlayer7",
+      "value": "0x1410d30",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_8",
+      "id": 2051,
+      "method": "DoOpPlayer8",
+      "value": "0x1410d10",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_9",
+      "id": 2052,
+      "method": "DoOpPlayer9",
+      "value": "0x1410cf0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_10",
+      "id": 2053,
+      "method": "DoOpPlayer10",
+      "value": "0x1410cd0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "COMPONENT",
+      "id": 57,
+      "method": "DoOpComponent",
+      "value": "0x14112d0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "SELECT_COMPONENT_ITEM",
+      "id": 58,
+      "method": "DoOpTargetComponentItem",
+      "value": "0x14112c0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "SELECT_TILE",
+      "id": 59,
+      "method": "DoOpSelectTile",
+      "value": "0x141fef0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "GROUND_ITEM_6",
+      "id": 1004,
+      "method": "DoOpObjStack6",
+      "value": "0x1411030",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNK_1005",
+      "id": 1005,
+      "method": "Unk1005",
+      "value": "0x142e080",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "COMPONENT_SIXPLUS",
+      "id": 1007,
+      "method": "DoOpComponent6Plus",
+      "value": "0x14112d0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_1",
+      "id": 9,
+      "method": "DoOpNpc1",
+      "value": "0x143b500",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_2",
+      "id": 10,
+      "method": "DoOpNpc2",
+      "value": "0x143b4e0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_3",
+      "id": 11,
+      "method": "DoOpNpc3",
+      "value": "0x143b4c0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_4",
+      "id": 12,
+      "method": "DoOpNpc4",
+      "value": "0x143b4a0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_5",
+      "id": 13,
+      "method": "DoOpNpc5",
+      "value": "0x143b480",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_6",
+      "id": 1003,
+      "method": "DoOpNpc6",
+      "value": "0x143b460",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_5",
+      "id": 1001,
+      "method": "DoOpLoc5",
+      "value": "0x143b8b0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_6",
+      "id": 1002,
+      "method": "DoOpLoc6",
+      "value": "0x143b890",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_5_ALT",
+      "id": 6,
+      "method": "DoOpLoc5",
+      "value": "0x143b8b0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "OBJECT_6_ALT",
+      "id": 7,
+      "method": "DoOpLoc6",
+      "value": "0x143b890",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_1_ALT",
+      "id": 44,
+      "kind": 7,
+      "value": "0x1410df0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_2_ALT",
+      "id": 45,
+      "kind": 7,
+      "value": "0x1410dd0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_3_ALT",
+      "id": 46,
+      "kind": 7,
+      "value": "0x1410db0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_4_ALT",
+      "id": 47,
+      "kind": 7,
+      "value": "0x1410d90",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_5_ALT",
+      "id": 48,
+      "kind": 7,
+      "value": "0x1410d70",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_6_ALT",
+      "id": 49,
+      "kind": 7,
+      "value": "0x1410d50",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_7_ALT",
+      "id": 50,
+      "kind": 7,
+      "value": "0x1410d30",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_8_ALT",
+      "id": 51,
+      "kind": 7,
+      "value": "0x1410d10",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_9_ALT",
+      "id": 52,
+      "kind": 7,
+      "value": "0x1410cf0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "PLAYER_10_ALT",
+      "id": 53,
+      "kind": 7,
+      "value": "0x1410cd0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_1_ALT",
+      "id": 2009,
+      "kind": 4,
+      "value": "0x143b500",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_2_ALT",
+      "id": 2010,
+      "kind": 4,
+      "value": "0x143b4e0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_3_ALT",
+      "id": 2011,
+      "kind": 4,
+      "value": "0x143b4c0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_4_ALT",
+      "id": 2012,
+      "kind": 4,
+      "value": "0x143b4a0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_5_ALT",
+      "id": 2013,
+      "kind": 4,
+      "value": "0x143b480",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "NPC_6_ALT",
+      "id": 3003,
+      "kind": 4,
+      "value": "0x143b460",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_60",
+      "id": 60,
+      "kind": 0,
+      "value": "0x14110f0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1006",
+      "id": 1006,
+      "kind": 0,
+      "value": "0x0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1008",
+      "id": 1008,
+      "kind": 9,
+      "value": "0x1410930",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1009",
+      "id": 1009,
+      "kind": 9,
+      "value": "0x1410900",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1010",
+      "id": 1010,
+      "kind": 9,
+      "value": "0x14108d0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1011",
+      "id": 1011,
+      "kind": 9,
+      "value": "0x14108a0",
+      "verified_build": "952-4"
+    },
+    {
+      "name": "UNKNOWN_1012",
+      "id": 1012,
+      "kind": 9,
+      "value": "0x1410870",
+      "verified_build": "952-4"
+    }
+  ],
+  "platform": "linux-x86_64",
+  "build": "952-4",
+  "unresolved": [],
+  "retired": {
+    "OInterfaceComponent.X_ORIGIN_MODE": {
+      "removed_in": "950-1",
+      "reason": "The layout system no longer stores mode bytes: InterfaceComponent::Decode resolves them into placement floats and the origin-mode dispatcher no longer exists in the binary.",
+      "replaced_by": [
+        "OInterfaceComponent.X_ORIGIN_FRACTION",
+        "OInterfaceComponent.X_ORIGIN_OFFSET"
+      ]
+    },
+    "OInterfaceComponent.Y_ORIGIN_MODE": {
+      "removed_in": "950-1",
+      "reason": "See X_ORIGIN_MODE.",
+      "replaced_by": [
+        "OInterfaceComponent.Y_ORIGIN_FRACTION",
+        "OInterfaceComponent.Y_ORIGIN_OFFSET"
+      ]
+    },
+    "OInterfaceComponent.X_ANCHOR_MODE": {
+      "removed_in": "950-1",
+      "reason": "See X_ORIGIN_MODE; Layer::LayoutChild reads only the resolved floats.",
+      "replaced_by": [
+        "OInterfaceComponent.X_ANCHOR_FRACTION",
+        "OInterfaceComponent.X_SIZE_SCALE"
+      ]
+    },
+    "OInterfaceComponent.Y_ANCHOR_MODE": {
+      "removed_in": "950-1",
+      "reason": "See X_ANCHOR_MODE.",
+      "replaced_by": [
+        "OInterfaceComponent.Y_ANCHOR_FRACTION",
+        "OInterfaceComponent.Y_SIZE_SCALE"
+      ]
+    },
+    "OInterfaceComponent.SLOT_CHILDREN": {
+      "superseded_by": "OInterfaceComponent.PAGES_END",
+      "reason": "Was the end pointer of the paged-layer page array, not a child vector; the paged layer is modelled explicitly as PAGES / PAGES_END / PAGE_STRIDE / STATIC_PAGE_COUNT / ACTIVE_PAGE."
+    },
+    "OMapSquare.CHUNK_SIZE_FLAG": {
+      "superseded_by": "OMapSquare.COMPOSITE_DATA",
+      "reason": "Misnomer for the ClientCompositeData pointer store; the chunk-size compare it was named after no longer exists and the accessor hard-codes its divisor."
+    }
+  }
+}
