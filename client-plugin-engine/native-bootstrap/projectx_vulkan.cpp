@@ -326,6 +326,10 @@ PFN_vkVoidFunction load_for_imgui(const char *name, void *) {
 
 bool init(void *instance, void *physical_device, void *device, void *queue, uint32_t queue_family,
           uint32_t api_version, int64_t surface_from_swapchain, int64_t width_offset, int64_t height_offset) {
+    // The bootstrap outlives engine reloads, so a reloaded engine's offset table must still reach it.
+    g_surface_from_swapchain = surface_from_swapchain;
+    g_width_offset = width_offset;
+    g_height_offset = height_offset;
     if (g_ready) return true;
     if (!instance || !physical_device || !device || !queue) {
         imgui_log_message("[Vulkan] init: the client's Vulkan device is not created yet\n");
@@ -338,9 +342,6 @@ bool init(void *instance, void *physical_device, void *device, void *queue, uint
     g_device = (VkDevice)device;
     g_queue = (VkQueue)queue;
     g_queue_family = queue_family;
-    g_surface_from_swapchain = surface_from_swapchain;
-    g_width_offset = width_offset;
-    g_height_offset = height_offset;
     g_offsets_known = true;
 
     // begin_frame already ran for this present, but could not decode it before the offsets were known.
