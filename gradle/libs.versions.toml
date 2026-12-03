@@ -36,7 +36,7 @@ argon2-jvm = { module = "de.mkammerer:argon2-jvm", version.ref = "argon2" }
 dotenv-kotlin = { module = "io.github.cdimascio:dotenv-kotlin", version.ref = "dotenv" }
 mongodb-driver-kotlin-coroutine = { module = "org.mongodb:mongodb-driver-kotlin-coroutine", version.ref = "mongodb" }
 lzma-java = { module = "com.github.jponge:lzma-java", version.ref = "lzma" }
-fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+fastutil = { module = "it.unimi.dsi:fastutil-core", version.ref = "fastutil" }
 classgraph = { module = "io.github.classgraph:classgraph", version.ref = "classgraph" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }

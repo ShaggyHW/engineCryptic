@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import org.sqlite.SQLiteDataSource
 import java.time.Instant
 
@@ -40,15 +41,19 @@ tasks.named("distTar") { enabled = false }
 // Compose's androidx dependencies are published only to Google's repository.
 repositories { google() }
 
+// Excluded from the whole classpath rather than from the :core dependency alone: :packetlog re-exports :core, which
+// would otherwise bring them straight back.
+configurations.runtimeClasspath {
+    exclude(group = "org.mongodb")
+    exclude(group = "de.mkammerer")
+}
+
 dependencies {
     // Shared networking protocol (packet opcodes/sizes/names + structured codecs + Isaac) lives in
     // :core — the engine consumes it instead of duplicating it. The server-only transitive deps
     // (MongoDB driver, argon2) are excluded: the engine never touches the DB/auth layer, so they
     // would only bloat the dlopen-injected shadow JAR.
-    implementation(project(":core")) {
-        exclude(group = "org.mongodb")
-        exclude(group = "de.mkammerer")
-    }
+    implementation(project(":core"))
 
     // EngineHandle (the hot-reload boundary type) is provided at runtime by the supervisor jar on
     // the system classpath — compileOnly so it is NOT bundled into the shadow jar, otherwise the
@@ -59,9 +64,6 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("io.github.classgraph:classgraph:4.8.177")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
-    implementation("com.github.weisj:darklaf-core:3.0.2")
-    implementation("com.formdev:flatlaf:3.4")
-    implementation("com.formdev:flatlaf-intellij-themes:3.2")
     // MCP server for live memory diagnostics (accessed by Claude Code)
     implementation("io.modelcontextprotocol:kotlin-sdk:0.8.4")
     implementation("io.ktor:ktor-server-cio:3.1.2")
@@ -179,7 +181,7 @@ tasks.named("startShadowScripts") {
     dependsOn("copyNativeLibToBuild")
 }
 
-tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
+tasks.withType<ShadowJar> {
     // The gameval id<->name dictionaries are read from the working tree when there is one. A
     // packaged artifact has no working tree, so it has to carry its own copy or every name lookup
     // in the engine fails at runtime - which is how a zip-only install used to die on its first
@@ -206,6 +208,17 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
     // jar also carried it, the child loader would define a second copy → ClassCastException on the
     // (EngineHandle) cast in Supervisor.
     exclude("com/projectx/supervisor/**")
+    // The engine only injects into 64-bit Windows and Linux clients, so native libraries for every other platform,
+    // and ONNX Runtime's debug symbols, are dead weight in the injected jar.
+    exclude("**/*.pdb")
+    exclude("ai/onnxruntime/native/osx-*/**", "ai/onnxruntime/native/linux-aarch64/**")
+    exclude(
+        "org/sqlite/native/Mac/**", "org/sqlite/native/FreeBSD/**", "org/sqlite/native/Linux-Musl/**",
+        "org/sqlite/native/Linux-Android/**", "org/sqlite/native/Linux/aarch64/**", "org/sqlite/native/Linux/arm/**",
+        "org/sqlite/native/Linux/armv6/**", "org/sqlite/native/Linux/armv7/**", "org/sqlite/native/Linux/ppc64/**",
+        "org/sqlite/native/Linux/riscv64/**", "org/sqlite/native/Linux/x86/**", "org/sqlite/native/Windows/aarch64/**",
+        "org/sqlite/native/Windows/armv7/**", "org/sqlite/native/Windows/x86/**",
+    )
 }
 
 // Place the pure-Java supervisor jar next to the engine shadow jar (PROJECTX_HOME_DIR) under a
