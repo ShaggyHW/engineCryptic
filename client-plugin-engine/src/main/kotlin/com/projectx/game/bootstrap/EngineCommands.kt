@@ -37,6 +37,7 @@ object EngineCommands {
                 "RUNNING" -> running()
                 "WORLD" -> world(argument)
                 "PLAN" -> plan(argument)
+                "SESSION" -> session(argument)
                 "CONFIG" -> config(argument)
                 else -> "ERR unknown command: $verb"
             }
@@ -113,6 +114,17 @@ object EngineCommands {
             "STATUS" -> "OK ${ScriptPlans.status()}"
             else -> "ERR PLAN takes SET, STOP or STATUS"
         }
+    }
+
+    /**
+     * `SESSION LOGIN` / `SESSION LOGOUT` enter the game from the lobby or leave for it; `SESSION STATUS` says where the
+     * client is, who is logged in, and how the last request went.
+     */
+    private fun session(argument: String): String = when (argument.uppercase()) {
+        "LOGIN" -> "OK ${ScriptPlans.session(logIn = true)}"
+        "LOGOUT" -> "OK ${ScriptPlans.session(logIn = false)}"
+        "STATUS" -> "OK ${ScriptPlans.sessionStatus()}"
+        else -> "ERR SESSION takes LOGIN, LOGOUT or STATUS"
     }
 
     /**
