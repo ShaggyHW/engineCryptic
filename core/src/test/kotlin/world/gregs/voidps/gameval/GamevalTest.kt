@@ -43,8 +43,8 @@ class GamevalTest {
 
     @Test
     fun `reverse component lookup resolves hash and id`() {
-        assertEquals((906 shl 16) or 44, Gameval.requireComponentHash("lobbyscreen:playerinfo_panel"))
-        assertEquals(44, Gameval.requireComponentId("lobbyscreen:playerinfo_panel"))
+        assertEquals((906 shl 16) or 45, Gameval.requireComponentHash("lobbyscreen:playerinfo_panel"))
+        assertEquals(45, Gameval.requireComponentId("lobbyscreen:playerinfo_panel"))
         assertNull(Gameval.componentHash("definitely:not_real"))
     }
 
