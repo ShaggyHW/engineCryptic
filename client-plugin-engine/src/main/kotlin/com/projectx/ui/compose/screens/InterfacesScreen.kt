@@ -44,6 +44,7 @@ import com.projectx.game.nxt.interfaces.InspectedComponent
 import com.projectx.game.nxt.interfaces.InterfaceInspector
 import com.projectx.game.nxt.interfaces.InterfacePick
 import com.projectx.game.nxt.interfaces.InterfaceScripts
+import com.projectx.game.nxt.interfaces.readableText
 import com.projectx.ui.UIState
 import com.projectx.ui.backend.native.NativeBridge
 import com.projectx.ui.compose.Feed
@@ -347,12 +348,7 @@ object InterfacesModel {
     private fun componentName(interfaceId: Int, componentId: Int): String =
         runCatching { Gameval.component(interfaceId, componentId)?.substringAfter(':') }.getOrNull() ?: "$componentId"
 
-    /** Component text is read from memory that is not always a string; mostly-unprintable content is treated as none. */
-    private fun displayText(raw: String): String {
-        if (raw.isEmpty()) return ""
-        val printable = raw.filter { it.code in 0x20..0x7E }
-        return if (printable.length * 2 < raw.length) "" else printable
-    }
+    private fun displayText(raw: String): String = readableText(raw).orEmpty()
 
     /** Components holding no item leave a sentinel or a stale value here; only a real item id is worth showing. */
     private fun heldItem(id: Int): Int? = id.takeIf { it in 1..MAX_ITEM_ID }

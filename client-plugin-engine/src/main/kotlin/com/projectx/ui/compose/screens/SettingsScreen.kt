@@ -14,6 +14,7 @@ import com.projectx.game.net.packetlog.PacketRecorder
 import com.projectx.game.net.packetlog.PacketUploadRunner
 import com.projectx.mcp.McpServer
 import com.projectx.profiling.JfrManager
+import com.projectx.ui.HoverInspectorPreference
 import com.projectx.ui.LiveDetailsPreference
 import com.projectx.ui.RareDropsPreference
 import com.projectx.ui.UIState
@@ -157,6 +158,11 @@ fun SettingsScreen() {
             SettingRow("Position and size", "Drag the header to move the panel and the corner to resize it.") {
                 ActionButton("Reset", { ComposeOverlay.resetBounds() }, height = 32.dp)
             }
+            ToggleRow(
+                "Hover details",
+                HoverInspectorPreference.enabled,
+                "Hold CTRL over an interface, item, NPC, ground item or object to see its ids and details. Press C while holding CTRL to copy them.",
+            ) { HoverInspectorPreference.save(it) }
         }
         Section(
             "MCP server",
