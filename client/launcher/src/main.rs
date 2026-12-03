@@ -273,6 +273,13 @@ fn main() -> Result<()> {
 
         match event {
             Event::WindowEvent {
+                event: WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. },
+                window_id,
+                ..
+            } if window_id == main_window.id() => {
+                ui::webview::fit_to_window(&webview, &main_window);
+            }
+            Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 window_id,
                 ..

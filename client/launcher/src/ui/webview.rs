@@ -21,6 +21,10 @@ use tao::platform::unix::WindowExtUnix;
     target_os = "openbsd"
 ))]
 use wry::WebViewBuilderExtUnix;
+#[cfg(target_os = "windows")]
+use wry::dpi::{PhysicalPosition, PhysicalSize};
+#[cfg(target_os = "windows")]
+use wry::Rect;
 
 use super::assets::UiAssets;
 use super::ipc::IpcState;
@@ -94,6 +98,24 @@ fn finish_build<'a>(builder: WebViewBuilder<'a>, window: &'a Window) -> Result<W
 fn finish_build<'a>(builder: WebViewBuilder<'a>, window: &'a Window) -> Result<WebView> {
     builder.build(window).context("Failed to create webview")
 }
+
+/// Sizes the page to the window's client area. wry's own resize on Windows trails a maximise and left the page at its
+/// old size, so the event loop calls this on every resize as well.
+#[cfg(target_os = "windows")]
+pub fn fit_to_window(webview: &WebView, window: &Window) {
+    let size = window.inner_size();
+    let bounds = Rect {
+        position: PhysicalPosition::new(0, 0).into(),
+        size: PhysicalSize::new(size.width, size.height).into(),
+    };
+    if let Err(e) = webview.set_bounds(bounds) {
+        log::warn!("Could not fit the launcher page to its window: {}", e);
+    }
+}
+
+/// GTK and AppKit lay the page out with the window themselves.
+#[cfg(not(target_os = "windows"))]
+pub fn fit_to_window(_webview: &WebView, _window: &Window) {}
 
 pub fn create_main_webview(
     window: &Window,
