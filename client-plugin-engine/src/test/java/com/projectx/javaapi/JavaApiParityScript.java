@@ -42,7 +42,10 @@ import com.projectx.script.api.InstanceAnchor;
 import com.projectx.script.api.Lodestone;
 import com.projectx.script.api.MakeX;
 import com.projectx.script.api.Prayer;
+import com.projectx.script.api.PouchRune;
 import com.projectx.script.api.PuzzleBoxKt;
+import com.projectx.script.api.RunePouch;
+import com.projectx.script.api.RunePouchKt;
 import com.projectx.script.api.ScriptDataKt;
 import com.projectx.script.api.ScriptNotificationsKt;
 import com.projectx.script.api.Shop;
@@ -126,6 +129,15 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         ScriptNotificationsKt.sendNotification(this, "Stopped", "Out of food");
         boolean forgot = ScriptDataKt.deleteData(this, "old") && ScriptDataKt.getDataDirectory(this).isDirectory();
         if (forgot) return Wait.ms(100);
+
+        // Rune pouches and the Necromancy nexus.
+        int fireRunes = RunePouch.count(554) + RunePouch.count("Fire rune");
+        for (Item pouch : RunePouch.pouches()) {
+            for (PouchRune rune : RunePouch.contents(pouch)) System.out.println(rune.getName() + " x" + rune.getAmount());
+            if (RunePouch.size(pouch) == 4 && RunePouchKt.pouchRunes(pouch).isEmpty()) return Wait.ms(100);
+        }
+        int spirit = RunePouch.nexusCount(55337) + RunePouch.carried().size() + RunePouch.nexus().size();
+        if (fireRunes + spirit < 0) return Wait.ms(100);
 
         // Companion members are static; named objects keep INSTANCE, which compiled scripts already link against.
         boolean makeXOpen = MakeX.INSTANCE.isOpen();

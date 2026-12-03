@@ -1,6 +1,7 @@
 package com.projectx.game.magic
 
 import com.projectx.game.items.Item
+import com.projectx.script.api.RunePouch
 import com.projectx.util.FeatureIds
 import world.gregs.voidps.cache.Cache
 import world.gregs.voidps.gameval.Gameval
@@ -73,14 +74,10 @@ internal class RuneSupply(private val counts: Map<Rune, Long>, private val unlim
  * pouch's own rune table), and the elements a worn staff or tome supplies, all named by gameval.
  */
 internal object CarriedRunes {
-    private const val POUCH_SLOTS = 4
-
     private class Ids(
         val runeByObj: Map<Int, Set<Rune>>,
         val requiresParams: Map<Rune, Int>,
         val suppliesParams: Map<Int, Rune>,
-        val pouchSizeParam: Int,
-        val pouchRuneEnum: Int,
     )
 
     private val ids = FeatureIds("CarriedRunes") {
@@ -91,8 +88,6 @@ internal object CarriedRunes {
             runeByObj = byObj,
             requiresParams = Rune.entries.associateWith { Gameval.requireId(Gameval.PARAM, it.requiresParam) },
             suppliesParams = Rune.entries.mapNotNull { rune -> rune.suppliesParam?.let { Gameval.requireId(Gameval.PARAM, it) to rune } }.toMap(),
-            pouchSizeParam = Gameval.requireId(Gameval.PARAM, "pvpwild_runepouch_size"),
-            pouchRuneEnum = Gameval.requireId(Gameval.ENUM, "pvpwild_int_to_rune"),
         )
     }
 
@@ -108,7 +103,7 @@ internal object CarriedRunes {
         val stacks = ArrayList<Pair<Set<Rune>, Long>>()
         for (item in backpack + worn) {
             known.runeByObj[item.id]?.let { stacks += it to item.amount.toLong() }
-            if (isPouch(known, item.id)) stacks += pouchContents(known, item)
+            for (held in RunePouch.contents(item)) known.runeByObj[held.id]?.let { stacks += it to held.amount.toLong() }
         }
         val unlimited = HashSet<Rune>()
         for (item in worn) {
@@ -116,19 +111,5 @@ internal object CarriedRunes {
             for ((param, rune) in known.suppliesParams) if ((params[param] as? Int ?: 0) > 0) unlimited += rune
         }
         return RuneSupply.of(stacks, unlimited)
-    }
-
-    private fun isPouch(known: Ids, objId: Int): Boolean = (Cache.obj(objId)?.params?.get(known.pouchSizeParam) as? Int ?: 0) > 0
-
-    private fun pouchContents(known: Ids, pouch: Item): List<Pair<Set<Rune>, Long>> {
-        val vars = pouch.varDomain ?: return emptyList()
-        val table = Cache.enum(known.pouchRuneEnum) ?: return emptyList()
-        return (1..POUCH_SLOTS).mapNotNull { slot ->
-            val type = Cache.objectVarbit("pvpwild_runetype$slot") ?: return@mapNotNull null
-            val amount = Cache.objectVarbit("pvpwild_rune_amount$slot") ?: return@mapNotNull null
-            val runeObj = table.values[type.getValue(vars.getVar(type.baseVar))] as? Int ?: return@mapNotNull null
-            val runes = known.runeByObj[runeObj] ?: return@mapNotNull null
-            runes to amount.getValue(vars.getVar(amount.baseVar)).toLong()
-        }
     }
 }
