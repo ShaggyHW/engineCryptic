@@ -1791,3 +1791,54 @@ a {
 .plan-reset {
   align-self: flex-start;
 }
+
+.plan-step-extra {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--edge);
+}
+
+.plan-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-hint {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.plan-options .plan-group {
+  align-self: start;
+}
+
+.plan-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-group-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-group-fields[hidden] {
+  display: none;
+}
+
+.plan-range .plan-time {
+  width: 110px;
+}
+
+.plan-range .plan-choice {
+  width: auto;
+}

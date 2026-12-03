@@ -179,7 +179,7 @@
             <div class="page-head-text">
               <span class="eyebrow">Clients</span>
               <h1 class="page-title">Running clients</h1>
-              <p class="page-sub">Running game clients and their Project X engine state.</p>
+              <p class="page-sub">Every running game client: who is logged in, the plan it runs and where that plan is. Log an account in or out, or start and stop its plan, from here.</p>
             </div>
             <div class="page-actions">
               <button id="btn-refresh-clients" class="btn btn-small" type="button">
@@ -244,7 +244,7 @@
             <div class="plan-head">
               <div>
                 <h2 id="plan-title" class="card-title">Script plan</h2>
-                <p class="muted plan-sub">Runs these scripts one after another, each for a random time between the shortest and longest you set, with a short pause between them. It starts once this character is in game.</p>
+                <p class="muted plan-sub">Runs these scripts one after another, each for a random time between the shortest and longest you set, with a short pause between them. A script with a bank preset goes to the nearest bank and loads it first. The plan starts once this character is in game.</p>
               </div>
               <label class="plan-copy">
                 <span class="muted">Copy from</span>
@@ -256,6 +256,12 @@
                 <span class="field-label">Scripts, in order</span>
                 <div id="plan-steps" class="plan-steps"></div>
                 <button id="btn-plan-add-step" class="btn btn-small plan-add" type="button">Add a script</button>
+              </div>
+              <div class="field">
+                <span class="field-label">Timed scripts</span>
+                <small class="muted plan-hint">These break into the plan on their own schedule, such as a farm run every 4 hours. The script running at the time pauses, then carries on for the rest of its time once its bank preset is loaded again.</small>
+                <div id="plan-timed" class="plan-steps"></div>
+                <button id="btn-plan-add-timed" class="btn btn-small plan-add" type="button">Add a timed script</button>
               </div>
               <div class="plan-options">
                 <label class="toggle-row">
@@ -273,6 +279,71 @@
                     <input id="plan-pause-max" class="input input-small" type="number" min="0" max="600" value="90">
                   </span>
                 </label>
+              </div>
+              <div class="plan-options">
+                <div class="plan-group">
+                  <label class="toggle-row">
+                    <span class="toggle-text">
+                      <span class="toggle-title">Take breaks</span>
+                      <small class="toggle-note">Logs out for a random while every so often, then logs back in and carries on.</small>
+                    </span>
+                    <input type="checkbox" id="plan-breaks" class="switch">
+                  </label>
+                  <div id="plan-breaks-fields" class="plan-group-fields" hidden>
+                    <label class="field">
+                      <span class="field-label">After this much play (minutes)</span>
+                      <span class="plan-range">
+                        <input id="plan-break-every-min" class="input input-small" type="number" min="10" max="1440" value="60">
+                        <span class="muted">to</span>
+                        <input id="plan-break-every-max" class="input input-small" type="number" min="10" max="1440" value="120">
+                      </span>
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Break for (minutes)</span>
+                      <span class="plan-range">
+                        <input id="plan-break-min" class="input input-small" type="number" min="1" max="1440" value="5">
+                        <span class="muted">to</span>
+                        <input id="plan-break-max" class="input input-small" type="number" min="1" max="1440" value="20">
+                      </span>
+                    </label>
+                  </div>
+                </div>
+                <div class="plan-group">
+                  <label class="toggle-row">
+                    <span class="toggle-text">
+                      <span class="toggle-title">Play hours</span>
+                      <small class="toggle-note">Plays only between these times on this PC's clock, logged out the rest of the day. An end before the start runs past midnight.</small>
+                    </span>
+                    <input type="checkbox" id="plan-hours" class="switch">
+                  </label>
+                  <div id="plan-hours-fields" class="plan-group-fields" hidden>
+                    <span class="plan-range">
+                      <input id="plan-hours-start" class="input input-small plan-time" type="time" value="09:00">
+                      <span class="muted">to</span>
+                      <input id="plan-hours-end" class="input input-small plan-time" type="time" value="23:00">
+                    </span>
+                  </div>
+                </div>
+                <div class="plan-group">
+                  <span class="toggle-title">When a script fails</span>
+                  <small class="toggle-note">A script fails when it won't start, its bank preset can't be loaded, or it stops by itself within two minutes.</small>
+                  <label class="toggle-row">
+                    <span class="toggle-text">
+                      <span class="toggle-title">Notify me</span>
+                      <small class="toggle-note">Through the engine's notification settings, Discord included.</small>
+                    </span>
+                    <input type="checkbox" id="plan-fail-notify" class="switch" checked>
+                  </label>
+                  <span class="plan-range">
+                    <span class="muted">After</span>
+                    <input id="plan-fail-limit" class="input input-small" type="number" min="0" max="100" value="3" title="Failures in a row; 0 never gives up">
+                    <span class="muted">in a row</span>
+                    <select id="plan-fail-then" class="input input-small plan-choice">
+                      <option value="skip">skip it for today</option>
+                      <option value="stop">stop and log out</option>
+                    </select>
+                  </span>
+                </div>
               </div>
               <p id="plan-error" class="notice notice-error" hidden></p>
               <div class="plan-actions">

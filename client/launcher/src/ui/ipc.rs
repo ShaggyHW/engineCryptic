@@ -17,7 +17,7 @@ use crate::game::process::{host_os_dir, launcher_binary_name, LaunchParams, Patc
 use crate::game::renderer::{note_vulkan_launch_crash, Renderer, RendererPref};
 use crate::game::rs3::{with_host_binary_type, JS5_RSA_PARAM, LOGIN_RSA_PARAM};
 use crate::plugins::{self, Catalog, LauncherStatus};
-use crate::scheduler::{self as plans, PlanState, ScriptPlan};
+use crate::scheduler::{self as plans, PlanState, ScriptPlan, SessionState};
 use crate::self_update;
 use crate::store;
 use url::Url;
@@ -77,6 +77,9 @@ pub enum IpcMessage {
     /// End the plan in a running client and the script it is running.
     #[serde(rename = "stop_plan")]
     StopPlan { pid: u32 },
+    /// Log a running client out to the lobby, or back into the game.
+    #[serde(rename = "session_action")]
+    SessionAction { pid: u32, log_in: bool },
     /// Ask a running client to describe a script's settings, for setting it up in a plan.
     #[serde(rename = "script_settings")]
     ScriptSettings { pid: u32, script: String },
@@ -771,15 +774,18 @@ pub struct ClientRow {
     #[serde(flatten)]
     pub status: ClientStatus,
     pub plan: Option<PlanState>,
+    pub session: Option<SessionState>,
 }
 
-/// Every running client with the plan it runs, for the Clients panel. Blocking: one or two socket round trips each.
+/// Every running client with the plan it runs, for the Clients panel. Blocking: a few socket round trips each.
 fn client_rows() -> Vec<ClientRow> {
     crate::game::control::discover_clients()
         .into_iter()
         .map(|status| {
-            let plan = if status.state == "active" { plans::status(status.pid) } else { None };
-            ClientRow { status, plan }
+            let active = status.state == "active";
+            let plan = if active { plans::status(status.pid) } else { None };
+            let session = if active { plans::session_status(status.pid) } else { None };
+            ClientRow { status, plan, session }
         })
         .collect()
 }
@@ -918,6 +924,9 @@ impl IpcState {
             }
             IpcMessage::StopPlan { pid } => {
                 self.handle_plan_action(pid, None);
+            }
+            IpcMessage::SessionAction { pid, log_in } => {
+                self.handle_session_action(pid, log_in);
             }
             IpcMessage::ScriptSettings { pid, ref script } => {
                 let cmd_tx = self.cmd_tx.clone();
@@ -1098,6 +1107,19 @@ impl IpcState {
             send_webview_event(&cmd_tx, &IpcEvent::ClientControlResult { pid, ok, message });
             let clients = client_rows();
             send_webview_event(&cmd_tx, &IpcEvent::ClientsList { clients });
+        });
+    }
+
+    /// Asks `pid` to log out or in, reports the answer, then refreshes the list.
+    fn handle_session_action(&self, pid: u32, log_in: bool) {
+        let cmd_tx = self.cmd_tx.clone();
+        tokio::task::spawn_blocking(move || {
+            let (ok, message) = match plans::session(pid, log_in) {
+                Ok(reply) => (true, reply),
+                Err(e) => (false, format!("could not {}: {}", if log_in { "log in" } else { "log out" }, e)),
+            };
+            send_webview_event(&cmd_tx, &IpcEvent::ClientControlResult { pid, ok, message });
+            send_webview_event(&cmd_tx, &IpcEvent::ClientsList { clients: client_rows() });
         });
     }
 

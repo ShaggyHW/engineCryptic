@@ -431,11 +431,22 @@
     if (state.config) send({ type: "save_config", config: state.config });
   }
 
+  function rangeText(min, max, unit) {
+    return min + (max !== min ? "-" + max : "") + " " + unit;
+  }
+
+  function everyText(min, max) {
+    if (min % 60 === 0 && max % 60 === 0) return rangeText(min / 60, max / 60, "h").replace(" h", "h");
+    return rangeText(min, max, "min");
+  }
+
   function planSummary(plan) {
-    const steps = plan.steps.map(
-      (st) => st.script + " " + st.min_minutes + (st.max_minutes !== st.min_minutes ? "-" + st.max_minutes : "") + " min",
-    );
-    return steps.join(" › ") + (plan.repeat ? " · repeats" : "");
+    const parts = [(plan.steps || []).map((st) => st.script + " " + rangeText(st.min_minutes, st.max_minutes, "min")).join(" › ")];
+    if (plan.repeat && (plan.steps || []).length) parts[0] += " (repeats)";
+    (plan.timed || []).forEach((t) => parts.push(t.script + " every " + everyText(t.every_min_minutes, t.every_max_minutes)));
+    if (plan.breaks) parts.push("breaks");
+    if (plan.play_hours) parts.push(plan.play_hours.start + "-" + plan.play_hours.end);
+    return parts.filter(Boolean).join(" · ");
   }
 
   function fillScriptNames() {
@@ -572,8 +583,45 @@
     if (draw) draw(event);
   }
 
-  function stepRow(step) {
+  function optionalNumber(value, min, max, title, role) {
+    const input = el("input", "input input-small");
+    input.type = "number";
+    input.min = String(min);
+    input.max = String(max);
+    input.placeholder = "none";
+    input.title = title;
+    input.dataset.role = role;
+    if (value !== undefined && value !== null) input.value = value;
+    return input;
+  }
+
+  function stepExtras(step, timed) {
+    const extra = el("div", "plan-step-extra");
+    if (timed) {
+      const everyMin = numberInput(step.every_min_minutes || 240, "Soonest it runs again, in minutes");
+      everyMin.max = "10080";
+      everyMin.dataset.role = "every-min";
+      const everyMax = numberInput(step.every_max_minutes || 250, "Latest it runs again, in minutes");
+      everyMax.max = "10080";
+      everyMax.dataset.role = "every-max";
+      const first = el("input", "switch");
+      first.type = "checkbox";
+      first.checked = !!step.run_first;
+      first.dataset.role = "run-first";
+      const firstLabel = el("label", "plan-inline");
+      firstLabel.title = "Also run it as soon as the plan starts";
+      firstLabel.append(first, el("span", "muted", "at start"));
+      extra.append(el("span", "muted", "every"), everyMin, el("span", "muted", "to"), everyMax, el("span", "muted", "min"), firstLabel);
+    }
+    const preset = optionalNumber(step.preset, 1, 18, "Bank preset to load at the nearest bank before it starts", "preset");
+    const limit = optionalNumber(step.daily_limit_minutes, 1, 1440, "Most minutes a day this script may run", "limit");
+    extra.append(el("span", "muted", "bank preset"), preset, el("span", "muted", "daily cap"), limit, el("span", "muted", "min"));
+    return extra;
+  }
+
+  function stepRow(step, timed) {
     const row = el("div", "plan-step");
+    row.timed = !!timed;
     row.settings = Object.assign({}, step.settings || {});
     const script = el("input", "input plan-script");
     script.type = "text";
@@ -581,15 +629,18 @@
     script.setAttribute("list", "script-names");
     script.value = step.script || "";
     script.dataset.role = "script";
-    const min = numberInput(step.min_minutes || 30, "Shortest run, in minutes");
+    const min = numberInput(step.min_minutes || (timed ? 10 : 30), "Shortest run, in minutes");
     min.dataset.role = "min";
-    const max = numberInput(step.max_minutes || 60, "Longest run, in minutes");
+    const max = numberInput(step.max_minutes || (timed ? 15 : 60), "Longest run, in minutes");
     max.dataset.role = "max";
-    row.append(script, min, el("span", "muted", "to"), max, el("span", "muted", "min"));
-    const up = button("↑", "plan-move", false, () => row.previousElementSibling && row.parentElement.insertBefore(row, row.previousElementSibling));
-    up.title = "Run this script earlier";
-    const down = button("↓", "plan-move", false, () => row.nextElementSibling && row.parentElement.insertBefore(row.nextElementSibling, row));
-    down.title = "Run this script later";
+    row.append(script, el("span", "muted", "runs"), min, el("span", "muted", "to"), max, el("span", "muted", "min"));
+    if (!timed) {
+      const up = button("↑", "plan-move", false, () => row.previousElementSibling && row.parentElement.insertBefore(row, row.previousElementSibling));
+      up.title = "Run this script earlier";
+      const down = button("↓", "plan-move", false, () => row.nextElementSibling && row.parentElement.insertBefore(row.nextElementSibling, row));
+      down.title = "Run this script later";
+      row.append(up, down);
+    }
     const settings = button(settingsLabel(row), "", false, () => toggleSettings(row, script, settings));
     settings.title = "Choose this script's settings for this plan";
     // A different script's settings do not carry over.
@@ -599,7 +650,7 @@
       const open = row.querySelector(".plan-settings");
       if (open) open.remove();
     });
-    row.append(up, down, settings, button("Remove", "btn-danger", false, () => row.remove()));
+    row.append(settings, button("Remove", "btn-danger", false, () => row.remove()), stepExtras(step, timed));
     return row;
   }
 
@@ -609,7 +660,76 @@
     $("#plan-pause-max").value = plan.pause_max_seconds ?? 90;
     const steps = $("#plan-steps");
     steps.textContent = "";
-    plan.steps.forEach((st) => steps.appendChild(stepRow(st)));
+    (plan.steps || []).forEach((st) => steps.appendChild(stepRow(st, false)));
+    const timed = $("#plan-timed");
+    timed.textContent = "";
+    (plan.timed || []).forEach((t) => timed.appendChild(stepRow(t, true)));
+
+    const breaks = plan.breaks;
+    $("#plan-breaks").checked = !!breaks;
+    $("#plan-break-every-min").value = breaks ? breaks.every_min_minutes : 60;
+    $("#plan-break-every-max").value = breaks ? breaks.every_max_minutes : 120;
+    $("#plan-break-min").value = breaks ? breaks.min_minutes : 5;
+    $("#plan-break-max").value = breaks ? breaks.max_minutes : 20;
+
+    const hours = plan.play_hours;
+    $("#plan-hours").checked = !!hours;
+    $("#plan-hours-start").value = hours ? hours.start : "09:00";
+    $("#plan-hours-end").value = hours ? hours.end : "23:00";
+
+    const failure = plan.on_failure || {};
+    $("#plan-fail-notify").checked = failure.notify !== false;
+    $("#plan-fail-limit").value = failure.limit ?? 3;
+    $("#plan-fail-then").value = failure.stop ? "stop" : "skip";
+    syncPlanToggles();
+  }
+
+  function syncPlanToggles() {
+    $("#plan-breaks-fields").hidden = !$("#plan-breaks").checked;
+    $("#plan-hours-fields").hidden = !$("#plan-hours").checked;
+  }
+
+  function readStep(row) {
+    const value = (role) => row.querySelector('[data-role="' + role + '"]');
+    const optional = (role) => {
+      const raw = value(role).value.trim();
+      return raw === "" ? null : Number(raw);
+    };
+    const step = {
+      script: value("script").value.trim(),
+      min_minutes: Number(value("min").value),
+      max_minutes: Number(value("max").value),
+    };
+    if (Object.keys(row.settings || {}).length) step.settings = row.settings;
+    const preset = optional("preset");
+    if (preset !== null) step.preset = preset;
+    const limit = optional("limit");
+    if (limit !== null) step.daily_limit_minutes = limit;
+    if (row.timed) {
+      step.every_min_minutes = Number(value("every-min").value);
+      step.every_max_minutes = Number(value("every-max").value);
+      step.run_first = value("run-first").checked;
+    }
+    return step;
+  }
+
+  function between(n, min, max) {
+    return Number.isInteger(n) && n >= min && n <= max;
+  }
+
+  // The engine checks every plan too; this says what is wrong before it is saved.
+  function stepProblem(st) {
+    if (!(between(st.min_minutes, 1, 1440) && between(st.max_minutes, st.min_minutes, 1440))) {
+      return st.script + " needs a shortest run of at least 1 minute, no longer than its longest (up to 1440).";
+    }
+    if (st.preset !== undefined && !between(st.preset, 1, 18)) return st.script + "'s bank preset must be 1 to 18.";
+    if (st.daily_limit_minutes !== undefined && !between(st.daily_limit_minutes, 1, 1440)) {
+      return st.script + "'s daily cap must be 1 to 1440 minutes.";
+    }
+    if (st.every_min_minutes !== undefined && !(between(st.every_min_minutes, 5, 10080) && between(st.every_max_minutes, st.every_min_minutes, 10080))) {
+      return st.script + " must run every 5 to 10080 minutes, the shorter first.";
+    }
+    return null;
   }
 
   function openPlanEditor(character) {
@@ -658,33 +778,50 @@
   function savePlan(e) {
     e.preventDefault();
     if (!editing) return;
-    const steps = [...$("#plan-steps").children]
-      .map((row) => {
-        const step = {
-          script: row.querySelector('[data-role="script"]').value.trim(),
-          min_minutes: Number(row.querySelector('[data-role="min"]').value),
-          max_minutes: Number(row.querySelector('[data-role="max"]').value),
-        };
-        if (Object.keys(row.settings || {}).length) step.settings = row.settings;
-        return step;
-      })
-      .filter((st) => st.script);
+    const steps = [...$("#plan-steps").children].map(readStep).filter((st) => st.script);
+    const timed = [...$("#plan-timed").children].map(readStep).filter((st) => st.script);
     const pauseMin = Number($("#plan-pause-min").value);
     const pauseMax = Number($("#plan-pause-max").value);
-    if (!steps.length) return planError("Add at least one script.");
-    const bad = steps.find((st) => !(st.min_minutes >= 1 && st.max_minutes <= 1440 && st.min_minutes <= st.max_minutes));
-    if (bad) return planError(bad.script + " needs a shortest run of at least 1 minute, no longer than its longest (up to 1440).");
-    if (!(pauseMin >= 0 && pauseMax <= 600 && pauseMin <= pauseMax)) {
+    if (!steps.length && !timed.length) return planError("Add at least one script.");
+    const problem = steps.concat(timed).map(stepProblem).find(Boolean);
+    if (problem) return planError(problem);
+    if (!(between(pauseMin, 0, 600) && between(pauseMax, pauseMin, 600))) {
       return planError("The pause must be between 0 and 600 seconds, the shorter first.");
     }
-    const name = nameOf(editing);
-    characterPlans()[editing] = {
-      name,
+    const plan = {
+      name: nameOf(editing),
       steps,
       repeat: $("#plan-repeat").checked,
       pause_min_seconds: pauseMin,
       pause_max_seconds: pauseMax,
     };
+    if (timed.length) plan.timed = timed;
+    if ($("#plan-breaks").checked) {
+      const breaks = {
+        every_min_minutes: Number($("#plan-break-every-min").value),
+        every_max_minutes: Number($("#plan-break-every-max").value),
+        min_minutes: Number($("#plan-break-min").value),
+        max_minutes: Number($("#plan-break-max").value),
+      };
+      if (!(between(breaks.every_min_minutes, 10, 1440) && between(breaks.every_max_minutes, breaks.every_min_minutes, 1440))) {
+        return planError("Breaks must come every 10 to 1440 minutes of play, the shorter first.");
+      }
+      if (!(between(breaks.min_minutes, 1, 1440) && between(breaks.max_minutes, breaks.min_minutes, 1440))) {
+        return planError("A break must last 1 to 1440 minutes, the shorter first.");
+      }
+      plan.breaks = breaks;
+    }
+    if ($("#plan-hours").checked) {
+      const start = $("#plan-hours-start").value;
+      const end = $("#plan-hours-end").value;
+      if (!start || !end || start === end) return planError("Play hours need a start and an end that differ.");
+      plan.play_hours = { start, end };
+    }
+    const limit = Number($("#plan-fail-limit").value);
+    if (!between(limit, 0, 100)) return planError("Failures in a row must be 0 to 100.");
+    plan.on_failure = { notify: $("#plan-fail-notify").checked, limit, stop: $("#plan-fail-then").value === "stop" };
+    const name = plan.name;
+    characterPlans()[editing] = plan;
     saveConfig();
     logStatus("Script plan for " + name + " saved", "success");
     closePlanEditor();
@@ -1043,7 +1180,7 @@
 
     // Rebuilding identical cards every poll would steal focus from a button, so redraw only on change.
     const signature = JSON.stringify(
-      clients.map((c) => [c.pid, c.state, c.version, c.reloads, c.detail, c.plan, Object.keys(characterPlans()).length, isBusy(state.busyPids, c.pid)])
+      clients.map((c) => [c.pid, c.state, c.version, c.reloads, c.detail, c.plan, c.session, Object.keys(characterPlans()).length, isBusy(state.busyPids, c.pid)])
     );
     if (signature === state.renderedClients) return;
     state.renderedClients = signature;
@@ -1063,12 +1200,15 @@
     const busy = isBusy(state.busyPids, c.pid);
     const card = el("div", "run-card");
 
+    const session = c.session;
+    const player = session && session.player;
     const top = el("div", "run-top");
-    top.appendChild(el("span", "run-name", "Client " + c.pid));
+    top.appendChild(el("span", "run-name", player ? player + " · client " + c.pid : "Client " + c.pid));
     top.appendChild(badge(meta.label, meta.cls));
     card.appendChild(top);
 
     const parts = [];
+    if (session) parts.push(sessionLabel(session.state));
     if (c.version) parts.push("engine v" + c.version);
     if (c.state === "active" && typeof c.reloads === "number") parts.push(plural(c.reloads, "reload"));
     card.appendChild(el("span", "run-script", parts.length ? parts.join(" · ") : "No engine loaded"));
@@ -1078,6 +1218,9 @@
       card.appendChild(el("span", "run-note", "Plan " + c.plan.name + ": " + c.plan.detail));
       if (c.plan.problem) card.appendChild(el("span", "run-note run-error", c.plan.problem));
     }
+    if (session && session.last && session.last.startsWith("failed")) {
+      card.appendChild(el("span", "run-note run-error", "Last log in/out " + session.last));
+    }
 
     const actions = el("div", "run-buttons");
     if (c.state === "not-injected" || c.state === "unloaded") {
@@ -1086,12 +1229,23 @@
       actions.appendChild(button(busy ? "…" : "Reinject", "", busy, () => clientAction(c.pid, "reinject_client")));
       actions.appendChild(button("Uninject", "btn-danger", busy, () => clientAction(c.pid, "uninject_client")));
     }
+    const planRunning = c.plan && !/^Finished/.test(c.plan.detail || "");
+    if (c.state === "active" && session && !planRunning) {
+      const switching = session.last === "logging in" || session.last === "logging out";
+      if (session.state === "lobby") {
+        actions.appendChild(button(switching ? "Logging in…" : "Log in", "", busy || switching, () => sessionAction(c.pid, true)));
+      } else if (session.state === "in game") {
+        actions.appendChild(button(switching ? "Logging out…" : "Log out", "", busy || switching, () => sessionAction(c.pid, false)));
+      }
+    }
     if (c.state === "active" && c.plan) {
       actions.appendChild(button("Stop plan", "", busy, () => clientAction(c.pid, "stop_plan")));
     } else if (c.state === "active" && Object.keys(characterPlans()).length) {
       const select = el("select", "input input-small plan-picker");
       select.title = "Whose script plan to run on this client";
       Object.keys(characterPlans()).forEach((id) => select.appendChild(new Option(nameOf(id) + "'s plan", id)));
+      const own = player && Object.keys(characterPlans()).find((id) => nameOf(id).toLowerCase() === player.toLowerCase());
+      if (own) select.value = own;
       actions.appendChild(select);
       actions.appendChild(
         button("Run plan", "btn-strong", busy, () => {
@@ -1107,6 +1261,19 @@
     // "starting" and "error" have no socket to command yet, and re-injecting a mapped bootstrap is never right.
     if (actions.childElementCount) card.appendChild(actions);
     return card;
+  }
+
+  function sessionLabel(s) {
+    if (s === "in game") return "In game";
+    if (s === "lobby") return "In the lobby";
+    return "Loading";
+  }
+
+  function sessionAction(pid, logIn) {
+    state.busyPids[pid] = Date.now();
+    state.renderedClients = null;
+    renderClients();
+    send({ type: "session_action", pid: pid, log_in: logIn });
   }
 
   function clientAction(pid, type) {
@@ -1346,7 +1513,10 @@
   $("#btn-scheduler-start").addEventListener("click", startScheduler);
   $("#btn-scheduler-stop").addEventListener("click", () => send({ type: "scheduler_stop" }));
   $("#plan-copy").addEventListener("change", copyPlan);
-  $("#btn-plan-add-step").addEventListener("click", () => $("#plan-steps").appendChild(stepRow({})));
+  $("#btn-plan-add-step").addEventListener("click", () => $("#plan-steps").appendChild(stepRow({}, false)));
+  $("#btn-plan-add-timed").addEventListener("click", () => $("#plan-timed").appendChild(stepRow({}, true)));
+  $("#plan-breaks").addEventListener("change", syncPlanToggles);
+  $("#plan-hours").addEventListener("change", syncPlanToggles);
   $("#btn-plan-cancel").addEventListener("click", closePlanEditor);
   $("#btn-plan-delete").addEventListener("click", deletePlan);
   $("#plan-editor").addEventListener("submit", savePlan);
