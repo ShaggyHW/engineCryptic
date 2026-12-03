@@ -79,7 +79,7 @@ internal object NavRouteMapper {
             macros += macro
         }
 
-        fun build(): WebPath = WebPath(xs.toIntArray(), ys.toIntArray(), planes.toIntArray(), BooleanArray(xs.size), links.toTypedArray())
+        fun build(): WebPath = WebPath(xs.toIntArray(), ys.toIntArray(), planes.toIntArray(), links.toTypedArray())
             .also { it.macros = macros.toTypedArray() }
     }
 

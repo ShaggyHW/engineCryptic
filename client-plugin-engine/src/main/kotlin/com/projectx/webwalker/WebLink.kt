@@ -55,13 +55,6 @@ data class WebArea(
     fun contains(x: Int, y: Int, plane: Int): Boolean =
         plane == this.plane && x in minX..maxX && y in minY..maxY
 
-    /** Every tile in the rectangle, nearest the centre first, so a resolver tries the middle of a room before a corner. */
-    fun tilesFromCentre(): List<Tile> {
-        val tiles = ArrayList<Tile>((maxX - minX + 1) * (maxY - minY + 1))
-        for (x in minX..maxX) for (y in minY..maxY) tiles += Tile.of(x, y, plane)
-        return tiles.sortedBy { maxOf(Math.abs(it.x - centreX), Math.abs(it.y - centreY)) }
-    }
-
     override fun toString(): String =
         if (minX == maxX && minY == maxY) "$minX,$minY,$plane" else "$minX..$maxX,$minY..$maxY,$plane"
 }

@@ -83,11 +83,6 @@ object WebWalker {
             options.useAccelerationPotion = value
         }
 
-    /** Routes are always planned on the navpath the launcher runs on this machine; setting this has no effect. */
-    @Deprecated("Routes are always planned on the launcher's navpath")
-    @Volatile
-    var useHostedPlanner: Boolean = true
-
     private val planner = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "projectx-webwalker").apply { isDaemon = true }
     }

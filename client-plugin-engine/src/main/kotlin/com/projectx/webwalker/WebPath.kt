@@ -17,15 +17,11 @@ class WebPath internal constructor(
     private val xs: IntArray,
     private val ys: IntArray,
     private val planes: IntArray,
-    private val doors: BooleanArray,
     private val links: Array<WebLink?>,
 ) {
     val size: Int get() = xs.size
 
     val lastIndex: Int get() = xs.size - 1
-
-    @Deprecated("Always reports no door: navpath routes carry doors as links. Use linkAt or nextLink.")
-    val doorCount: Int get() = doors.count { it }
 
     val linkCount: Int get() = links.count { it != null }
 
@@ -45,9 +41,6 @@ class WebPath internal constructor(
 
     fun tile(index: Int): Tile = Tile.of(xs[index], ys[index], planes[index])
 
-    @Deprecated("Always reports no door: navpath routes carry doors as links. Use linkAt or nextLink.")
-    fun crossesDoor(index: Int): Boolean = doors[index]
-
     /** The link taken to reach [index], or null when the step was walked. */
     fun linkAt(index: Int): WebLink? = links[index]
 
@@ -55,12 +48,6 @@ class WebPath internal constructor(
 
     /** The navpath edge the link at [index] came from, which a later route can be told to avoid. */
     internal fun macroAt(index: Int): NavMacro? = macros?.getOrNull(index)
-
-    @Deprecated("Always reports no door: navpath routes carry doors as links. Use linkAt or nextLink.")
-    fun nextDoor(fromIndex: Int): Int {
-        for (i in fromIndex.coerceAtLeast(1) until xs.size) if (doors[i]) return i
-        return -1
-    }
 
     /** The first step at or after [fromIndex] reached by a link, or -1. */
     fun nextLink(fromIndex: Int): Int {
