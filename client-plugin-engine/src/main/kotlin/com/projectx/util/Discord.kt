@@ -5,17 +5,30 @@ import com.google.gson.JsonObject
 import java.net.HttpURLConnection
 import java.net.URI
 import java.time.Instant
-import kotlin.concurrent.thread
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 object DiscordWebhook {
 
     private const val EMBED_COLOUR = 0x3498DB
+    private const val QUEUE_LIMIT = 25
+    private const val POST_GAP_MILLIS = 750L
+    private const val MAX_RETRY_WAIT_MILLIS = 30_000L
+
+    // One sender, spaced out, keeps every script together under Discord's per-webhook rate limit.
+    private val sender = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(QUEUE_LIMIT), { task ->
+        Thread(task, "discord-webhook").apply { isDaemon = true }
+    }, ThreadPoolExecutor.DiscardPolicy())
 
     fun sendDiscordNotification(title: String, message: String) {
         val settings = Configuration.config
         if (!settings.discordEnabled || settings.discordWebhookUrl.isBlank()) return
         val body = payload(settings, title, message)
-        thread(isDaemon = true, name = "discord-webhook") { post(settings.discordWebhookUrl, body) }
+        sender.execute {
+            post(settings.discordWebhookUrl, body)
+            Thread.sleep(POST_GAP_MILLIS)
+        }
     }
 
     private fun payload(settings: PersistentConfig, title: String, message: String): String {
@@ -33,7 +46,7 @@ object DiscordWebhook {
         }.toString()
     }
 
-    private fun post(url: String, body: String) {
+    private fun post(url: String, body: String, retried: Boolean = false) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
@@ -44,7 +57,13 @@ object DiscordWebhook {
             }
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            if (status !in 200..299) {
+            if (status == 429 && !retried) {
+                val waitMillis = ((connection.getHeaderField("Retry-After")?.toDoubleOrNull() ?: 2.0) * 1000).toLong()
+                connection.disconnect()
+                connection = null
+                Thread.sleep(waitMillis.coerceIn(0, MAX_RETRY_WAIT_MILLIS))
+                post(url, body, retried = true)
+            } else if (status !in 200..299) {
                 val reason = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "Unknown error"
                 println("Discord webhook failed with code $status: $reason")
             }

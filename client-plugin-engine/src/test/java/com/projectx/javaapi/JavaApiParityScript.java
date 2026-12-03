@@ -43,6 +43,8 @@ import com.projectx.script.api.Lodestone;
 import com.projectx.script.api.MakeX;
 import com.projectx.script.api.Prayer;
 import com.projectx.script.api.PuzzleBoxKt;
+import com.projectx.script.api.ScriptDataKt;
+import com.projectx.script.api.ScriptNotificationsKt;
 import com.projectx.script.api.Shop;
 import com.projectx.script.api.ShopAmount;
 import com.projectx.script.api.TeleportSpell;
@@ -74,6 +76,10 @@ import static com.projectx.ui.backend.dsl.Overlay.*;
  */
 @ScriptDescription(name = "Java API parity", version = "1.0.0", author = "Project X", description = "Compile check", visible = false)
 public class JavaApiParityScript extends JavaScript implements ConfigurableScript {
+
+    public static class Tally {
+        public int kills;
+    }
 
     private final BooleanConfigItem bank = new BooleanConfigItem("Bank", "Bank instead of dropping");
     private final IntConfigItem range = new IntConfigItem("Range", "Search range", 20);
@@ -110,6 +116,16 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         if (somewhere != null) walkToTile(somewhere.getX(), somewhere.getY(), somewhere.getLevel());
         int lodestoneX = Lodestone.VARROCK.getTileX() + Lodestone.VARROCK.getPlane();
         if (clear && inside && lodestoneX > 0 && bank.getValue() && targets.isSelected("Guard")) return Wait.ms(100);
+
+        // Per-script data files and notifications.
+        Tally tally = ScriptDataKt.loadData(this, "tally", Tally.class);
+        if (tally == null) tally = new Tally();
+        tally.kills++;
+        ScriptDataKt.saveData(this, "tally", tally);
+        if (tally.kills % 100 == 0) ScriptNotificationsKt.sendNotification(this, tally.kills + " kills");
+        ScriptNotificationsKt.sendNotification(this, "Stopped", "Out of food");
+        boolean forgot = ScriptDataKt.deleteData(this, "old") && ScriptDataKt.getDataDirectory(this).isDirectory();
+        if (forgot) return Wait.ms(100);
 
         // Companion members are static; named objects keep INSTANCE, which compiled scripts already link against.
         boolean makeXOpen = MakeX.INSTANCE.isOpen();
