@@ -70,6 +70,11 @@ Linux is the reference platform and the one the shell entry points below target.
 supported end-to-end, so WSL 2 is an alternative, not a requirement. macOS runs the server and patches
 a client, but has no engine bootstrap.
 
+The injected engine jar carries native libraries (SQLite, ONNX Runtime) for 64-bit Windows and Linux
+only, and leaves out ONNX Runtime's debug symbols, which keeps it under half its full size. Bringing
+the engine to another platform, such as macOS or ARM Linux, means removing that platform from the
+`ShadowJar` excludes in `client-plugin-engine/build.gradle.kts`.
+
 The two platforms apply the patcher at different moments, and the difference matters:
 
 - **Linux** preloads `libprojectx_patcher.so` with `LD_PRELOAD`, which propagates `rs3linux` → `rs2client`.
