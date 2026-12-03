@@ -3,6 +3,7 @@
 #include <cstdarg>
 #include <cstring>
 #include <dlfcn.h>
+#include <unistd.h>
 #include "imgui.h"
 #include "imgui_impl_sdl2.h"
 #include "funchook.h"
@@ -69,6 +70,20 @@ extern "C" {
         }
     }
     
+    static bool isCloseRequest(const SDL_Event* event) {
+        return event->type == SDL_QUIT ||
+               (event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_CLOSE);
+    }
+
+    // The game's own shutdown traps on purpose while releasing its EGL context, and the kernel then writes a
+    // multi-gigabyte core of the whole client. Ending the process as soon as the player asks to close skips it.
+    [[noreturn]] static void exitOnCloseRequest() {
+        imgui_log_message("Window close requested: exiting before the game's shutdown\n");
+        if (log_file) fflush(log_file);
+        fflush(nullptr);
+        _exit(0);
+    }
+
     // Hooked SDL_PollEvent function
     int ProjectX_SDL_PollEvent_Hook(SDL_Event* event) {
         // Validate event pointer - null check
@@ -103,6 +118,8 @@ extern "C" {
                 imgui_log_message("SDL_PollEvent hook: skipping invalid event type %u\n", event->type);
                 continue; // Skip invalid events, keep polling
             }
+
+            if (isCloseRequest(event)) exitOnCloseRequest();
             
             // Only process events through ImGui if context and backend are initialized
             bool imgui_initialized = ImGui::GetCurrentContext() != nullptr;
