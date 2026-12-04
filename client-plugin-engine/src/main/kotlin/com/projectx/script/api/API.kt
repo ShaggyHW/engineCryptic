@@ -171,6 +171,10 @@ val spotAnims
     get() = SPOTANIM_LIST
 val projectiles
     get() = Bootstrap.client.projectileList
+
+/** The client's frame counter, which advances every 20 ms; projectile and headbar timings are measured in it. */
+val clientCycle: Int
+    get() = Bootstrap.client.clientCycle
 val varps
     get() = Bootstrap.client.playerVarDomain
 val varcs

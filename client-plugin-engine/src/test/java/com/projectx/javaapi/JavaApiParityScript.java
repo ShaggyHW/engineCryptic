@@ -150,6 +150,7 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         // Members built on Tile, in forms Java can call.
         Player me = getLocalPlayer();
         Tile serverTile = me.getServerTile();
+        int cycle = getClientCycle();
         boolean facing = me.isFacing(3205, 3205, 45.0) || me.isFacingAway(3205, 3205, 45.0);
         int local = me.getLocalTileX() + me.getLocalTileY();
         int bearing = Bearings.between(3200, 3200, 3205, 3205);
