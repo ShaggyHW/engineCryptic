@@ -36,6 +36,7 @@ import com.projectx.util.interfaceIdFromHash
 import java.lang.foreign.MemorySegment
 
 object DoAction {
+    private val MARKUP = Regex("<[^>]*>")
     private val GROUND_ITEM_OPS = setOf(
         DoActionOpcode.GROUND_ITEM_1, DoActionOpcode.GROUND_ITEM_2, DoActionOpcode.GROUND_ITEM_3,
         DoActionOpcode.GROUND_ITEM_4, DoActionOpcode.GROUND_ITEM_5, DoActionOpcode.GROUND_ITEM_6,
@@ -49,6 +50,7 @@ object DoAction {
             try {
                 val entry = MiniMenuEntry(miniMenuEntrySharedPtr.toShared().value(OMiniMenuEntry.extent))
                 val knownAction = DoActionOpcode.getActionById(entry.action.id)
+                val option = entry.actionString.toString().replace(MARKUP, "").trim()
                 println("[DoAction] Opcode: ${knownAction?.actionName ?: "${entry.action.id}"} Params: ${entry.param1}, ${entry.param2}, ${entry.param3} Targeted entity: ${entry.target.address().toString(16)}")
                 when(knownAction) {
                     DoActionOpcode.WALK -> {
@@ -57,18 +59,19 @@ object DoAction {
                         val sceneLocal = tile.localizeScene()
                         if (sceneLocal != null)
                             println("\tsceneLocal: tileOfSceneLocal(${sceneLocal.x}, ${sceneLocal.y}, ${tile.plane})")
-                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, Tile.of(entry.param2, entry.param3, localPlayer.plane)))
+                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, Tile.of(entry.param2, entry.param3, localPlayer.plane), option, -1))
                     }
                     DoActionOpcode.COMPONENT, DoActionOpcode.COMPONENT_SIXPLUS -> {
                         println("\tOpNum: ${entry.param1} IFSlot(${Gameval.interfaceLabel(interfaceIdFromHash(entry.param3))}, ${Gameval.componentLabel(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3))}, ${entry.param2})")
-                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, IFSlot(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3), entry.param2)))
+                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, IFSlot(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3), entry.param2), option, entry.param1))
                     }
                     DoActionOpcode.SELECT_COMPONENT -> {
                         println("\tOpNum: ${entry.param1} IFSlot(${Gameval.interfaceLabel(interfaceIdFromHash(entry.param3))}, ${Gameval.componentLabel(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3))}, ${entry.param2})")
-                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, IFSlot(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3), entry.param2)))
+                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, IFSlot(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3), entry.param2), option, entry.param1))
                     }
                     DoActionOpcode.DIALOGUE -> {
                         println("\tOpNum: ${entry.param1} IFSlot(${Gameval.interfaceLabel(interfaceIdFromHash(entry.param3))}, ${Gameval.componentLabel(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3))}, ${entry.param2})")
+                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, IFSlot(interfaceIdFromHash(entry.param3), componentIdFromHash(entry.param3), entry.param2), option, entry.param1))
                     }
                     DoActionOpcode.OBJECT_1, DoActionOpcode.OBJECT_2, DoActionOpcode.OBJECT_3, DoActionOpcode.OBJECT_4, DoActionOpcode.OBJECT_5, DoActionOpcode.OBJECT_6 -> {
                         val loc: EntityTypeContainer? = if (entry.target.address() != 0L) EntityTypeContainer(entry.target.toShared().value(0x18L)) else null
@@ -79,7 +82,7 @@ object DoAction {
                                 else -> null
                             }
                             if (obj != null) {
-                                ScriptExecutor.pushEvent(ManualDoAction(knownAction, obj))
+                                ScriptExecutor.pushEvent(ManualDoAction(knownAction, obj, option, -1))
                                 println("\t${obj.javaClass.simpleName}: realId: ${Gameval.locLabel(obj.id)} visibleId: ${Gameval.locLabel(obj.visibleTypeId)} name: ${obj.name()} tile: ${obj.tile}")
                             }
                         }
@@ -90,13 +93,13 @@ object DoAction {
                         val name = entry.targetString.toString().replace(Regex("<[^>]*>"), "").trim()
                         val tile = Tile.of(entry.param2, entry.param3, localPlayer.plane)
                         println("\tGroundItem: id: ${entry.param1} (${Gameval.obj(entry.param1) ?: ""}) name: $name tile: $tile")
-                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, ManualGroundItem(entry.param1, name, tile)))
+                        ScriptExecutor.pushEvent(ManualDoAction(knownAction, ManualGroundItem(entry.param1, name, tile), option, -1))
                     }
                     DoActionOpcode.NPC_1, DoActionOpcode.NPC_2, DoActionOpcode.NPC_3, DoActionOpcode.NPC_4, DoActionOpcode.NPC_5, DoActionOpcode.NPC_6 -> {
                         val npc = if (entry.target.address() != 0L) NPC(entry.target.toShared().value(ONPC.extent)) else null
                         if (npc != null) {
                             println("\tNPC: addr: ${Bootstrap.client.npcManager[npc.serverIndex]?.address()?.toString(16)} sid: ${npc.serverIndex} realId: ${Gameval.npcLabel(npc.id)} visibleId: ${Gameval.npcLabel(npc.typeId)} name: ${npc.name}")
-                            ScriptExecutor.pushEvent(ManualDoAction(knownAction, npc))
+                            ScriptExecutor.pushEvent(ManualDoAction(knownAction, npc, option, -1))
                         }
                     }
                     else -> Unit
@@ -107,7 +110,7 @@ object DoAction {
                 // surfaced above as ManualGroundItem (with the world tile).
                 if (knownAction != null && knownAction !in GROUND_ITEM_OPS && entry.itemId > 0) {
                     val itemName = entry.targetString.toString().replace(Regex("<[^>]*>"), "").trim()
-                    ScriptExecutor.pushEvent(ManualDoAction(knownAction, ManualItemTarget(entry.itemId, itemName)))
+                    ScriptExecutor.pushEvent(ManualDoAction(knownAction, ManualItemTarget(entry.itemId, itemName), option, entry.param1))
                 }
                 val sendFuncRva = entry.action.actionSendFunc.address() - NativeAccess.BASE_ADDR.address()
                 if (knownAction == null) {
