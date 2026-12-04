@@ -21,7 +21,7 @@ class Projectile(raw: MemorySegment) : Entity(raw) {
     private val lockOnTarget
         get() = ptr.readInt(OProjectile.LOCKON_SERVER_INDEX)
 
-    /** The client cycle it starts flying; compare with `clientCycle`. Windows clients only for now. */
+    /** The client cycle it starts flying; compare with `clientCycle`. */
     val startCycle: Int
         get() = absolute(ptr.readInt(OProjectile.START_CYCLE))
 
@@ -36,14 +36,14 @@ class Projectile(raw: MemorySegment) : Entity(raw) {
         return if (stored * 2 >= now) stored else now + stored
     }
 
-    /** Where it was fired from, in world fine units (1/512 tile, like an entity's position). Windows clients only for now. */
+    /** Where it was fired from, in world fine units (1/512 tile, like an entity's position). */
     val originFineX: Int
         get() = ptr.readInt(OProjectile.ORIGIN_FINE_X)
 
     val originFineY: Int
         get() = ptr.readInt(OProjectile.ORIGIN_FINE_Y)
 
-    /** Where it lands, in world fine units, fixed when it is fired. Windows clients only for now. */
+    /** Where it lands, in world fine units, fixed when it is fired. */
     val destinationFineX: Int
         get() = ptr.readInt(OProjectile.DESTINATION_FINE_X)
 

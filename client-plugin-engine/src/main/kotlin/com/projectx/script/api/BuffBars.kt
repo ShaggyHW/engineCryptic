@@ -6,7 +6,7 @@ import world.gregs.voidps.gameval.Gameval
 
 /**
  * One icon on the buff or debuff bar, read straight off the bar, so it works for anything the bar draws, whether or
- * not an [effectNamed] struct describes it. Windows clients only for now.
+ * not an [effectNamed] struct describes it.
  */
 class BarIcon(
     /** The icon itself; its [InterfaceComponent.graphicId] is the graphic the bar draws. */
