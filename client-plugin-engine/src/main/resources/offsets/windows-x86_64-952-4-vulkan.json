@@ -3008,6 +3008,18 @@
         "confidence": "HIGH",
         "note": "Unchanged from 951-4: stable across paired functions (0x80:1966).",
         "verified_build": "952-4-vulkan"
+      },
+      "START_CYCLE": {
+        "value": "0x74",
+        "confidence": "HIGH",
+        "note": "Stored from ProjectileList::Add's first timing argument by the projectile constructor called from PROJECTILELIST_ADD; the per-frame update hides the projectile until the client cycle reaches it. Live: a packet delay on the spawn frame, an absolute client cycle from the next.",
+        "verified_build": "952-4-vulkan"
+      },
+      "END_CYCLE": {
+        "value": "0x78",
+        "confidence": "HIGH",
+        "note": "Stored from ProjectileList::Add's second timing argument by the projectile constructor called from PROJECTILELIST_ADD. Live: the projectile is removed at this client cycle; a packet delay on the spawn frame, absolute from the next.",
+        "verified_build": "952-4-vulkan"
       }
     },
     "OSpotAnim": {

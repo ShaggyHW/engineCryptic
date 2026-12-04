@@ -252,6 +252,8 @@ object OProjectileList : OffsetObject {
 object OProjectile : OffsetObject {
     val ID by offset()
     val LOCKON_SERVER_INDEX by offset()
+    val START_CYCLE by portPending(WINDOWS)
+    val END_CYCLE by portPending(WINDOWS)
 }
 
 object OInterfaceManager : OffsetObject {

@@ -8,6 +8,7 @@ import com.projectx.game.nxt.entity.Bearings;
 import com.projectx.game.nxt.entity.GroundItem;
 import com.projectx.game.nxt.entity.HintIcon;
 import com.projectx.game.nxt.entity.location.SceneObject;
+import com.projectx.game.nxt.entity.Projectile;
 import com.projectx.game.nxt.entity.player.Player;
 import com.projectx.pathfinder.RouteFinderKt;
 import com.projectx.pathfinder.WalkField;
@@ -151,6 +152,9 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         Player me = getLocalPlayer();
         Tile serverTile = me.getServerTile();
         int cycle = getClientCycle();
+        for (Projectile projectile : getProjectiles()) {
+            if (projectile.lockedOnto(me) && projectile.getEndCycle() - cycle <= 2 && projectile.getStartCycle() <= cycle) break;
+        }
         boolean facing = me.isFacing(3205, 3205, 45.0) || me.isFacingAway(3205, 3205, 45.0);
         int local = me.getLocalTileX() + me.getLocalTileY();
         int bearing = Bearings.between(3200, 3200, 3205, 3205);

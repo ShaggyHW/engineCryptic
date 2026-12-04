@@ -1,5 +1,6 @@
 package com.projectx.game.nxt.entity
 
+import com.projectx.game.bootstrap.Bootstrap
 import com.projectx.game.memory.NativeAccess.readInt
 import com.projectx.game.nxt.OProjectile
 import com.projectx.game.nxt.entity.npc.NPC
@@ -18,6 +19,21 @@ class Projectile(raw: MemorySegment) : Entity(raw) {
 
     private val lockOnTarget
         get() = ptr.readInt(OProjectile.LOCKON_SERVER_INDEX)
+
+    /** The client cycle it starts flying; compare with `clientCycle`. Windows clients only for now. */
+    val startCycle: Int
+        get() = absolute(ptr.readInt(OProjectile.START_CYCLE))
+
+    /** The client cycle it lands and disappears; `endCycle - clientCycle` is how many 20 ms frames are left. */
+    val endCycle: Int
+        get() = absolute(ptr.readInt(OProjectile.END_CYCLE))
+
+    // On its spawn frame the client still holds the packet's delays and adds the cycle it next updates on, which
+    // isn't known yet; adding the current cycle errs a few frames early, the safe side for anything dodging it.
+    private fun absolute(stored: Int): Int {
+        val now = Bootstrap.client.clientCycle
+        return if (stored * 2 >= now) stored else now + stored
+    }
 
     val lockedToKind
         get() = (lockOnTarget ushr 16) and 0xff
