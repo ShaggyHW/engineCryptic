@@ -31,6 +31,7 @@ import com.projectx.script.api.Relics.NONE
 import com.projectx.traversal.local.LocalNav
 import com.projectx.game.collision.CollisionFlags
 import com.projectx.game.collision.CollisionMap
+import com.projectx.game.map.SceneRenderFlags
 import world.gregs.voidps.collision.CollisionFlag
 import world.gregs.voidps.gameval.Gameval
 import world.gregs.voidps.type.Direction
@@ -647,6 +648,16 @@ fun hasWall(tile: Tile, side: Direction): Boolean {
 
 /** [hasWall] for callers with coordinates rather than a [Tile], such as Java scripts. */
 fun hasWall(x: Int, y: Int, plane: Int, side: Direction): Boolean = hasWall(Tile.of(x, y, plane), side)
+
+/**
+ * The map's settings byte for the tile: the bits of `RenderFlag` (0x1 clipped, 0x2 lowered objects, 0x4 under a roof,
+ * 0x8 forced to the bottom floor, 0x10 roof). Inside an instance it is the source map square's byte, rotated as the
+ * instance places it. 0 when the map square is not in the cache.
+ */
+fun tileFlags(x: Int, y: Int, plane: Int): Int = SceneRenderFlags.renderFlags(x, y, plane)
+
+/** [tileFlags] for a [Tile]. */
+fun tileFlags(tile: Tile): Int = SceneRenderFlags.renderFlags(tile.x, tile.y, tile.plane)
 
 fun diveToTile(x: Int, y: Int, plane: Int) = dive(Tile.of(x, y, plane))
 
