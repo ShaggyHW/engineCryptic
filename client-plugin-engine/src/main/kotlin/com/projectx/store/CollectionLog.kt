@@ -7,11 +7,12 @@ import world.gregs.voidps.gameval.Gameval
 /**
  * The rares of every boss, raid, slayer creature and clue tier, read from the game's own Collection Log: each boss's
  * uniques and pet, the rare slayer drops, and clue rewards such as Blood dye. The general clue rewards (firelighters,
- * teleport scrolls, god pages, sweets) are left out, since nearly every casket holds some.
+ * teleport scrolls, god pages, sweets) and the slayer log's general drops (key halves, Ghostly essence, dragon eggs)
+ * are left out: nearly every casket, and any slayer creature, gives some.
  */
 internal object CollectionLog {
     val LOGS = listOf("collection_log_bosses", "collection_log_slayer", "collection_log_cluescrolls")
-    val LEFT_OUT = listOf("collection_cluescroll_general")
+    val LEFT_OUT = listOf("collection_cluescroll_general", "collection_slayer_general")
     private const val COLLECTIONS_COLUMN = 7
     private const val ITEMS_COLUMN = 13
 
