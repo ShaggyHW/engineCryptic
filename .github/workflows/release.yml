@@ -346,7 +346,8 @@ jobs:
           path: dist/
           retention-days: 3
 
-  # Upstream's map at the commit navpath/UPSTREAM pins, shipped unchanged. Platform-independent, so built once.
+  # Upstream's map at the commit navpath/UPSTREAM pins, plus the areas in navpath/added it lacks. Platform-independent,
+  # so built once.
   navpath-map:
     needs: version
     runs-on: ubuntu-latest
@@ -355,13 +356,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: false
-          sparse-checkout: navpath
-      - name: Stage upstream's map
+          sparse-checkout: |
+            navpath
+            .github/ci
+      - name: Stage upstream's map with our added areas
         run: |
           set -eu
           v='${{ needs.version.outputs.version }}'
           mkdir -p dist
           cp navpath/worldReachableTiles.db "dist/navpath-map-$v.db"
+          python3 .github/ci/navpath-add-tiles.py "dist/navpath-map-$v.db" navpath/added
           cd dist && for f in *; do sha256sum "$f" > "$f.sha256"; done
           ls -la
       - uses: actions/upload-artifact@v4

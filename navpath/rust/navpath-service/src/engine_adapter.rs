@@ -556,15 +556,28 @@ impl ProfileReach {
     /// `portable_fairy`: the profile carries the portable fairy ring, so every eligible
     /// ring is also an origin seed (it can be dialled from anywhere).
     pub fn build_with(cg: &ComponentGraph, mask: &EligibilityMask, portable_fairy: bool) -> Self {
-        Self::build_excluding(cg, mask, portable_fairy, None)
+        Self::build_with_anchored(cg, mask, portable_fairy, &[])
     }
 
-    /// [`Self::build_with`] without the macro edges, rings and globals `ex` excludes.
+    /// [`ProfileReach::build_with`] plus the profile's anchored hops (origin gates) as
+    /// component edges: a gated teleport joins its source tiles' components to its
+    /// landing's, exactly like a macro edge.
+    pub fn build_with_anchored(
+        cg: &ComponentGraph,
+        mask: &EligibilityMask,
+        portable_fairy: bool,
+        anchored: &[(u16, u16)],
+    ) -> Self {
+        Self::build_excluding(cg, mask, portable_fairy, None, anchored)
+    }
+
+    /// [`Self::build_with_anchored`] without the macro edges, rings and globals `ex` excludes.
     pub fn build_excluding(
         cg: &ComponentGraph,
         mask: &EligibilityMask,
         portable_fairy: bool,
         ex: Option<&Exclusions>,
+        anchored: &[(u16, u16)],
     ) -> Self {
         let eligible = |reqs: &[usize]| reqs.iter().all(|&i| mask.is_satisfied(i));
         let kept = |ids: &[u32], i: usize, excluded: fn(&Exclusions, usize) -> bool| {
@@ -577,6 +590,10 @@ impl ProfileReach {
                 n = n.max(*s as usize + 1).max(*d as usize + 1);
                 edges.push((*s, *d));
             }
+        }
+        for &(s, d) in anchored {
+            n = n.max(s as usize + 1).max(d as usize + 1);
+            edges.push((s, d));
         }
         edges.sort_unstable();
         edges.dedup();
@@ -789,6 +806,9 @@ pub struct ProfileArtifacts {
     /// What these artifacts leave out on top of the profile (`exclude_macros`); such
     /// artifacts are built per request and never cached.
     pub exclusions: Option<Arc<Exclusions>>,
+    /// Origin-gated teleports as anchored hops (see [`crate::gates`]); empty without gates.
+    /// A profile with any runs on the unidirectional engine.
+    pub anchored: crate::gates::Anchored,
 }
 
 impl ProfileArtifacts {
@@ -796,7 +816,15 @@ impl ProfileArtifacts {
     /// artifacts were built for (the profile cache is keyed on its exact bits, and both
     /// live per snapshot, like `cg`).
     pub fn reach(&self, cg: &ComponentGraph, mask: &EligibilityMask) -> &ProfileReach {
-        self.reach.get_or_init(|| ProfileReach::build_excluding(cg, mask, self.portable_fairy, self.exclusions.as_deref()))
+        self.reach.get_or_init(|| {
+            ProfileReach::build_excluding(
+                cg,
+                mask,
+                self.portable_fairy,
+                self.exclusions.as_deref(),
+                &self.anchored.comp_edges,
+            )
+        })
     }
 
     /// The eligible globals' backward-landmark aggregate over `lm` (the snapshot these
@@ -824,8 +852,9 @@ pub fn build_profile_artifacts(
     mask: &EligibilityMask,
     quick_tele: bool,
     portable_fairy: bool,
+    anchored: crate::gates::Anchored,
 ) -> ProfileArtifacts {
-    build_profile_artifacts_excluding(neighbors, neighbors_rev, globals, fairy_rings, mask, quick_tele, portable_fairy, None)
+    build_profile_artifacts_excluding(neighbors, neighbors_rev, globals, fairy_rings, mask, quick_tele, portable_fairy, anchored, None)
 }
 
 /// [`build_profile_artifacts`] without the macro edges, global teleports and fairy rings
@@ -839,6 +868,7 @@ pub fn build_profile_artifacts_excluding(
     mask: &EligibilityMask,
     quick_tele: bool,
     portable_fairy: bool,
+    anchored: crate::gates::Anchored,
     exclusions: Option<Arc<Exclusions>>,
 ) -> ProfileArtifacts {
     let ex = exclusions.as_deref();
@@ -911,7 +941,16 @@ pub fn build_profile_artifacts_excluding(
         reach: OnceLock::new(),
         rev_base: OnceLock::new(),
         exclusions,
+        anchored,
     }
+}
+
+/// Hand the profile's anchored hops to the engine (borrowed from the artifacts).
+fn wire_anchored<'a>(view: &mut EngineView<'a>, artifacts: &'a ProfileArtifacts) {
+    let a = &artifacts.anchored;
+    view.extra.anchored_sources = std::borrow::Cow::Borrowed(a.sources.as_slice());
+    view.extra.anchored_offsets = std::borrow::Cow::Borrowed(a.offsets.as_slice());
+    view.extra.anchored_dests = std::borrow::Cow::Borrowed(a.dests.as_slice());
 }
 
 /// `kind_first` code of a spell-first global teleport (see [`kind_code`]).
@@ -1402,6 +1441,7 @@ fn route_on_graph(
     view.extra.global = std::borrow::Cow::Borrowed(artifacts.eligible_globals.as_slice());
     view.extra.fairy_sources = std::borrow::Cow::Borrowed(artifacts.fairy_sources.as_slice());
     view.extra.fairy_dests = std::borrow::Cow::Borrowed(artifacts.fairy_dests.as_slice());
+    wire_anchored(&mut view, artifacts);
 
     let macro_filter = &artifacts.macro_filter;
 
@@ -1410,7 +1450,8 @@ fn route_on_graph(
     // the forward search's effective bound; hb_goal is the backward bound anchored on
     // the same origin set. If the backward bound is provably loose relative to the
     // forward one, unidirectional wins — skip bidir for this request.
-    let bidir_ok = bidir_enabled() && neighbors_rev.is_some() && engine != EngineChoice::Uni && {
+    // Anchored hops (origin gates) run on the unidirectional engine only.
+    let bidir_ok = bidir_enabled() && neighbors_rev.is_some() && engine != EngineChoice::Uni && artifacts.anchored.is_empty() && {
         let ratio = bidir_min_hb_ratio();
         if ratio <= 0.0 || engine == EngineChoice::Bidir {
             true
@@ -1467,7 +1508,7 @@ fn route_on_graph(
     };
 
     let res = search(seed, default_max_pops(nodes), false, ctxs);
-    let engine_name = if bidir.is_some() { "bidir" } else if view.jps && view.canonical.is_some() { "jps" } else { "uni" };
+    let engine_name = if bidir.is_some() { "bidir" } else if view.jps && view.canonical.is_some() && !view.extra.has_anchored() { "jps" } else { "uni" };
     retry_ladder(res, seed, cancel, nodes, engine_name, |s, m, r| search(s, m, r, ctxs))
 }
 
@@ -1549,12 +1590,13 @@ fn route_virtual_start(
     };
     view.extra.fairy_sources = std::borrow::Cow::Borrowed(artifacts.fairy_sources.as_slice());
     view.extra.fairy_dests = std::borrow::Cow::Borrowed(artifacts.fairy_dests.as_slice());
+    wire_anchored(&mut view, artifacts);
 
     let macro_filter = &artifacts.macro_filter;
 
     // Weak-backward demotion, virtual-start flavor (roadmap 4.2/4.4): anchors are the
     // seed set itself, and lb_fwd = min over seeds (g0 + h(dst)).
-    let bidir_ok = bidir_enabled() && neighbors_rev.is_some() && engine != EngineChoice::Uni && {
+    let bidir_ok = bidir_enabled() && neighbors_rev.is_some() && engine != EngineChoice::Uni && artifacts.anchored.is_empty() && {
         let ratio = bidir_min_hb_ratio();
         if ratio <= 0.0 || engine == EngineChoice::Bidir {
             true
@@ -1617,7 +1659,7 @@ fn route_virtual_start(
     };
 
     let res = search(seed, default_max_pops(nodes), false, ctxs);
-    let engine_name = if bidir.is_some() { "bidir" } else if view.jps && view.canonical.is_some() { "jps" } else { "uni" };
+    let engine_name = if bidir.is_some() { "bidir" } else if view.jps && view.canonical.is_some() && !view.extra.has_anchored() { "jps" } else { "uni" };
     let outcome = retry_ladder(res, seed, cancel, nodes, engine_name, |s, m, r| search(s, m, r, ctxs));
 
     let entry = if outcome.res.found { outcome.res.path.first().copied() } else { None };
@@ -1672,6 +1714,7 @@ pub fn run_penalized_route(
     }
     view.extra.fairy_sources = std::borrow::Cow::Borrowed(artifacts.fairy_sources.as_slice());
     view.extra.fairy_dests = std::borrow::Cow::Borrowed(artifacts.fairy_dests.as_slice());
+    wire_anchored(&mut view, artifacts);
     let macro_filter = &artifacts.macro_filter;
 
     let search = |seed: Option<u64>, max_pops: Option<u32>, resume: bool, ctxs: &mut dyn SearchContexts| -> SearchResult {
@@ -1788,7 +1831,7 @@ mod tests {
             global_ids: vec![0],
         };
         let mask = mask_of(&[]);
-        let reach = |ex: &Exclusions| ProfileReach::build_excluding(&cg, &mask, false, Some(ex)).reachable(Some(0), 1);
+        let reach = |ex: &Exclusions| ProfileReach::build_excluding(&cg, &mask, false, Some(ex), &[]).reachable(Some(0), 1);
         let ex = |m: &[u32], g: &[u32], f: &[u32]| Exclusions { macro_edges: m.to_vec(), globals: g.to_vec(), fairy_rings: f.to_vec() };
         assert!(reach(&ex(&[5, 9], &[0], &[])));
         assert!(reach(&ex(&[5], &[0], &[1])));

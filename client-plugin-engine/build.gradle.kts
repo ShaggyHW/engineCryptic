@@ -280,6 +280,17 @@ val navpathRequirementKeys by tasks.registering {
     }
 }
 
+// Map rows for an area upstream's navpath map lacks, from the game cache: -Pseed=x,y,plane -Pout=file.csv
+tasks.register<JavaExec>("navpathTiles") {
+    group = "navpath"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.projectx.game.collision.NavpathTiles")
+    jvmArgs("--enable-preview")
+    val seed = providers.gradleProperty("seed").map { it.split(',') }
+    val out = providers.gradleProperty("out")
+    argumentProviders.add(CommandLineArgumentProvider { seed.get() + out.get() })
+}
+
 tasks.processResources {
     dependsOn(engineBuildStamp, navpathRequirementKeys)
     from(engineBuildStamp.map { it.outputs.files.singleFile })
