@@ -57,8 +57,6 @@ class ClientPulseDispatcher : CoroutineDispatcher(), Delay {
             timeouts.removeAll { timeout ->
                 (timeout.scheduledTime <= now).also { if (it) readyTimeouts.add(timeout.block) }
             }
-            readyBlocks.addAll(pending)
-            pending.clear()
         }
 
         // Anything removed here is no longer tracked, so a resume that fails silently strands its coroutine
@@ -80,6 +78,12 @@ class ClientPulseDispatcher : CoroutineDispatcher(), Delay {
             } catch (t: Throwable) {
                 println("[PULSE] timeout block threw ${t::class.java.name}: ${t.message}")
             }
+        }
+        // Taken after the resumes so a wait that ends this frame carries on this frame; resuming a continuation
+        // dispatches it rather than running it in place. Blocks those blocks dispatch wait for the next frame.
+        synchronized(this) {
+            readyBlocks.addAll(pending)
+            pending.clear()
         }
         readyBlocks.forEach {
             try {

@@ -32,6 +32,8 @@ import com.projectx.script.api.AdventureTier;
 import com.projectx.script.api.StopGuardKt;
 import com.projectx.script.api.Area;
 import com.projectx.script.api.BankSite;
+import com.projectx.script.api.BarIcon;
+import com.projectx.script.api.BuffBarsKt;
 import com.projectx.script.api.Banks;
 import com.projectx.script.api.DangerZone;
 import com.projectx.script.api.Equipment;
@@ -53,6 +55,7 @@ import com.projectx.script.api.Shop;
 import com.projectx.script.api.ShopAmount;
 import com.projectx.script.api.TeleportSpell;
 import com.projectx.script.api.TileArea;
+import com.projectx.script.event.impl.ManualDoAction;
 import com.projectx.script.event.impl.XPDrop;
 import com.projectx.traversal.local.LocalNav;
 import com.projectx.ui.backend.dsl.ImGuiState;
@@ -154,7 +157,13 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         int cycle = getClientCycle();
         for (Projectile projectile : getProjectiles()) {
             if (projectile.lockedOnto(me) && projectile.getEndCycle() - cycle <= 2 && projectile.getStartCycle() <= cycle) break;
+            Tile landing = projectile.getDestination();
+            if (landing != null && projectile.landsOn(me.getTileX(), me.getTileY()) && projectile.getOrigin() != null) break;
         }
+        int tileSettings = tileFlags(3200, 3200, 0);
+        BarIcon darkness = BuffBarsKt.buffBarIcon(30122);
+        boolean stunned = BuffBarsKt.hasDebuffIcon(26103);
+        if (darkness != null && !darkness.getText().isEmpty() && stunned && tileSettings < 0) return Wait.ms(100);
         boolean facing = me.isFacing(3205, 3205, 45.0) || me.isFacingAway(3205, 3205, 45.0);
         int local = me.getLocalTileX() + me.getLocalTileY();
         int bearing = Bearings.between(3200, 3200, 3205, 3205);
@@ -288,6 +297,7 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
             () -> Wait.startOrRejoinInstance(ok -> {}),
             () -> Wait.joinInstance(),
             () -> Wait.event(event -> event instanceof XPDrop, 5000),
+            () -> Wait.event(event -> event instanceof ManualDoAction click && click.getOp() == 1 && click.getOption().equals("Continue"), 5000),
             () -> Wait.chatContaining(MessageType.PUBLIC_CHAT, "hello"),
             () -> Wait.untilNotMoving(),
             () -> Wait.pauseOthersFor(1000),

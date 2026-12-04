@@ -83,10 +83,20 @@ class BlockingScriptTest {
     @Test
     fun `a blocking script loops, sleeps and ends when stopped`() {
         val script = Counter()
-        runStepping { script.loop() }
+        runStepping { while (!script.stopped) script.loop() }
         assertEquals(3, script.passes)
         assertTrue(script.waited)
         assertTrue(script.stopped)
+    }
+
+    @Test
+    fun `each loop call runs one pass, so the script's own pace sets the gap between passes`() {
+        val script = Untouched()
+        runStepping { script.loop() }
+        assertEquals(1, script.passes)
+        assertFalse(script.stopped)
+        runStepping { script.loop() }
+        assertEquals(2, script.passes)
     }
 
     private class Awaiter : BlockingScript() {

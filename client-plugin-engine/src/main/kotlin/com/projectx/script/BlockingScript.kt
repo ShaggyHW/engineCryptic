@@ -14,7 +14,8 @@ import kotlin.coroutines.startCoroutine
  * [sleep] and [sleepUntil] simply pause it, in Java or Kotlin alike. The body still runs on the game thread, paused at
  * each sleep and picked up on a later tick, so it reads the game and acts with none of the races a thread of its own
  * would have, and the game never waits on it. Sleep only from [onLoop] and what it calls, never while holding a lock.
- * A stopped script is simply not resumed. Needs a client started by launcher 1.43.0 or newer.
+ * A stopped script is simply not resumed. Passes are paced like any script's: [setLoop] and [setLoopOnServerTick]
+ * set the pause between them. Needs a client started by launcher 1.43.0 or newer.
  */
 abstract class BlockingScript : Script() {
 
@@ -22,6 +23,7 @@ abstract class BlockingScript : Script() {
     abstract fun onLoop()
 
     private var fiber: Fiber? = null
+    private var passEnded = false
     private var wakeAt = 0L
     private var scriptContext: CoroutineContext? = null
     private val performer = WaitPerformer(this, { stopped }, {})
@@ -72,6 +74,7 @@ abstract class BlockingScript : Script() {
             return
         }
         val fiber = fiber ?: Fiber { runBody() }.also { fiber = it }
+        passEnded = false
         while (!fiber.done) {
             if (stopped) wakeAt = 0L
             suspendCancellableCoroutine { resumed -> BlockingFibers.schedule { fiber.resume(); resumed.resume(Unit) } }
@@ -82,16 +85,19 @@ abstract class BlockingScript : Script() {
                 }
                 return
             }
+            if (passEnded) return
             if (stopped && fiber.done) return
             val wait = wakeAt - System.currentTimeMillis()
             if (wait > 0) delay(wait.toInt().coerceAtLeast(1))
         }
     }
 
+    // Parks between passes, where none of the script's own frames are open, so the script's loop paces the next one.
     private fun runBody() {
         while (!stopped) {
             onLoop()
-            sleep(LOOP_PASS_MILLIS.toLong())
+            passEnded = true
+            Fiber.yieldCurrent()
         }
     }
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ThreadLocalRandom
+import com.projectx.script.api.ActionPacer
 import com.projectx.script.api.ServerTick
 import com.projectx.script.api.awaitServerTick
 import java.util.function.Predicate
@@ -74,8 +75,11 @@ abstract class Script {
     }
 
     /**
-     * Called once per server tick on the game thread, between passes or while the current pass waits. Keep it short
-     * and never wait in it: it is for observing, such as polling a traversal's conditions while a step blocks.
+     * Called once per server tick on the game thread, on the first frame after the tick lands, whether the script is
+     * between passes or the current pass is waiting, a [BlockingScript]'s `sleep` included. Keep it short and never
+     * wait in it. It may act: a single click that does not wait, such as recasting a buff or drinking a potion, goes
+     * out straight away and is not held by the [ActionPacer]. Gate each one on the game state that says it is due, so
+     * it fires once and not again on the next tick.
      */
     open fun onTickLoop() {}
 

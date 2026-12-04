@@ -68,6 +68,6 @@ suspend fun Script.awaitServerTick(timeoutMillis: Long = 1800): Boolean = awaitS
 @JvmSynthetic
 suspend fun Script.awaitServerTicks(ticks: Int, timeoutMillis: Long = ticks * 600L + 1200L): Boolean {
     val target = ServerTick.count + ticks
-    delayUntil(timeoutMillis, pollingDelayMillis = 10) { ServerTick.count >= target }
+    delayUntil(timeoutMillis, pollingDelayMillis = 1) { ServerTick.count >= target }
     return ServerTick.count >= target
 }
