@@ -254,6 +254,10 @@ object OProjectile : OffsetObject {
     val LOCKON_SERVER_INDEX by offset()
     val START_CYCLE by portPending(WINDOWS)
     val END_CYCLE by portPending(WINDOWS)
+    val ORIGIN_FINE_X by portPending(WINDOWS)
+    val ORIGIN_FINE_Y by portPending(WINDOWS)
+    val DESTINATION_FINE_X by portPending(WINDOWS)
+    val DESTINATION_FINE_Y by portPending(WINDOWS)
 }
 
 object OInterfaceManager : OffsetObject {
@@ -359,6 +363,8 @@ object OInterfaceComponent : OffsetObject {
 /** Bit n of [CHILD_VECTOR_KINDS] is set when a component of kind n owns the child vectors. */
 object OComponentKind : OffsetObject {
     val CHILD_VECTOR_KINDS by count()
+    val GRAPHIC by count(WINDOWS)
+    val TEXT by count(WINDOWS)
 }
 
 object OLoggedInPlayer : OffsetObject {

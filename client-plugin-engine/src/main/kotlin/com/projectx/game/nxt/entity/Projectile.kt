@@ -5,6 +5,7 @@ import com.projectx.game.memory.NativeAccess.readInt
 import com.projectx.game.nxt.OProjectile
 import com.projectx.game.nxt.entity.npc.NPC
 import com.projectx.game.nxt.entity.player.Player
+import world.gregs.voidps.type.Tile
 import java.lang.foreign.MemorySegment
 
 private const val TARGET_NPC = 1
@@ -34,6 +35,45 @@ class Projectile(raw: MemorySegment) : Entity(raw) {
         val now = Bootstrap.client.clientCycle
         return if (stored * 2 >= now) stored else now + stored
     }
+
+    /** Where it was fired from, in world fine units (1/512 tile, like an entity's position). Windows clients only for now. */
+    val originFineX: Int
+        get() = ptr.readInt(OProjectile.ORIGIN_FINE_X)
+
+    val originFineY: Int
+        get() = ptr.readInt(OProjectile.ORIGIN_FINE_Y)
+
+    /** Where it lands, in world fine units, fixed when it is fired. Windows clients only for now. */
+    val destinationFineX: Int
+        get() = ptr.readInt(OProjectile.DESTINATION_FINE_X)
+
+    val destinationFineY: Int
+        get() = ptr.readInt(OProjectile.DESTINATION_FINE_Y)
+
+    /** The tile it was fired from, or null when it holds none. */
+    val origin: Tile?
+        get() = tileOf(originFineX, originFineY)
+
+    /**
+     * The tile it lands on: the ground tile it was aimed at, or where its locked-on target stood when it was fired.
+     * Same world coordinates as `localPlayer.tile`, instances included; null when it holds none.
+     */
+    val destination: Tile?
+        get() = tileOf(destinationFineX, destinationFineY)
+
+    /** [origin] for Java, which cannot call the property's getter. */
+    @JvmName("getOrigin")
+    fun getOrigin(): Tile? = origin
+
+    /** [destination] for Java, which cannot call the property's getter. */
+    @JvmName("getDestination")
+    fun getDestination(): Tile? = destination
+
+    /** Whether it lands on ([x], [y]) on its own plane. */
+    fun landsOn(x: Int, y: Int): Boolean = destination?.let { it.x == x && it.y == y } == true
+
+    private fun tileOf(fineX: Int, fineY: Int): Tile? =
+        if (fineX <= 0 || fineY <= 0) null else Tile.of(fineX shr 9, fineY shr 9, plane)
 
     val lockedToKind
         get() = (lockOnTarget ushr 16) and 0xff

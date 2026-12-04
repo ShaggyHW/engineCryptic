@@ -1824,6 +1824,18 @@
         "confidence": "MEDIUM",
         "note": "CHILD_VECTOR_KINDS at 952-4 (951-4: 0x17000a0): a bitmask of component kinds 5, 7, 20, 21, 22 and 24, not an address. The kinds are the client's own class numbering, carried from 951-4; the 952 interface cache decodes with every component type unchanged.",
         "verified_build": "952-4"
+      },
+      "GRAPHIC": {
+        "value": "0x3",
+        "confidence": "HIGH",
+        "note": "The client's kind number for a graphic component: the kind getter in its vtable returns 3. Live: the icon cc_create puts in each buff bar slot.",
+        "verified_build": "952-4"
+      },
+      "TEXT": {
+        "value": "0x2",
+        "confidence": "HIGH",
+        "note": "The client's kind number for a text component: the kind getter in its vtable returns 2. Live: the timer text cc_create puts in each buff bar slot.",
+        "verified_build": "952-4"
       }
     },
     "OInterfaceParent": {
@@ -3019,6 +3031,30 @@
         "value": "0x78",
         "confidence": "HIGH",
         "note": "Stored from ProjectileList::Add's second timing argument by the projectile constructor called from PROJECTILELIST_ADD. Live: the projectile is removed at this client cycle; a packet delay on the spawn frame, absolute from the next.",
+        "verified_build": "952-4"
+      },
+      "ORIGIN_FINE_X": {
+        "value": "0x84",
+        "confidence": "HIGH",
+        "note": "Stored by the projectile constructor called from PROJECTILELIST_ADD from ProjectileList::Add's source point; the packet handlers build it as (tile + 0.5) * 512 from the zone base. Live in an instance: the firing NPC's world fine X.",
+        "verified_build": "952-4"
+      },
+      "ORIGIN_FINE_Y": {
+        "value": "0x88",
+        "confidence": "HIGH",
+        "note": "Stored next to ORIGIN_FINE_X by the projectile constructor called from PROJECTILELIST_ADD. Live in an instance: the firing NPC's world fine Y.",
+        "verified_build": "952-4"
+      },
+      "DESTINATION_FINE_X": {
+        "value": "0x8c",
+        "confidence": "HIGH",
+        "note": "Stored by the projectile constructor called from PROJECTILELIST_ADD from ProjectileList::Add's target point, built like the source; the per-frame update never rewrites it. Live in an instance: equal to the locked-on player's world fine X.",
+        "verified_build": "952-4"
+      },
+      "DESTINATION_FINE_Y": {
+        "value": "0x90",
+        "confidence": "HIGH",
+        "note": "Stored next to DESTINATION_FINE_X by the projectile constructor called from PROJECTILELIST_ADD. Live in an instance: equal to the locked-on player's world fine Y.",
         "verified_build": "952-4"
       }
     },
