@@ -183,3 +183,38 @@ data class DrawPolylineCommand(
         NativeBridge.drawListAddPolyline(drawList, points, color, flags, thickness)
     }
 }
+
+/** Where a [DrawTextCardCommand] puts its plate's top-left corner, given the plate's size and the screen's. */
+internal fun interface CardPlacement {
+    fun place(width: Float, height: Float, screenWidth: Float, screenHeight: Float): Pair<Float, Float>
+}
+
+/**
+ * Lines of text on a plate, measured when the command runs. The font belongs to the render thread: text measured while
+ * the frame is still being captured on the game thread races the frame being drawn, and can read a font size of zero.
+ */
+internal data class DrawTextCardCommand(
+    val lines: List<Pair<String, Int>>,
+    val plate: Int,
+    val border: Int?,
+    val padX: Float,
+    val padY: Float,
+    val lineGap: Float,
+    val rounding: Float,
+    val placement: CardPlacement,
+) : ImGuiDrawCommand() {
+    override fun execute(drawList: MemorySegment) {
+        if (lines.isEmpty()) return
+        val sizes = lines.map { NativeBridge.calcTextSize(it.first) }
+        val lineHeight = sizes.maxOf { it.second } + lineGap
+        val width = sizes.maxOf { it.first } + padX * 2
+        val height = lineHeight * lines.size - lineGap + padY * 2
+        val (screenWidth, screenHeight) = NativeBridge.getDisplaySize()
+        val (left, top) = placement.place(width, height, screenWidth, screenHeight)
+        NativeBridge.drawListAddRectFilled(drawList, left, top, left + width, top + height, plate, rounding, 0)
+        if (border != null) NativeBridge.drawListAddRect(drawList, left, top, left + width, top + height, border, rounding, 0, 1f)
+        lines.forEachIndexed { index, (text, color) ->
+            NativeBridge.drawListAddText(drawList, left + padX, top + padY + index * lineHeight, color, text)
+        }
+    }
+}

@@ -18,6 +18,7 @@ import com.projectx.script.api.RunePouch
 import com.projectx.script.api.inventory
 import com.projectx.ui.HoverInspectorPreference
 import com.projectx.ui.backend.dsl.ImGuiDsl.backgroundDrawList
+import com.projectx.ui.backend.dsl.commands.DrawTextCardCommand
 import com.projectx.ui.backend.dsl.scopes.BackgroundDrawListScope
 import com.projectx.ui.backend.native.NativeBridge
 import com.projectx.ui.backend.rendering.ImGUIRender
@@ -251,26 +252,17 @@ object HoverInspector {
     private val ScreenRect.area: Long get() = width.toLong() * height.toLong()
 
     private fun BackgroundDrawListScope.card(mouseX: Float, mouseY: Float, lines: List<Line>, footer: String) {
-        val (screenW, screenH) = NativeBridge.getDisplaySize()
-        val sizes = lines.map { NativeBridge.calcTextSize(it.text) }
-        val footerSize = NativeBridge.calcTextSize(footer)
-        val width = (sizes.maxOf { it.first }.coerceAtLeast(footerSize.first)) + PAD * 2
-        val lineHeight = sizes.maxOf { it.second } + LINE_GAP
-        val height = lineHeight * (lines.size + 1) + PAD * 2
-
-        val left = (mouseX + CURSOR_OFFSET).let { if (it + width > screenW) mouseX - CURSOR_OFFSET - width else it }.coerceAtLeast(0f)
-        val top = (mouseY + CURSOR_OFFSET).let { if (it + height > screenH) screenH - height else it }.coerceAtLeast(0f)
-
-        rectFilled(Vector2f(left, top), Vector2f(left + width, top + height), PLATE, rounding = 4f)
-        rect(Vector2f(left, top), Vector2f(left + width, top + height), BORDER, rounding = 4f, thickness = 1f)
-        lines.forEachIndexed { index, line ->
-            val color = when (line) {
+        val texts = lines.map {
+            it.text to when (it) {
                 is Title -> TITLE
                 is Rule -> RULE
                 is Field -> TEXT
             }
-            text(Vector2f(left + PAD, top + PAD + index * lineHeight), color, line.text)
+        } + (footer to if (footer == "Copied") COPIED else HINT)
+        drawCommands += DrawTextCardCommand(texts, PLATE, BORDER, PAD, PAD, LINE_GAP, 4f) { width, height, screenW, screenH ->
+            val left = (mouseX + CURSOR_OFFSET).let { if (it + width > screenW) mouseX - CURSOR_OFFSET - width else it }.coerceAtLeast(0f)
+            val top = (mouseY + CURSOR_OFFSET).let { if (it + height > screenH) screenH - height else it }.coerceAtLeast(0f)
+            left to top
         }
-        text(Vector2f(left + PAD, top + PAD + lines.size * lineHeight), if (footer == "Copied") COPIED else HINT, footer)
     }
 }

@@ -14,6 +14,7 @@ import com.projectx.ui.compose.ComposeOverlay
 import com.projectx.ui.compose.OverlayNavigation
 import com.projectx.ui.compose.Page
 import com.projectx.ui.backend.dsl.ImGuiDsl.backgroundDrawList
+import com.projectx.ui.backend.dsl.commands.DrawTextCardCommand
 import com.projectx.ui.backend.dsl.scopes.BackgroundDrawListScope
 import com.projectx.ui.backend.native.NativeBridge
 import com.projectx.ui.backend.rendering.ImGUIRender
@@ -152,20 +153,11 @@ object InterfaceDebugHighlightRenderer {
      * game's own labels and neither is readable.
      */
     private fun BackgroundDrawListScope.plate(left: Float, top: Float, bottom: Float, text: String, color: Int) {
-        val (screenW, screenH) = runCatching { NativeBridge.getDisplaySize() }.getOrDefault(1920f to 1080f)
-        // Measured, not estimated: the font is not fixed-width, so a per-character guess leaves long labels
-        // like "debuff_bar:buff_render_layer" running past the plate they are supposed to sit on.
-        val (textW, textH) = runCatching { NativeBridge.calcTextSize(text) }.getOrDefault(0f to 0f)
-        val width = textW + LABEL_PAD * 2f
-        val height = textH + LABEL_PAD
-
-        val above = top - height - 2f
-        val y = if (above >= 0f) above else (bottom + 2f).coerceAtMost(screenH - height)
-        val x = left.coerceIn(0f, (screenW - width).coerceAtLeast(0f))
-
-        rectFilled(Vector2f(x, y), Vector2f(x + width, y + height), PLATE, rounding = 2f)
-        rect(Vector2f(x, y), Vector2f(x + width, y + height), color, rounding = 2f, thickness = 1f)
-        text(Vector2f(x + LABEL_PAD, y + LABEL_PAD / 2f), color, text)
+        drawCommands += DrawTextCardCommand(listOf(text to color), PLATE, color, LABEL_PAD, LABEL_PAD / 2f, 0f, 2f) { width, height, screenW, screenH ->
+            val above = top - height - 2f
+            val y = if (above >= 0f) above else (bottom + 2f).coerceAtMost(screenH - height)
+            left.coerceIn(0f, (screenW - width).coerceAtLeast(0f)) to y
+        }
     }
 
     private fun BackgroundDrawListScope.drawPickHint(hover: InspectedComponent?) {
@@ -173,11 +165,8 @@ object InterfaceDebugHighlightRenderer {
         val message =
             if (hover == null) "Inspect: no component here  -  click to cancel"
             else "Inspect: click to select  -  Esc to cancel"
-        val (textW, textH) = runCatching { NativeBridge.calcTextSize(message) }.getOrDefault(0f to 0f)
-        val width = textW + LABEL_PAD * 2f
-        val height = textH + LABEL_PAD
-        val top = y + 18f
-        rectFilled(Vector2f(x + 12f, top), Vector2f(x + 12f + width, top + height), PLATE, rounding = 2f)
-        text(Vector2f(x + 12f + LABEL_PAD, top + LABEL_PAD / 2f), HOVER, message)
+        drawCommands += DrawTextCardCommand(listOf(message to HOVER), PLATE, null, LABEL_PAD, LABEL_PAD / 2f, 0f, 2f) { _, _, _, _ ->
+            x + 12f to y + 18f
+        }
     }
 }
