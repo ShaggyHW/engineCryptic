@@ -1,6 +1,7 @@
 package com.projectx.script.api
 
 import com.projectx.game.nxt.entity.location.SceneObject
+import com.projectx.quest.runtime.RecentChat
 import com.projectx.script.Script
 import com.projectx.util.gaussian
 import org.projectx.core.game.combat.Ability
@@ -116,10 +117,14 @@ suspend fun Script.runWarsRetreatTrip(trip: WarsRetreatTrip): Boolean {
 
 private const val POLL_MILLIS = 30
 private const val PRESET_ATTEMPTS = 3
+private const val PRESET_REPLY_TICKS = 2
+private const val PRESET_WITHDRAWN = "Your preset is being withdrawn"
 
 private suspend fun Script.settle() = delay(gaussian(190, 70))
 
 private fun stationWithin(id: Int, range: Int = 60): SceneObject? = findClosestObject(id, range)
+
+private fun presetWithdrawn(since: Long): Boolean = RecentChat.containsSince(PRESET_WITHDRAWN, since)
 
 private fun wornAndCarried(): List<Pair<Int, Int>> = inventory.map { it.id to it.amount } + equipment.map { it.id to it.amount }
 
@@ -128,17 +133,18 @@ private suspend fun Script.loadPreset(trip: WarsRetreatTrip): Boolean {
     val chest = stationWithin(WarsRetreat.BANK_CHEST) ?: return false
     if (trip.advancedMovement) diveToBank(trip)
     val before = wornAndCarried()
+    val clickedAt = System.currentTimeMillis()
     if (!chest.interact("Load Last Preset from")) return false
     var stillSince = -1L
     delayUntil(gaussian(7000L, 1400L), POLL_MILLIS) {
-        if (BankPin.isOpen || wornAndCarried() != before) return@delayUntil true
+        if (BankPin.isOpen || wornAndCarried() != before || presetWithdrawn(clickedAt)) return@delayUntil true
         val atChest = !localPlayer.isMoving && chest.distanceTo(localPlayer.tileX.toDouble(), localPlayer.tileY.toDouble()) <= CHEST_REACH
         if (!atChest) {
             stillSince = -1L
             false
         } else {
             if (stillSince < 0) stillSince = ServerTick.count
-            ServerTick.count - stillSince >= 1
+            ServerTick.count - stillSince >= PRESET_REPLY_TICKS
         }
     }
     if (BankPin.isOpen) {
@@ -148,8 +154,9 @@ private suspend fun Script.loadPreset(trip: WarsRetreatTrip): Boolean {
         settle()
         return loadPreset(trip)
     }
-    // A click as the teleport lands loads nothing; capped, since a backpack already matching the preset never changes.
-    if (wornAndCarried() == before && ++trip.unchangedPresetLoads < PRESET_ATTEMPTS) {
+    // A click as the teleport lands loads nothing, and the game says nothing either. A preset the player already
+    // carries loads without changing anything, but the game still answers it, so that one is not clicked again.
+    if (wornAndCarried() == before && !presetWithdrawn(clickedAt) && ++trip.unchangedPresetLoads < PRESET_ATTEMPTS) {
         settle()
         return false
     }
