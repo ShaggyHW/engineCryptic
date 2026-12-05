@@ -7,6 +7,7 @@ import com.projectx.game.input.action.ActionInput
 import com.projectx.game.math.Vector2f
 import com.projectx.game.math.Vector3f
 import com.projectx.game.math.WorldToScreen
+import com.projectx.game.nxt.DoActionOpcode
 import com.projectx.game.nxt.MainState
 import com.projectx.game.nxt.interfaces.InterfaceComponent
 import com.projectx.game.nxt.interfaces.InterfaceInspector
@@ -36,6 +37,10 @@ object HoverInspector {
     private const val SCENE_RANGE = 30
     private const val HALF_TILE = 256f
     private const val COPIED_SHOWN_MS = 1500L
+    private const val PAUSE_BIT = 1
+    private const val MAX_OPTION = 10
+    private const val SIXPLUS_OPTION = 6
+    private const val CLICK_BITS = 0x7FF
 
     private val PLATE = 0xF0101014.toInt()
     private val BORDER = 0xFF3A3A44.toInt()
@@ -95,10 +100,12 @@ object HoverInspector {
         val itemId = shown.itemId
         val obj = Cache.obj(itemId)?.takeIf { itemId >= 0 && it.name != "null" }
         if (obj == null) {
+            val (action, opcode) = clickOf(shown).takeIf { it.second != null || child == null } ?: clickOf(owner)
             return listOf(
                 Title("Component Info"),
                 Field("Target", if (child == null) readableText(shown.text) else null),
-                Field("Action", firstOp(shown.ops) ?: firstOp(owner.ops)),
+                Field("Action", action),
+                Field("Opcode", opcode),
             ) + componentBlock
         }
         val lines = mutableListOf<Line>(
@@ -133,12 +140,22 @@ object HoverInspector {
     }
 
     /**
-     * The smallest drawn component under the cursor. A layer only counts through the slot child under the cursor, so
+     * What a left click there would act on: the smallest component under the cursor that the game lets the player
+     * click, else the smallest drawn one. Labels and graphics are often laid over a larger transparent button, so size
+     * alone picks the label. A layer counts through the slot child under the cursor, or itself when it is a button, so
      * the full-screen layers the world is seen through never claim it.
      */
     private fun componentAt(x: Float, y: Float): Pair<InterfaceComponent, InterfaceComponent?>? {
         var best: Pair<InterfaceComponent, InterfaceComponent?>? = null
         var bestArea = Long.MAX_VALUE
+        var bestClickable = false
+        fun consider(owner: InterfaceComponent, child: InterfaceComponent?, area: Long) {
+            val clickable = (child ?: owner).eventMask and CLICK_BITS != 0
+            if (if (clickable != bestClickable) !clickable else area >= bestArea) return
+            best = owner to child
+            bestArea = area
+            bestClickable = clickable
+        }
         for (interfaceId in InterfaceInspector.loadedInterfaces()) {
             for (candidate in InterfaceInspector.components(interfaceId)) {
                 val rect = candidate.rect ?: continue
@@ -147,17 +164,30 @@ object HoverInspector {
                 if (component.isLayer) {
                     for (child in component.slotChildren) {
                         val childRect = child.screenRect?.takeIf { it.width > 0 && it.height > 0 } ?: continue
-                        if (!childRect.contains(x, y) || childRect.area >= bestArea) continue
-                        bestArea = childRect.area
-                        best = component to child
+                        if (childRect.contains(x, y)) consider(component, child, childRect.area)
                     }
-                } else if (rect.area < bestArea) {
-                    bestArea = rect.area
-                    best = component to null
+                    if (component.eventMask and CLICK_BITS != 0) consider(component, null, rect.area)
+                } else {
+                    consider(component, null, rect.area)
                 }
             }
         }
         return best
+    }
+
+    /**
+     * The op a left click fires and how it reaches the server. Bit 0 of the event mask makes a pause button, which
+     * answers a dialogue; bit n enables option n.
+     */
+    private fun clickOf(component: InterfaceComponent): Pair<String?, DoActionOpcode?> {
+        val mask = component.eventMask
+        val option = (1..MAX_OPTION).firstOrNull { mask and (1 shl it) != 0 && component.op(it - 1).isNotBlank() }
+        return when {
+            option != null -> component.op(option - 1) to
+                if (option < SIXPLUS_OPTION) DoActionOpcode.COMPONENT else DoActionOpcode.COMPONENT_SIXPLUS
+            mask and PAUSE_BIT != 0 -> firstOp(component.ops) to DoActionOpcode.DIALOGUE
+            else -> firstOp(component.ops) to null
+        }
     }
 
     private fun worldCard(x: Float, y: Float): List<Line>? {
