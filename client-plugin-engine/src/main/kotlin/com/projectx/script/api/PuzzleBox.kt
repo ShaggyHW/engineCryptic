@@ -3,6 +3,7 @@ package com.projectx.script.api
 import com.projectx.game.input.Key
 import com.projectx.game.interfaces.IFSlot
 import com.projectx.puzzle.slide.InterfaceSlidePuzzleSource
+import com.projectx.puzzle.slide.SlideMove
 import com.projectx.puzzle.slide.SlidePuzzleSolver
 import com.projectx.script.Script
 import com.projectx.util.gaussian
@@ -14,6 +15,7 @@ private val puzzleWindow by lazy { Gameval.requireId(Gameval.INTERFACE, "slide_p
 private val puzzleGrid by lazy { Gameval.requireComponentHash("slide_puzzle:puzzle_layer") }
 private val puzzleClose by lazy { Gameval.requireComponentHash("slide_puzzle:trail_close") }
 private val puzzleCheck by lazy { Gameval.requireComponentHash("slide_puzzle:check_button_layer") }
+private val keyboardInverted by lazy { Gameval.requireId(Gameval.VARBIT, "slide_puzzle_keyboard_invert") }
 private const val SIDE = 5
 private const val FIRST_TILE_VARBIT = 39405
 private const val BLANK_PIECE = 24
@@ -57,6 +59,7 @@ suspend fun Script.closePuzzleBox(): Boolean {
  */
 @JvmSynthetic
 suspend fun Script.solvePuzzleBox(stopWhen: () -> Boolean): Boolean {
+    var slideTiles = varps.getVarBit(keyboardInverted) == 0
     repeat(MAX_REPLANS) {
         if (!puzzleBoxOpen || stopWhen()) return false
         val board = puzzleBoard.readBoard() ?: return false
@@ -66,11 +69,15 @@ suspend fun Script.solvePuzzleBox(stopWhen: () -> Boolean): Boolean {
         var expected = board
         for (move in moves) {
             if (stopWhen()) return false
-            // The tiles move in a client script that a synthetic click doesn't run; the arrow keys move the gap instead.
-            pressKey(gapDirection(move.blankSlot, move.tileSlot) ?: return@repeat)
+            // The tiles move in a client script that a synthetic click doesn't run; the arrow keys slide them instead.
+            pressKey(arrowFor(move, slideTiles) ?: return@repeat)
             expected = expected.applied(move)
             delayUntil(gaussian(1800L, 250_000L)) { puzzleBoard.readBoard()?.tiles?.contentEquals(expected.tiles) == true }
-            if (puzzleBoard.readBoard()?.tiles?.contentEquals(expected.tiles) != true) return@repeat
+            val now = puzzleBoard.readBoard()
+            if (now?.tiles?.contentEquals(expected.tiles) != true) {
+                if (now?.blankSlot() == 2 * move.blankSlot - move.tileSlot) slideTiles = !slideTiles
+                return@repeat
+            }
             delay(170, 2500)
         }
     }
@@ -87,10 +94,12 @@ private suspend fun Script.checkAndClose(): Boolean {
 
 private const val MAX_REPLANS = 6
 
-private fun gapDirection(gap: Int, tile: Int): Key? = when (tile - gap) {
-    -SIDE -> Key.UP
-    SIDE -> Key.DOWN
-    -1 -> Key.LEFT
-    1 -> Key.RIGHT
-    else -> null
-}
+// An arrow key slides a tile that way, so the gap goes the other way; the puzzle's invert option swaps the two.
+private fun arrowFor(move: SlideMove, slideTiles: Boolean): Key? =
+    when (if (slideTiles) move.blankSlot - move.tileSlot else move.tileSlot - move.blankSlot) {
+        -SIDE -> Key.UP
+        SIDE -> Key.DOWN
+        -1 -> Key.LEFT
+        1 -> Key.RIGHT
+        else -> null
+    }
