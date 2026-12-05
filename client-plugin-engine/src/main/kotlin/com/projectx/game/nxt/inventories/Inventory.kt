@@ -32,11 +32,11 @@ class Inventory(raw: MemorySegment, val interfaceId: Int = -1, val componentId: 
         get() = if (exists) ptr.getInt(OInventory.INVENTORY_ID) else requestedId
 
     /**
-     * How many slots it has. The client only builds an inventory once something goes in it, so an empty backpack
-     * has no slots in memory; its size then comes from the inventory's cache definition.
+     * How many slots it has. The server sends an inventory only up to its last filled slot, and nothing at all while
+     * it is empty, so the client can hold fewer slots than the inventory has; its cache definition gives the full size.
      */
     val capacity: Int
-        get() = if (exists) items.size.toInt() else Cache.inv(requestedId)?.length ?: 0
+        get() = maxOf(if (exists) items.size.toInt() else 0, Cache.inv(id)?.length ?: 0)
 
     val items: Vector
         get() = Vector(ptr.pointerAtOffset(OInventory.INVENTORY_ITEMS, 0x20L), 8)
@@ -47,9 +47,9 @@ class Inventory(raw: MemorySegment, val interfaceId: Int = -1, val componentId: 
     fun slotAt(slot: Int) = IFSlot(interfaceId, componentId, slot)
 
     operator fun get(index: Int): Item? {
-        if (!exists) return null
-        if (index < 0 || index >= items.size)
-            throw IndexOutOfBoundsException("Index: $index, Size: ${items.size}")
+        if (index < 0 || index >= capacity)
+            throw IndexOutOfBoundsException("Index: $index, Size: $capacity")
+        if (!exists || index >= items.size) return null
 
         val item = items[index]
         if (item.readInt() < 0) return null
@@ -134,10 +134,10 @@ class Inventory(raw: MemorySegment, val interfaceId: Int = -1, val componentId: 
         get() = capacity - usedSlots
 
     val isFull
-        get() = exists && items.size != 0L && freeSlots == 0
+        get() = capacity > 0 && freeSlots == 0
 
     val isEmpty
-        get() = !exists || items.size == 0L || freeSlots == items.size.toInt()
+        get() = usedSlots == 0
 }
 
 class ObjVarDomain(raw: MemorySegment) : EastlHashTable(raw.atLeast(OObjVarDomain.extent).pointerAtOffset(0x0, OEastlHashTable.extent), OObjVarDomain.ELEMENT_SIZE) {

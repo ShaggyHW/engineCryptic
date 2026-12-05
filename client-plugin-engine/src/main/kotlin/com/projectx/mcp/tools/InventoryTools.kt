@@ -75,7 +75,7 @@ object InventoryTools {
                                 if (exists) {
                                     val inv = invs[id]
                                     putAddr(inv.ptr.address())
-                                    val size = inv.items.size.toInt()
+                                    val size = inv.capacity
                                     val free = inv.freeSlots
                                     put("size", size)
                                     put("used_slots", size - free)
@@ -186,7 +186,7 @@ object InventoryTools {
                 if (!client.inventoryManager.exists(94)) throw EngineState("equipment inventory (94) not allocated")
                 val inv = client.inventoryManager[94]
                 putAddr(inv.ptr.address())
-                val size = inv.items.size.toInt()
+                val size = inv.capacity
                 put("size", size)
 
                 put("items", buildJsonArray {
