@@ -72,9 +72,11 @@ add_library(imgui-static STATIC
     ${IMGUI_VULKAN_BACKEND}
 )
 target_include_directories(imgui-static PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/imgui
     ${CMAKE_CURRENT_SOURCE_DIR}/imgui/backends
 )
+target_compile_definitions(imgui-static PUBLIC "IMGUI_USER_CONFIG=\"projectx_imconfig.h\"")
 if (WIN32)
     target_compile_definitions(imgui-static PUBLIC IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
     target_link_libraries(imgui-static PUBLIC opengl32 gdi32 dwmapi Vulkan::Headers)

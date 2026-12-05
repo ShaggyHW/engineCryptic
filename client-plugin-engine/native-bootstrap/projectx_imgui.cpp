@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <set>
+#include <utility>
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_internal.h" // For setting ErrorCallback
@@ -47,6 +49,16 @@ void imgui_log_message(const char *format, ...) {
 
 void imgui_log_error(const char* function_name, const char* error_msg) {
     imgui_log_message("[ERROR] %s: %s\n", function_name, error_msg);
+}
+
+void projectx_imgui_assert_failed(const char *expression, const char *file, int line) {
+    static std::mutex reported_mutex;
+    static std::set<std::pair<std::string, int>> reported;
+    {
+        std::lock_guard<std::mutex> lock(reported_mutex);
+        if (!reported.emplace(file, line).second) return;
+    }
+    imgui_log_message("[ASSERT] %s (%s:%d)\n", expression, file, line);
 }
 
 // Development vs production configuration
