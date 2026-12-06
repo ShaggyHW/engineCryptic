@@ -132,7 +132,7 @@ private fun StoreCard(entry: StoreEntry, modifier: Modifier) {
             }
             Spacer(Modifier.weight(1f))
             // Read straight from the store's answer, which is the client's own state rather than the game's.
-            Entitlements.accessOf(entry.meta.scriptClass.simpleName)?.let { access ->
+            Entitlements.storeNameOf(entry.meta.scriptClass)?.let(Entitlements::accessOf)?.let { access ->
                 val line = when {
                     access.entitled -> access.until?.let { "Yours until ${UNTIL.format(it)}" } ?: "Yours"
                     else -> access.prices?.summary(access.free) ?: if (access.free) "Free" else "On the store"

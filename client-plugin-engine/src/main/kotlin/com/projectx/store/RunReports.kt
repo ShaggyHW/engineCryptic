@@ -92,6 +92,8 @@ internal object RunReports {
         if (closed) return
         val type = script.javaClass
         val description = type.getAnnotation(ScriptDescription::class.java) ?: return
+        // A developer's test build would count against the listing it shares a name with.
+        if (Entitlements.storeNameOf(type) == null) return
         val internalName = Entitlements.nameOf(script)
         val run = Run(type.name, internalName, description.name, description.version, Entitlements.isPaid(internalName), System.currentTimeMillis())
         if (runs.putIfAbsent(type.name, run) == null) marks.remove(type.name)

@@ -113,6 +113,14 @@ class EntitlementsTest {
     }
 
     @Test
+    fun `a developer-folder build is checked apart from the store listing it shares a name with`() {
+        assertEquals("Telos", Entitlements.checkedName("Telos", local = false))
+        val local = Entitlements.checkedName("Telos", local = true)
+        assertTrue(local != "Telos" && ':' in local, "listing names never hold a colon")
+        assertFalse(Entitlements.isPaid(local))
+    }
+
+    @Test
     fun `the remembered paid list survives a round trip`() {
         val names = setOf("RasialPlugin", "ExaltedQuarry")
         assertEquals(names, Entitlements.decodePaid(Entitlements.encodePaid(names)))

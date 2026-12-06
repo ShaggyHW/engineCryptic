@@ -85,7 +85,7 @@ object LibraryModel : ScriptShelf {
         val nextLocal = local.map { entry(it, local = true) }.sortedWith(order)
         if (nextLocal != LocalScripts.entries) LocalScripts.entries = nextLocal
         val nextAccess = (next + nextLocal)
-            .mapNotNull { entry -> Entitlements.accessOf(entry.meta.scriptClass.simpleName)?.let { entry.id to it } }.toMap()
+            .mapNotNull { entry -> Entitlements.storeNameOf(entry.meta.scriptClass)?.let(Entitlements::accessOf)?.let { entry.id to it } }.toMap()
         if (nextAccess != access) access = nextAccess
     }
 

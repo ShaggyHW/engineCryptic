@@ -79,7 +79,7 @@ object ScriptLibrary {
     }
 
     // The store knows a script by its simple name, so a store script moved to another package is still the same entry.
-    private fun isStoreScript(meta: ScriptMetadata) = Entitlements.isPaid(meta.scriptClass.simpleName)
+    private fun isStoreScript(meta: ScriptMetadata) = Entitlements.storeNameOf(meta.scriptClass)?.let(Entitlements::isPaid) == true
 
     private fun simpleName(className: String) = className.substringAfterLast('.')
 

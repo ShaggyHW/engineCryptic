@@ -43,7 +43,8 @@ data class StorePrices(val week: Int, val fortnight: Int, val month: Int, val sa
 
 /**
  * Decides whether a store script may run. Every script the store lists needs the player subscribed to it, free
- * ones included; a script the store does not list - one the player built or was given - is never gated.
+ * ones included; a script the store does not list - one the player built or was given - is never gated, and nor is
+ * anything in the developer folder, so a developer can test the next build of a script that is already on sale.
  */
 object Entitlements {
 
@@ -53,6 +54,7 @@ object Entitlements {
     private const val REFRESH_SECONDS = 5L * 60L
     private const val WATCHED_REFRESH_SECONDS = 30L
     private const val GAME = "rs3"
+    private const val LOCAL_PREFIX = "local:"
 
     // Two refresh intervals and some slack, so one dropped request does not end a trial.
     private val TRIAL_GRACE_NANOS = TimeUnit.SECONDS.toNanos(2 * REFRESH_SECONDS + 30)
@@ -195,7 +197,15 @@ object Entitlements {
         return expiry != null && now.isBefore(expiry)
     }
 
-    fun nameOf(script: Script): String = script.javaClass.simpleName
+    /** The store listing [scriptClass] belongs to, or null for a build loaded from the developer folder. */
+    fun storeNameOf(scriptClass: Class<*>): String? =
+        if (ScriptExecutor.isLocal(scriptClass)) null else scriptClass.simpleName
+
+    /** The name the store checks [script] under. */
+    fun nameOf(script: Script): String = checkedName(script.javaClass.simpleName, ScriptExecutor.isLocal(script.javaClass))
+
+    /** A developer-folder build is checked under a name no listing can have, so nothing on the store gates it. */
+    internal fun checkedName(simpleName: String, local: Boolean): String = if (local) LOCAL_PREFIX + simpleName else simpleName
 
     // Reads the cache only; a refusal is re-checked in the background so a purchase just made starts
     // without a restart.
