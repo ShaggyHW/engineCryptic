@@ -4,6 +4,9 @@ import java.io.File;
 import java.lang.ref.WeakReference;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.StringJoiner;
 
 /**
  * Permanent layer loaded once on the JVM system classpath (the native bootstrap calls
@@ -19,6 +22,8 @@ public final class Supervisor {
 
     private static volatile EngineHandle engine;
     private static volatile URLClassLoader engineLoader;
+    // The threads alive before the engine loaded; any other thread still running after it unloads is the engine's.
+    private static Set<Long> threadsBeforeEngine = new HashSet<>();
     private static volatile int reloads;
     private static volatile String lastError;
     private static ControlSocket control;
@@ -59,11 +64,14 @@ public final class Supervisor {
 
     private static void loadEngine() throws Exception {
         if (engine != null) return;
-        URL[] urls = { new File(engineJarPath).toURI().toURL() };
-        // Parent = the loader that defined Supervisor/EngineHandle (the system app loader). The
-        // engine jar must NOT be on that classpath, or parent-first delegation would return stale
-        // classes and a rebuilt jar would silently not take effect.
-        URLClassLoader loader = new URLClassLoader("projectx-engine", urls, Supervisor.class.getClassLoader());
+        File engineJar = new File(engineJarPath);
+        URL[] urls = { engineJar.toURI().toURL() };
+        // The parent holds the shared libraries, over the loader that defined Supervisor/EngineHandle (the system app
+        // loader). The engine jar must NOT be on that classpath, or parent-first delegation would return stale classes
+        // and a rebuilt jar would silently not take effect.
+        threadsBeforeEngine = liveThreadIds();
+        ClassLoader parent = SharedRuntime.parentFor(engineJar, Supervisor.class.getClassLoader());
+        URLClassLoader loader = new URLClassLoader("projectx-engine", urls, parent);
         Class<?> entry = Class.forName("com.projectx.game.bootstrap.EngineEntry", true, loader);
         EngineHandle handle = (EngineHandle) entry.getDeclaredConstructor().newInstance();
         handle.start(baseAddr);
@@ -93,15 +101,38 @@ public final class Supervisor {
         l = null;
         boolean reclaimed = awaitClassloaderUnload(ref);
         System.out.println("[Supervisor] engine unloaded (classloader reclaimed=" + reclaimed + ")");
+        if (!reclaimed) System.out.println("[Supervisor] threads the engine left running (* holds it): " + threadsLeftByEngine(ref.get()));
     }
 
+    // Long enough for threads that end themselves once idle, such as the coroutine executors, to have gone.
     private static boolean awaitClassloaderUnload(WeakReference<ClassLoader> ref) {
-        for (int i = 0; i < 4 && ref.get() != null; i++) {
+        for (int i = 0; i < 30 && ref.get() != null; i++) {
             System.gc();
-            try { Thread.sleep(50); }
+            try { Thread.sleep(100); }
             catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
         }
         return ref.get() == null;
+    }
+
+    private static Set<Long> liveThreadIds() {
+        Set<Long> ids = new HashSet<>();
+        for (Thread t : Thread.getAllStackTraces().keySet()) ids.add(t.threadId());
+        return ids;
+    }
+
+    private static String threadsLeftByEngine(ClassLoader engineLoader) {
+        StringJoiner names = new StringJoiner(", ");
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            boolean holds = engineLoader != null
+                && (t.getContextClassLoader() == engineLoader || t.getClass().getClassLoader() == engineLoader);
+            ClassLoader shared = SharedRuntime.loader();
+            boolean sharedLibraries = shared != null
+                && (t.getContextClassLoader() == shared || t.getClass().getClassLoader() == shared);
+            boolean supervisors = t == Thread.currentThread() || "projectx-control".equals(t.getName());
+            if (holds) names.add("*" + t.getName());
+            else if (!supervisors && !sharedLibraries && !threadsBeforeEngine.contains(t.threadId())) names.add(t.getName());
+        }
+        return names.length() == 0 ? "none; something else holds it" : names.toString();
     }
 
     private static void reload() throws Exception {
