@@ -2,6 +2,7 @@ package world.gregs.voidps.cache.sqlite
 
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap
 import org.projectx.core.EnvVars
+import org.projectx.core.Pool
 import org.projectx.core.cache.CacheSource
 import org.projectx.core.Logger.logTrace
 import org.projectx.core.Logger.logWarn
@@ -100,7 +101,7 @@ class SQLiteCache private constructor(
         if (fileCount <= 1) {
             if (file != 0 && !fileIds.contains(file)) return null
             val raw = sector(index, archive) ?: return null
-            return decompressionContexts.get().decompress(raw, keys)
+            return decompressionContexts.use { it.decompress(raw, keys) }
         }
 
         val matchingIndex = fileIds.indexOf(file)
@@ -110,7 +111,7 @@ class SQLiteCache private constructor(
         // keys must re-read and re-decipher the raw container.
         if (keys != null) {
             val raw = sector(index, archive) ?: return null
-            val decompressed = decompressionContexts.get().decompress(raw, keys) ?: return null
+            val decompressed = decompressionContexts.use { it.decompress(raw, keys) } ?: return null
             val archiveFiles = parseMultiFileArchive(decompressed, fileCount) ?: return null
             return archiveFiles.getOrNull(matchingIndex)
         }
@@ -121,7 +122,7 @@ class SQLiteCache private constructor(
         synchronized(groupLock) {
             if (groupIndex != index || groupArchive != archive || groupFiles == null) {
                 val raw = sector(index, archive) ?: return null
-                val decompressed = decompressionContexts.get().decompress(raw) ?: return null
+                val decompressed = decompressionContexts.use { it.decompress(raw) } ?: return null
                 val archiveFiles = parseMultiFileArchive(decompressed, fileCount) ?: return null
                 groupFiles = archiveFiles
                 groupIndex = index
@@ -234,9 +235,8 @@ class SQLiteCache private constructor(
         private const val WHIRLPOOL_FLAG = 0x2
         private const val WHIRLPOOL_SIZE = 64
 
-        /** One decompression context (native Inflater etc.) per thread - never per call. */
-        private val decompressionContexts: ThreadLocal<DecompressionContext> =
-            ThreadLocal.withInitial { DecompressionContext() }
+        /** Decompression contexts (native Inflater etc.) reused across calls, never made per call. */
+        private val decompressionContexts = Pool { DecompressionContext() }
 
         /** The cache the server serves: the prepacked one, or the build of the configured source tree. */
         fun load(readOnly: Boolean = false): Cache = load(CacheSource.servedPath(), readOnly)

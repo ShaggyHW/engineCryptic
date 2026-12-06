@@ -1,5 +1,6 @@
 package com.projectx.webwalker
 
+import com.projectx.game.bootstrap.EngineThreads
 import com.projectx.script.Script
 import com.projectx.script.api.Lodestone
 import com.projectx.script.api.TeleportSpell
@@ -83,9 +84,9 @@ object WebWalker {
             options.useAccelerationPotion = value
         }
 
-    private val planner = Executors.newSingleThreadExecutor { runnable ->
+    private val planner = EngineThreads.owned(Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "projectx-webwalker").apply { isDaemon = true }
-    }
+    })
 
     /** Plans a route off the game thread. */
     @JvmStatic

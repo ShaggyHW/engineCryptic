@@ -10,14 +10,18 @@ import java.sql.DriverManager
  */
 object SqliteDriver {
 
+    private const val SQLITE_DRIVER = "org.sqlite.JDBC"
+
     private var registered = false
 
     @Synchronized
     fun register() {
         if (registered) return
         runCatching {
-            val driver = Class.forName("org.sqlite.JDBC").getDeclaredConstructor().newInstance() as Driver
-            DriverManager.registerDriver(driver)
+            // Shared between engine reloads, so a previous engine may have registered it already.
+            if (DriverManager.drivers().noneMatch { it.javaClass.name == SQLITE_DRIVER }) {
+                DriverManager.registerDriver(Class.forName(SQLITE_DRIVER).getDeclaredConstructor().newInstance() as Driver)
+            }
         }
         registered = true
     }

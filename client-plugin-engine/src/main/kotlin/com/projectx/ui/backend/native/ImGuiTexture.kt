@@ -5,6 +5,7 @@ import world.gregs.voidps.cache.type.data.GraphicType
 import world.gregs.voidps.cache.type.data.toRGBABytes
 import java.awt.image.BufferedImage
 import java.lang.ref.Cleaner
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -18,7 +19,7 @@ class ImGuiTexture internal constructor(
 ) : AutoCloseable {
 
     private val disposed = AtomicBoolean(false)
-    private val cleanable: Cleaner.Cleanable = cleaner.register(this, Cleanup(id, disposed))
+    private val cleanable: Cleaner.Cleanable = LiveTextures.track(id, cleaner.register(this, Cleanup(id, disposed)))
 
     fun destroy() {
         cleanable.clean()
@@ -31,6 +32,7 @@ class ImGuiTexture internal constructor(
         private val disposed: AtomicBoolean
     ) : Runnable {
         override fun run() {
+            LiveTextures.untrack(textureId)
             if (textureId == 0L) return
             if (disposed.compareAndSet(false, true)) {
                 try {
@@ -49,6 +51,25 @@ class ImGuiTexture internal constructor(
 
         fun fromPath(pathOrResource: String): ImGuiTexture? =
             ImageHelper.loadTexture(pathOrResource)
+    }
+}
+
+/**
+ * Every texture not yet destroyed. The cleaner's thread holds each one's cleanup, and through it this engine's
+ * classes, so an unloaded engine releases them all or its classloader is never freed.
+ */
+internal object LiveTextures {
+    private val cleanables = ConcurrentHashMap<Long, Cleaner.Cleanable>()
+
+    fun track(id: Long, cleanable: Cleaner.Cleanable): Cleaner.Cleanable = cleanable.also { cleanables[id] = it }
+
+    fun untrack(id: Long) {
+        cleanables.remove(id)
+    }
+
+    fun releaseAll() {
+        cleanables.values.toList().forEach { it.clean() }
+        graphicTextureCache.clear()
     }
 }
 

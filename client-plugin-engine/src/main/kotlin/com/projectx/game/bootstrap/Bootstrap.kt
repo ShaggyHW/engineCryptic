@@ -24,16 +24,21 @@ import com.projectx.store.RunReports
 import com.projectx.quest.data.QuestLibrary
 import com.projectx.quest.solver.registerExampleSolvers
 import com.projectx.script.ScriptExecutor
+import com.projectx.ui.backend.native.LiveTextures
 import com.projectx.ui.backend.native.StringAllocator
 import com.projectx.ui.compose.OverlayHost
 import com.projectx.util.EngineLog
+import org.jetbrains.skia.impl.Managed
 import world.gregs.voidps.cache.Cache
 import world.gregs.voidps.cache.type.data.VarBitType
 import java.lang.foreign.MemorySegment
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import java.nio.file.Files
 import world.gregs.voidps.cache.ClientCacheDirs
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.concurrent.RejectedExecutionException
 
 object Bootstrap {
     val lock = Any()
@@ -114,6 +119,58 @@ object Bootstrap {
      * down native ImGui and stop threads. Doing ImGui/thread teardown while hooks are still live
      * lets the render/main-logic thread execute dead upcall stubs -> SIGSEGV.
      */
+    // Only when this engine loaded kotlinx itself, under a supervisor without shared libraries: shared ones carry on
+    // into the next engine. Skiko's FrameWatcher keeps a delay pending for as long as the process lives. Each pending
+    // delay makes the delay executor's half of Dispatchers.shutdown() drop it and throw before the worker threads are
+    // stopped, so shutdown is tried again until it gets through. On its own thread with a time limit, so a worker stuck
+    // in blocking I/O cannot hold up the unload.
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun stopCoroutineThreads() {
+        if (Dispatchers::class.java.classLoader !== Bootstrap::class.java.classLoader) return
+        fun shutdownAll() {
+            repeat(COROUTINE_SHUTDOWN_ATTEMPTS) {
+                try {
+                    Dispatchers.shutdown()
+                    return
+                } catch (_: RejectedExecutionException) {
+                }
+            }
+            println("[Engine] coroutine threads did not stop: delays were still pending")
+        }
+        val stopper = Thread(::shutdownAll, "projectx-coroutine-shutdown").apply { isDaemon = true }
+        stopper.start()
+        stopper.join(COROUTINE_SHUTDOWN_WAIT_MS)
+        if (stopper.isAlive) println("[Engine] coroutine threads are still finishing work after ${COROUTINE_SHUTDOWN_WAIT_MS}ms")
+    }
+
+    private const val COROUTINE_SHUTDOWN_ATTEMPTS = 100
+    private const val COROUTINE_SHUTDOWN_WAIT_MS = 5000L
+
+    // Skia's reference cleaner thread runs until stopped, and Skia offers no public way to stop it. Interrupting it ends
+    // its wait at once instead of after up to a minute. Only this engine's own: under shared libraries the thread
+    // belongs to them and keeps cleaning for the next engine, and an engine that never drew with Skia has none.
+    private fun stopSkiaCleaner() {
+        val engine = Bootstrap::class.java.classLoader
+        val thread = Thread.getAllStackTraces().keys
+            .firstOrNull { it.name == SKIA_CLEANER_THREAD && it.javaClass.classLoader === engine } ?: return
+        val cleaner = Managed::class.java.getDeclaredField("CLEANER").apply { isAccessible = true }.get(null)
+        cleaner.javaClass.getDeclaredMethod("stop").apply { isAccessible = true }.invoke(cleaner)
+        // Its loop does not catch the interrupt, so it would log the InterruptedException as it ends.
+        thread.uncaughtExceptionHandler = Thread.UncaughtExceptionHandler { _, _ -> }
+        thread.interrupt()
+    }
+
+    private const val SKIA_CLEANER_THREAD = "Reference Cleaner"
+
+    // JDK threads that outlive the engine, such as Swing's TimerQueue, take the context classloader of the engine thread
+    // that first needed them, and would keep this engine's classloader alive for the rest of the process.
+    private fun releaseContextClassLoaders() {
+        val engine = Bootstrap::class.java.classLoader
+        for (thread in Thread.getAllStackTraces().keys) {
+            if (thread.contextClassLoader === engine) thread.contextClassLoader = engine.parent
+        }
+    }
+
     @JvmStatic
     fun shutdown() {
         stopping = true
@@ -150,12 +207,18 @@ object Bootstrap {
         runCatching { ScriptExecutor.stopAll() }
         runCatching { ScriptExecutor.stopInternalTasks() }
         runCatching { Instances.release() }
+        runCatching { EngineThreads.shutdownAll() }
         runCatching { PacketLogger.close() }
         // 6. LAST: free every per-engine-load native allocation (hook upcall stubs, funchook slots,
         //    UI/DoAction buffers). Done only after hooks are off AND every engine thread/script is
         //    stopped, so nothing can read/write or allocate from the arena while it's being closed.
         //    Releasing the upcall stubs drops the MethodHandles bound to the hook methods, letting
         //    this classloader's metaspace be reclaimed (verified by the supervisor's WeakReference).
+        // The old engine's textures and coroutine threads would otherwise keep its classloader alive.
+        runCatching { LiveTextures.releaseAll() }.onFailure { println("[Engine] releasing textures failed: $it") }
+        runCatching { stopCoroutineThreads() }.onFailure { println("[Engine] stopping coroutine threads failed: $it") }
+        runCatching { stopSkiaCleaner() }.onFailure { println("[Engine] stopping Skia's cleaner failed: $it") }
+        runCatching { releaseContextClassLoaders() }
         runCatching { NativeAccess.teardown() }
         println("Project X engine torn down (was build ${runCatching { BuildInfo.VERSION }.getOrDefault("?")})")
         // 7. Detach the log redirect last, so everything above still reaches this load's log file.

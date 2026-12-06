@@ -2,6 +2,7 @@ package com.projectx.util
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.projectx.game.bootstrap.EngineThreads
 import java.net.HttpURLConnection
 import java.net.URI
 import java.time.Instant
@@ -17,9 +18,9 @@ object DiscordWebhook {
     private const val MAX_RETRY_WAIT_MILLIS = 30_000L
 
     // One sender, spaced out, keeps every script together under Discord's per-webhook rate limit.
-    private val sender = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(QUEUE_LIMIT), { task ->
+    private val sender = EngineThreads.owned(ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(QUEUE_LIMIT), { task ->
         Thread(task, "discord-webhook").apply { isDaemon = true }
-    }, ThreadPoolExecutor.DiscardPolicy())
+    }, ThreadPoolExecutor.DiscardPolicy()))
 
     fun sendDiscordNotification(title: String, message: String) {
         val settings = Configuration.config

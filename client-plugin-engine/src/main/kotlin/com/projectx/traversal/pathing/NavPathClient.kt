@@ -3,6 +3,7 @@ package com.projectx.traversal.pathing
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.projectx.game.bootstrap.EngineThreads
 import com.projectx.script.api.localPlayer
 import com.projectx.util.nonProfiledGaussian
 import com.projectx.webwalker.WebArea
@@ -328,9 +329,9 @@ class NavPathClient(
         val local = NavPathClient(NavHttp, NavConfig::baseUrl)
 
         /** Where blocking navpath calls run, so none holds up the game thread. */
-        val executor: ExecutorService = Executors.newCachedThreadPool { runnable ->
+        val executor: ExecutorService = EngineThreads.owned(Executors.newCachedThreadPool { runnable ->
             Thread(runnable, "projectx-navpath").apply { isDaemon = true }
-        }
+        })
 
         fun parseReachable(body: String?): ReachableResult {
             val trimmed = body?.trim().orEmpty()

@@ -5,6 +5,7 @@ import lzma.sdk.lzma.Encoder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
+import org.projectx.core.Pool
 
 /**
  * Which LZMA encoder configuration reproduces a container's payload.
@@ -38,24 +39,25 @@ object Lzma {
     /** `lc=3 lp=0 pb=2`, dictionary 4 MiB: what every Jagex LZMA container so far has carried. */
     val DEFAULT_PROPERTIES: ByteArray = byteArrayOf(0x5d, 0, 0, 0x40, 0)
 
-    private val decoders = ThreadLocal.withInitial { Decoder() }
+    private val decoders = Pool { Decoder() }
 
     /**
-     * One encoder per thread and configuration: an encoder resets its state on every call and only
+     * Encoders kept per configuration and reused: an encoder resets its state on every call and only
      * rebuilds its dictionary-sized match finder when the dictionary changes, so reusing it turns a
      * hundred megabytes of allocation per archive into none.
      */
-    private val encoders = ThreadLocal.withInitial { HashMap<String, Encoder>() }
+    private val encoders = Pool { HashMap<String, Encoder>() }
 
     fun decompress(payload: ByteArray, decompressedSize: Int): ByteArray {
         require(payload.size >= PROPERTIES_SIZE) { "LZMA payload of ${payload.size} bytes has no property header." }
-        val decoder = decoders.get()
         val properties = payload.copyOf(PROPERTIES_SIZE)
-        require(decoder.setDecoderProperties(properties)) { "LZMA property header ${hex(properties)} is invalid." }
         val output = ByteArray(decompressedSize)
         val input = ByteArrayInputStream(payload, PROPERTIES_SIZE, payload.size - PROPERTIES_SIZE)
         val sink = FixedOutputStream(output)
-        check(decoder.code(input, sink, decompressedSize.toLong())) { "LZMA stream is corrupt." }
+        decoders.use { decoder ->
+            require(decoder.setDecoderProperties(properties)) { "LZMA property header ${hex(properties)} is invalid." }
+            check(decoder.code(input, sink, decompressedSize.toLong())) { "LZMA stream is corrupt." }
+        }
         check(sink.position == decompressedSize) { "LZMA stream produced ${sink.position} of $decompressedSize bytes." }
         return output
     }
@@ -71,19 +73,21 @@ object Lzma {
             ((properties[2].toInt() and 0xff) shl 8) or
             ((properties[3].toInt() and 0xff) shl 16) or
             ((properties[4].toInt() and 0xff) shl 24)
-        val encoder = encoders.get().getOrPut("${variant.id}:${hex(properties)}") {
-            Encoder().also {
-                it.setAlgorithm(variant.algorithm)
-                it.setMatchFinder(variant.matchFinder)
-                it.setNumFastBytes(variant.fastBytes)
-                it.setDictionarySize(dictionary)
-                it.setLcLpPb(lc, lp, pb)
-                it.setEndMarkerMode(false)
-            }
-        }
         val output = ByteArrayOutputStream(data.size / 2 + PROPERTIES_SIZE + 16)
         output.write(properties)
-        encoder.code(ByteArrayInputStream(data), output, -1, -1, null)
+        encoders.use { configured ->
+            val encoder = configured.getOrPut("${variant.id}:${hex(properties)}") {
+                Encoder().also {
+                    it.setAlgorithm(variant.algorithm)
+                    it.setMatchFinder(variant.matchFinder)
+                    it.setNumFastBytes(variant.fastBytes)
+                    it.setDictionarySize(dictionary)
+                    it.setLcLpPb(lc, lp, pb)
+                    it.setEndMarkerMode(false)
+                }
+            }
+            encoder.code(ByteArrayInputStream(data), output, -1, -1, null)
+        }
         return output.toByteArray()
     }
 

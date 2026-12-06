@@ -3,6 +3,7 @@ package com.projectx.store
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.projectx.game.bootstrap.EngineThreads
 import com.projectx.script.Script
 import com.projectx.script.ScriptDescription
 import com.projectx.script.ScriptExecutor
@@ -69,7 +70,8 @@ internal object Instances {
 
     private val sessionId = UUID.randomUUID().toString().replace("-", "")
     private val http: HttpClient by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build() }
-    private val worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projectx-instances").apply { isDaemon = true } }
+    // Its heartbeat runs for the engine's whole life, so only shutting it down ends its thread.
+    private val worker = EngineThreads.owned(Executors.newSingleThreadScheduledExecutor { Thread(it, "projectx-instances").apply { isDaemon = true } })
     private val waiting = ConcurrentLinkedQueue<Script>()
 
     @Volatile

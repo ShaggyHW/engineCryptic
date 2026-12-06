@@ -6,6 +6,7 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 import lzma.sdk.lzma.Decoder
 import lzma.sdk.lzma.Encoder
+import org.projectx.core.Pool
 import org.projectx.packetlog.store.PacketSchema.Codec
 
 /**
@@ -27,8 +28,8 @@ object ChunkCodec {
 
     private const val LZMA_PROPS_SIZE = 5
 
-    /** LZMA's encoder holds several MB of match-finder state; one per thread, reused across chunks. */
-    private val encoders = ThreadLocal.withInitial {
+    /** LZMA's encoder holds several MB of match-finder state, so encoders are reused across chunks. */
+    private val encoders = Pool {
         Encoder().apply {
             setDictionarySize(DICTIONARY_SIZE)
             setNumFastBytes(64)
@@ -54,11 +55,12 @@ object ChunkCodec {
         }
 
     private fun lzma(plain: ByteArray): Compressed {
-        val encoder = encoders.get()
         val props = ByteArrayOutputStream(LZMA_PROPS_SIZE)
-        encoder.writeCoderProperties(props)
         val out = ByteArrayOutputStream(plain.size / 2 + 64)
-        encoder.code(ByteArrayInputStream(plain), out, plain.size.toLong(), -1L, null)
+        encoders.use { encoder ->
+            encoder.writeCoderProperties(props)
+            encoder.code(ByteArrayInputStream(plain), out, plain.size.toLong(), -1L, null)
+        }
         return Compressed(Codec.LZMA1_RAW, out.toByteArray(), props.toByteArray())
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.projectx.game.bootstrap.EngineThreads
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -59,7 +60,7 @@ object StoreArt {
     private val icons = mutableStateMapOf<String, ImageBitmap>()
     private val requested = ConcurrentHashMap.newKeySet<String>()
     private val failedAt = ConcurrentHashMap<String, Long>()
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "projectx-store-art").apply { isDaemon = true } }
+    private val worker = EngineThreads.owned(Executors.newSingleThreadExecutor { Thread(it, "projectx-store-art").apply { isDaemon = true } })
     private val http: HttpClient by lazy {
         HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build()
     }

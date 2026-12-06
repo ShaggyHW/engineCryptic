@@ -3,6 +3,7 @@
 package world.gregs.voidps.cache.store
 
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream
+import org.projectx.core.Pool
 import world.gregs.voidps.cache.compress.BZIP2Compressor
 import world.gregs.voidps.cache.compress.BZip2Encoder
 import world.gregs.voidps.cache.secure.CRC
@@ -89,7 +90,7 @@ class Container(
     private fun bunzip(): ByteArray {
         requireSaneSize()
         val output = ByteArray(decompressedSize)
-        bzip2.get().decompress(output, decompressedSize, payload, 0)
+        bzip2.use { it.decompress(output, decompressedSize, payload, 0) }
         return output
     }
 
@@ -213,7 +214,7 @@ class Container(
 
         private val inflaters = ThreadLocal.withInitial { Inflater(true) }
 
-        private val bzip2 = ThreadLocal.withInitial { BZIP2Compressor() }
+        private val bzip2 = Pool { BZIP2Compressor() }
 
         private val deflaters = ThreadLocal.withInitial { HashMap<Int, Deflater>() }
 
