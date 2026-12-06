@@ -60,14 +60,19 @@ class DoorNode(
     private fun findDoor(): SceneObject? =
         find(doorInfo.realIdClosed, doorInfo.locationClosed) ?: find(doorInfo.realIdOpen, doorInfo.locationOpen) ?: closedVariant()
 
-    /** Another closed leaf on the door's own tile that offers its open action: some gates come back under another id. */
+    /**
+     * Another closed leaf on the door's own tile that offers its open action, as some gates come back under another id;
+     * or the row's own closed id on a neighbouring tile, where the route data places the door a tile off.
+     */
     private fun closedVariant(): SceneObject? {
         val at = doorInfo.locationClosed
         val action = openAction(doorInfo)
-        val variant = findClosestObjectToTile(at, 1) { it.tile == at && offers(it.visibleTypeId, action) } ?: return null
+        val variant = findClosestObjectToTile(at, 1) { it.tile == at && offers(it.visibleTypeId, action) }
+            ?: findClosestObjectToTile(at, 1) { it.id == doorInfo.realIdClosed && it.tile.plane == at.plane && it.tile.getLongestDelta(at) <= 1 }
+            ?: return null
         if (variant.id != loggedVariant) {
             loggedVariant = variant.id
-            println("[DoorNode] $this: shut as ${variant.id}@$at (the row says ${doorInfo.realIdClosed}) - opening that")
+            println("[DoorNode] $this: shut as ${variant.id}@${variant.tile} (the row says ${doorInfo.realIdClosed}@$at) - opening that")
         }
         return variant
     }
