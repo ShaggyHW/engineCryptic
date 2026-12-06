@@ -24,6 +24,11 @@ import com.projectx.script.JavaStateMachineScript;
 import com.projectx.script.MultiSelectConfigItem;
 import com.projectx.script.ScriptDescription;
 import com.projectx.script.Wait;
+import com.projectx.script.api.Achievement;
+import com.projectx.script.api.AchievementProgress;
+import com.projectx.script.api.AchievementStatus;
+import com.projectx.script.api.AchievementValueCheck;
+import com.projectx.script.api.Achievements;
 import com.projectx.script.api.ActionPacer;
 import com.projectx.script.api.AdventureGuide;
 import com.projectx.script.api.AdventureNode;
@@ -75,6 +80,7 @@ import static com.projectx.script.api.APIKt.*;
 import static com.projectx.script.api.LootKt.*;
 import static com.projectx.script.api.MagicNotepaperKt.*;
 import static com.projectx.script.api.NpcScanKt.*;
+import static com.projectx.script.api.WarningsKt.*;
 import static com.projectx.ui.backend.dsl.Overlay.*;
 
 /**
@@ -189,6 +195,23 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
             );
         }
         if (attackable.size() + bones.size() + attackableNpcNamesNearby(15).size() > 0 && MAGIC_NOTEPAPER.isEmpty()) return Wait.ms(100);
+
+        // The "are you sure?" warning.
+        if (isWarningOpen()) {
+            return Wait.confirmWarning(closed -> System.out.println("Warning closed: " + closed));
+        }
+
+        // Achievements.
+        Achievement easySet = Achievements.get("Seers' Village Set Tasks - Easy");
+        if (easySet != null && easySet.getStatus() != AchievementStatus.COMPLETE) {
+            for (Achievement task : easySet.getSubAchievements()) {
+                if (task.isComplete() || Achievements.isComplete(task.getId()) || Achievements.status(task.getId()) == AchievementStatus.UNKNOWN) continue;
+                for (AchievementProgress counter : task.getProgress()) local += counter.getCurrent() + counter.getTarget() + (counter.isMet() ? 1 : 0) + counter.getText().length();
+                local += task.getPoints() + task.getName().length() + task.getDescription().length();
+                for (AchievementValueCheck check : task.getValueChecks()) local += check.getCurrent() + check.getValue() + check.getText().length();
+            }
+        }
+        if (Achievements.isComplete("A Seer-ing Light") && Achievements.get(905) != null) return Wait.ms(100);
 
         // The Adventure Guide.
         AdventureTier tier = AdventureGuide.getCurrentTier();

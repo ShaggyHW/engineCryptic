@@ -645,6 +645,11 @@ sealed class Wait {
         fun takeFromClueCarrier(itemName: String, onResult: Consumer<Boolean>? = null): Wait =
             call(onResult) { this.takeFromClueCarrier(itemName) }
 
+        /** Answer yes to the game's "are you sure?" warning; [onResult] gets whether it closed. Kotlin: `confirmWarning`. */
+        @JvmStatic
+        @JvmOverloads
+        fun confirmWarning(onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.confirmWarning() }
+
         /** Turn [prayer] on or off, then wait for the change. Kotlin: `togglePrayer`. */
         @JvmStatic
         fun togglePrayer(prayer: Prayer, shouldBeActive: Boolean): Wait = call(null) { this.togglePrayer(prayer, shouldBeActive) }
