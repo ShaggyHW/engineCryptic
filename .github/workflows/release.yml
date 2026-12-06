@@ -568,6 +568,8 @@ jobs:
         run: |
           set -eu
           mkdir -p dist
+          # A failed test job's reports are artifacts too, and a re-run collects them unless they are left out.
+          rm -rf incoming/test-reports-*
           find incoming -type f -exec cp -n {} dist/ \;
           ls -la dist/
       - name: Build manifest
@@ -622,6 +624,8 @@ jobs:
         run: |
           set -eu
           mkdir -p dist
+          # A failed test job's reports are artifacts too, and a re-run collects them unless they are left out.
+          rm -rf incoming/test-reports-*
           find incoming -type f -exec cp -n {} dist/ \;
           ls -la dist/
       # A versioned filename makes releases/latest/download/<name> break on every
