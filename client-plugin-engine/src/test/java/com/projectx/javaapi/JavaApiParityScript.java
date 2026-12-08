@@ -57,6 +57,8 @@ import com.projectx.script.api.RunePouchKt;
 import com.projectx.script.api.ScriptDataKt;
 import com.projectx.script.api.ScriptNotificationsKt;
 import com.projectx.script.api.Shop;
+import com.projectx.script.api.Smithing;
+import com.projectx.script.api.SmithingOption;
 import com.projectx.script.api.ShopAmount;
 import com.projectx.script.api.TeleportSpell;
 import com.projectx.script.api.TileArea;
@@ -169,6 +171,10 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
         int tileSettings = tileFlags(3200, 3200, 0);
         BarIcon darkness = BuffBarsKt.buffBarIcon(30122);
         boolean stunned = BuffBarsKt.hasDebuffIcon(26103);
+        for (BarIcon boss : BuffBarsKt.activityBuffBarIcons()) stunned |= boss.getText().isEmpty();
+        BarIcon together = BuffBarsKt.activityBuffBarIcon(36599);
+        for (SmithingOption option : Smithing.INSTANCE.items()) stunned |= option.getAvailable() && option.getItemId() == 9380;
+        if (!Smithing.INSTANCE.metals().isEmpty() && together != null) stunned |= together.getGraphicId() > 0;
         if (darkness != null && !darkness.getText().isEmpty() && stunned && tileSettings < 0) return Wait.ms(100);
         boolean facing = me.isFacing(3205, 3205, 45.0) || me.isFacingAway(3205, 3205, 45.0);
         int local = me.getLocalTileX() + me.getLocalTileY();
@@ -310,6 +316,8 @@ public class JavaApiParityScript extends JavaScript implements ConfigurableScrip
             () -> Wait.smithSetQuantity(10, quantity -> {}),
             () -> Wait.smithSelectTier(2),
             () -> Wait.smithSelectItem(name -> true),
+            () -> Wait.smithSelect(2361, 9380, ok -> {}),
+            () -> Wait.closeMakeX(),
             () -> Wait.smithMake(),
             () -> Wait.familiarSummonFamiliar(Familiar.SPIRIT_WOLF),
             () -> Wait.familiarRenewFromBank(Familiar.SPIRIT_WOLF, ok -> {}),

@@ -4,6 +4,7 @@ import world.gregs.voidps.cache.Cache
 import com.projectx.game.cs2.CS2Executor
 import com.projectx.game.interfaces.IFSlot
 import com.projectx.script.Script
+import com.projectx.util.gaussian
 import com.projectx.util.hashFromInterface
 import world.gregs.voidps.gameval.Gameval
 
@@ -37,6 +38,7 @@ object MakeX {
     const val PARENT = 1370
     const val PANEL = 1371
     const val MAKE_BUTTON = 31
+    const val CLOSE_BUTTON = 33
     const val GRID = 22
     const val CATEGORY_TOGGLE = 28
     const val CATEGORY_BUILD = 27
@@ -80,6 +82,16 @@ suspend fun Script.makeXConfirm(): Boolean {
     continueMakeX()
     delayUntil(6000) { MakeX.inProgress || !MakeX.isOpen }
     return true
+}
+
+/** Closes the Make-X window with its close button; true once it has closed (or was not open). */
+@JvmSynthetic
+suspend fun Script.closeMakeX(): Boolean {
+    if (!MakeX.isOpen) return true
+    makeXReaction(420, 220)
+    if (!IFSlot(MakeX.PARENT, MakeX.CLOSE_BUTTON, -1).click(1)) return false
+    delayUntil(gaussian(2400L, 200_000L)) { !MakeX.isOpen }
+    return !MakeX.isOpen
 }
 
 /**

@@ -944,6 +944,17 @@ sealed class Wait {
         fun smithSelectItem(match: Predicate<String>, onResult: Consumer<Boolean>? = null): Wait =
             call(onResult) { this.smithSelectItem { match.test(it) } }
 
+        /** Open [barId]'s metal if needed and select [productId] in the smithing window. Kotlin: `smithSelect`. */
+        @JvmStatic
+        @JvmOverloads
+        fun smithSelect(barId: Int, productId: Int, onResult: Consumer<Boolean>? = null): Wait =
+            call(onResult) { this.smithSelect(barId, productId) }
+
+        /** Close the Make-X window with its close button. Kotlin: `closeMakeX`. */
+        @JvmStatic
+        @JvmOverloads
+        fun closeMakeX(onResult: Consumer<Boolean>? = null): Wait = call(onResult) { this.closeMakeX() }
+
         /** Press the smithing window's make button. Kotlin: `smithMake`. */
         @JvmStatic
         @JvmOverloads

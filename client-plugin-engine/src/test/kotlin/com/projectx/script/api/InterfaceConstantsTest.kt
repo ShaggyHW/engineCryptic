@@ -11,11 +11,13 @@ class InterfaceConstantsTest {
     @Test
     fun `the make-x constants sit on the components the game names`() {
         assertEquals(slot("makex2012:make_click"), MakeX.PARENT to MakeX.MAKE_BUTTON)
+        assertEquals(slot("makex2012:mainmodal_window_close_button"), MakeX.PARENT to MakeX.CLOSE_BUTTON)
         assertEquals(slot("makex2012_controls:items_list"), MakeX.PANEL to MakeX.GRID)
         assertEquals(slot("makex2012_controls:dropdown_click"), MakeX.PANEL to MakeX.CATEGORY_TOGGLE)
         assertEquals(slot("makex2012_controls:dropdown_build"), MakeX.PANEL to MakeX.CATEGORY_BUILD)
     }
 
+    @Suppress("DEPRECATION")
     @Test
     fun `the smithing constants sit on the components the game names`() {
         assertEquals(slot("ms_smithing_makex:info_object_name"), Smithing.INTERFACE to Smithing.ITEM_NAME)

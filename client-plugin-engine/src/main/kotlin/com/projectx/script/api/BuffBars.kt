@@ -23,6 +23,7 @@ class BarIcon(
 
 private val buffBar by lazy { Gameval.requireId(Gameval.INTERFACE, "buff_bar") }
 private val debuffBar by lazy { Gameval.requireId(Gameval.INTERFACE, "debuff_bar") }
+private val activityBuffBar by lazy { Gameval.requireId(Gameval.INTERFACE, "activity_buff_bar") }
 
 /** Every icon on the buff bar right now. */
 fun buffBarIcons(): List<BarIcon> = barIcons(buffBar)
@@ -35,6 +36,12 @@ fun buffBarIcon(graphicId: Int): BarIcon? = barIcons(buffBar).firstOrNull { it.g
 
 /** The debuff bar icon drawn with graphic [graphicId], or null when the bar does not show it. */
 fun debuffBarIcon(graphicId: Int): BarIcon? = barIcons(debuffBar).firstOrNull { it.graphicId == graphicId }
+
+/** Every icon on the activity buff bar, the row a boss fight shows under its health bar beside the phase. */
+fun activityBuffBarIcons(): List<BarIcon> = barIcons(activityBuffBar)
+
+/** The activity buff bar icon drawn with graphic [graphicId], or null when the bar does not show it. */
+fun activityBuffBarIcon(graphicId: Int): BarIcon? = barIcons(activityBuffBar).firstOrNull { it.graphicId == graphicId }
 
 /** Whether the buff bar shows an icon drawn with graphic [graphicId]. */
 fun hasBuffIcon(graphicId: Int): Boolean = buffBarIcon(graphicId) != null
