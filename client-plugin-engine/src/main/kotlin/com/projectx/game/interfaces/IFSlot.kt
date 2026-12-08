@@ -10,7 +10,13 @@ class IFSlot(val interfaceId: Int, val componentId: Int, val slotId: Int = -1) {
 
     // Some windows keep their first component hidden while on screen, which fails the parent's open check; the
     // component itself showing is as good a sign the window is up.
-    private fun clickable(): Boolean {
+    private fun clickable(action: String): Boolean {
+        if (onScreen()) return true
+        println("SKIPPED SYNTHETIC $action $interfaceId:$componentId slot $slotId: not on screen")
+        return false
+    }
+
+    private fun onScreen(): Boolean {
         if (interfaceId < 0 || componentId < 0) return false
         if (interfaces.getComponent(interfaceId, componentId) != null) return true
         return interfaces.getComponentRaw(interfaceId, componentId)?.visible == true
@@ -18,7 +24,7 @@ class IFSlot(val interfaceId: Int, val componentId: Int, val slotId: Int = -1) {
 
     @JvmOverloads
     fun click(option: Int = 1): Boolean {
-        if (!clickable()) return false
+        if (!clickable("COMPONENT")) return false
         val op = if (option >= 6) DoActionOpcode.COMPONENT_SIXPLUS else (DoActionOpcode.COMPONENT)
         op.fire(option, slotId, hash)
         return true
@@ -54,19 +60,19 @@ class IFSlot(val interfaceId: Int, val componentId: Int, val slotId: Int = -1) {
 
     @JvmOverloads
     fun dialogueContinue(param2: Int =-1): Boolean {
-        if (!clickable()) return false
+        if (!clickable("DIALOGUE")) return false
         DoActionOpcode.DIALOGUE.fire(0, param2, hash)
         return true
     }
 
     fun select(): Boolean {
-        if (!clickable()) return false
+        if (!clickable("SELECT_COMPONENT")) return false
         DoActionOpcode.SELECT_COMPONENT.fire(0, slotId, hash)
         return true
     }
 
     fun target(): Boolean {
-        if (!clickable()) return false
+        if (!clickable("SELECT_COMPONENT_ITEM")) return false
         DoActionOpcode.SELECT_COMPONENT_ITEM.fire(0, slotId, hash)
         return true
     }

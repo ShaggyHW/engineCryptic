@@ -558,6 +558,19 @@ object OMiniMenuEntry : OffsetObject {
     val TARGETED_ENTITY by offset()
 }
 
+/** The request ExecuteHookInner runs a clientscript from: the script id, its argument vector and the event strings. */
+object OScriptHookRequest : OffsetObject {
+    val SCRIPT_ID by offset()
+    val ARGS_BEGIN by offset()
+    val ARGS_END by offset()
+    val ARGS_CAPACITY by offset()
+    val ARGS_POOL by offset()
+    val INLINE_ARGS by offset()
+    val EVENT_OPBASE by offset()
+    val EVENT_TEXT by offset()
+    val SIZE by offset()
+}
+
 object OMiniMenu : OffsetObject {
     val MENU_OPEN by offset()
 }
