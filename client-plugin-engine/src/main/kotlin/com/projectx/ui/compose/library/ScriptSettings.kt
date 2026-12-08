@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +55,7 @@ import com.projectx.ui.compose.components.Hint
 import com.projectx.ui.compose.components.SearchField
 import com.projectx.ui.compose.components.NumberInput
 import com.projectx.ui.compose.components.SettingRow
-import com.projectx.ui.compose.components.TextInput
+import com.projectx.ui.compose.components.TextArea
 import com.projectx.ui.compose.components.Toggle
 import com.projectx.ui.compose.components.press
 import com.projectx.ui.compose.components.rememberHover
@@ -178,14 +179,14 @@ private fun ItemControl(script: ConfigurableScript, fieldName: String, item: Con
                 OverlayText(
                     read = { shown },
                     write = { shown = it; item.value = it },
-                    maxLength = 256,
+                    maxLength = STRING_SETTING_MAX_LENGTH,
                     onDone = { ScriptSettings.changed(script) },
                 )
             }
             LaunchedEffect(ScriptSettings.revision) {
                 if (OverlayKeyboard.focused !== field) shown = item.value
             }
-            TextInput(field, "", 220.dp)
+            TextArea(field, "", Modifier.width(220.dp), minHeight = 34.dp)
         }
         is EnumConfigItem<*> -> Dropdown(item.value, item.enumValues.toList(), { set(it) }, width = 220.dp)
         is OptionsConfigItem<*> -> Dropdown(item.value, item.options.toList(), { set(it) }, width = 220.dp) { it?.toString() ?: "None" }
@@ -194,6 +195,7 @@ private fun ItemControl(script: ConfigurableScript, fieldName: String, item: Con
 }
 
 private const val SEARCH_FROM_OPTIONS = 10
+private const val STRING_SETTING_MAX_LENGTH = 4000
 
 /**
  * A tick list laid out under its label rather than squeezed beside it: the chips wrap across the row, and a long list
