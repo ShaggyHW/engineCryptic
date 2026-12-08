@@ -150,6 +150,7 @@ object InterfaceTools {
         runCatching { put("item_id", c.itemId) }
         runCatching { put("stack_size", c.stackSize) }
         runCatching { put("graphic_id", c.graphicId) }
+        runCatching { put("kind", c.kind) }
         if (verbose) {
             runCatching { put("raw_width", c.rawWidth) }
             runCatching { put("raw_height", c.rawHeight) }

@@ -84,12 +84,15 @@ class InterfaceComponent(raw: MemorySegment) {
         get() = ptr.readInt(OInterfaceComponent.RAW_HEIGHT)
     val parent: InterfaceComponent?
         get() = ptr.deref(OInterfaceComponent.PARENT_SHAREDPTR + 0x8L, OInterfaceComponent.extent).getOrNull?.let { InterfaceComponent(it) }
+    /** The text a text component shows; "" on any other kind, which keeps its own fields where text would be. */
     val text: String
-        get() = EastlString(ptr.asSlice(OInterfaceComponent.TEXT, EASTL_STRING_SIZE)).toString()
+        get() = if (kind == OComponentKind.TEXT) EastlString(ptr.asSlice(OInterfaceComponent.TEXT, EASTL_STRING_SIZE)).toString() else ""
+
+    /** The obj a graphic component shows; -1 on any other kind, which keeps its own fields where the obj would be. */
     val itemId
-        get() = ptr.readInt(ITEM_ID)
+        get() = if (kind == OComponentKind.GRAPHIC) ptr.readInt(ITEM_ID) else -1
     val stackSize
-        get() = ptr.readInt(STACK_SIZE)
+        get() = if (kind == OComponentKind.GRAPHIC) ptr.readInt(STACK_SIZE) else 0
     /** The client's own kind for this component, answered by its class; -1 when it cannot be read. */
     val kind: Int
         get() = ComponentKind.of(ptr)
