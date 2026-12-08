@@ -31,14 +31,21 @@ internal object GridSearch {
 
     /** Steps from the start to every tile within [maxDepth], [UNREACHED] elsewhere. */
     fun fill(rule: StepRule, window: SearchWindow, startX: Int, startY: Int, maxDepth: Int): IntArray {
+        if (!window.contains(startX, startY)) return IntArray(window.dim * window.dim) { UNREACHED }
+        return fill(rule, window, intArrayOf(window.index(startX, startY)), maxDepth)
+    }
+
+    /** [fill] from several starts at once: every tile gets the steps from the nearest of [starts] (window indices). */
+    fun fill(rule: StepRule, window: SearchWindow, starts: IntArray, maxDepth: Int): IntArray {
         val dist = IntArray(window.dim * window.dim) { UNREACHED }
-        if (!window.contains(startX, startY)) return dist
         val queue = IntArray(window.dim * window.dim)
         var head = 0
         var tail = 0
-        val start = window.index(startX, startY)
-        queue[tail++] = start
-        dist[start] = 0
+        for (start in starts) {
+            if (dist[start] == 0) continue
+            queue[tail++] = start
+            dist[start] = 0
+        }
         while (head < tail) {
             val cell = queue[head++]
             val depth = dist[cell]

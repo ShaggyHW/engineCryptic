@@ -1,11 +1,251 @@
-{"found":true,"cost":9600.0,"length_tiles":6,"duration_ms":2,"duration_us":2150,"actions":[
-{"type":"move","to":[3199,3200,0],"cost_ms":600.0},
-{"type":"move","to":[3200,3200,0],"cost_ms":600.0},
-{"type":"door","from":{"min":[3200,3200,0],"max":[3200,3200,0]},"to":{"min":[3201,3200,0],"max":[3201,3200,0]},"cost_ms":1200.0,"node":{"type":"door","id":412},
- "metadata":{"kind":"door","first_id":412,"steps":[{"kind":"door","id":412,"cost_ms":1200.0,"db_row":{"direction":"IN","tile_inside":[3201,3200,0],"tile_outside":[3200,3200,0],"location_open":[3201,3201,0],"location_closed":[3201,3200,0],"real_id_open":1531,"real_id_closed":1530,"cost":1200.0,"open_action":"Open","next_node_type":null,"next_node_id":null,"requirements":null}}],"requirements":[],"door_direction":"IN"}},
-{"type":"surge","from":[3201,3200,0],"to":[3211,3200,0],"cost_ms":0,"tiles_covered":10},
-{"type":"move","to":[3212,3200,0],"cost_ms":600.0},
-{"type":"object","from":{"min":[3212,3200,0],"max":[3212,3200,0]},"to":{"min":[3212,3201,1],"max":[3212,3201,1]},"cost_ms":2400.0,"node":{"type":"object","id":77},
- "metadata":{"kind":"object","first_id":77,"steps":[{"kind":"object","id":77,"cost_ms":2400.0,"db_row":{"match_type":"id","object_id":24350,"object_name":"Staircase","action":"Climb-up","dest_min_x":3211,"dest_max_x":3214,"dest_min_y":3200,"dest_max_y":3203,"dest_plane":1,"orig_min_x":3211,"orig_max_x":3213,"orig_min_y":3199,"orig_max_y":3200,"orig_plane":0,"search_radius":12,"cost":2400.0,"next_node_type":null,"next_node_id":null,"requirements":null}}],"requirements":[]}},
-{"type":"move","to":[3213,3202,1],"cost_ms":600.0}
-]}
+{
+  "found": true,
+  "cost": 9600.0,
+  "length_tiles": 6,
+  "duration_ms": 2,
+  "duration_us": 2150,
+  "actions": [
+    {
+      "type": "move",
+      "to": [
+        3199,
+        3200,
+        0
+      ],
+      "cost_ms": 600.0
+    },
+    {
+      "type": "move",
+      "to": [
+        3200,
+        3200,
+        0
+      ],
+      "cost_ms": 600.0
+    },
+    {
+      "type": "door",
+      "from": {
+        "min": [
+          3200,
+          3200,
+          0
+        ],
+        "max": [
+          3200,
+          3200,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3201,
+          3200,
+          0
+        ],
+        "max": [
+          3201,
+          3200,
+          0
+        ]
+      },
+      "cost_ms": 1200.0,
+      "node": {
+        "type": "door",
+        "id": 412
+      },
+      "metadata": {
+        "kind": "door",
+        "first_id": 412,
+        "steps": [
+          {
+            "kind": "door",
+            "id": 412,
+            "cost_ms": 1200.0,
+            "db_row": {
+              "direction": "IN",
+              "tile_inside": [
+                3201,
+                3200,
+                0
+              ],
+              "tile_outside": [
+                3200,
+                3200,
+                0
+              ],
+              "location_open": [
+                3201,
+                3201,
+                0
+              ],
+              "location_closed": [
+                3201,
+                3200,
+                0
+              ],
+              "real_id_open": 1531,
+              "real_id_closed": 1530,
+              "cost": 1200.0,
+              "open_action": "Open",
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [],
+        "door_direction": "IN",
+        "db_row": {
+          "direction": "IN",
+          "tile_inside": [
+            3201,
+            3200,
+            0
+          ],
+          "tile_outside": [
+            3200,
+            3200,
+            0
+          ],
+          "location_open": [
+            3201,
+            3201,
+            0
+          ],
+          "location_closed": [
+            3201,
+            3200,
+            0
+          ],
+          "real_id_open": 1531,
+          "real_id_closed": 1530,
+          "cost": 1200.0,
+          "open_action": "Open",
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": null
+        }
+      }
+    },
+    {
+      "type": "surge",
+      "from": [
+        3201,
+        3200,
+        0
+      ],
+      "to": [
+        3211,
+        3200,
+        0
+      ],
+      "cost_ms": 0,
+      "tiles_covered": 10
+    },
+    {
+      "type": "move",
+      "to": [
+        3212,
+        3200,
+        0
+      ],
+      "cost_ms": 600.0
+    },
+    {
+      "type": "object",
+      "from": {
+        "min": [
+          3212,
+          3200,
+          0
+        ],
+        "max": [
+          3212,
+          3200,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3212,
+          3201,
+          1
+        ],
+        "max": [
+          3212,
+          3201,
+          1
+        ]
+      },
+      "cost_ms": 2400.0,
+      "node": {
+        "type": "object",
+        "id": 77
+      },
+      "metadata": {
+        "kind": "object",
+        "first_id": 77,
+        "steps": [
+          {
+            "kind": "object",
+            "id": 77,
+            "cost_ms": 2400.0,
+            "db_row": {
+              "match_type": "id",
+              "object_id": 24350,
+              "object_name": "Staircase",
+              "action": "Climb-up",
+              "dest_min_x": 3211,
+              "dest_max_x": 3214,
+              "dest_min_y": 3200,
+              "dest_max_y": 3203,
+              "dest_plane": 1,
+              "orig_min_x": 3211,
+              "orig_max_x": 3213,
+              "orig_min_y": 3199,
+              "orig_max_y": 3200,
+              "orig_plane": 0,
+              "search_radius": 12,
+              "cost": 2400.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [],
+        "db_row": {
+          "match_type": "id",
+          "object_id": 24350,
+          "object_name": "Staircase",
+          "action": "Climb-up",
+          "dest_min_x": 3211,
+          "dest_max_x": 3214,
+          "dest_min_y": 3200,
+          "dest_max_y": 3203,
+          "dest_plane": 1,
+          "orig_min_x": 3211,
+          "orig_max_x": 3213,
+          "orig_min_y": 3199,
+          "orig_max_y": 3200,
+          "orig_plane": 0,
+          "search_radius": 12,
+          "cost": 2400.0,
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": null
+        }
+      }
+    },
+    {
+      "type": "move",
+      "to": [
+        3213,
+        3202,
+        1
+      ],
+      "cost_ms": 600.0
+    }
+  ]
+}

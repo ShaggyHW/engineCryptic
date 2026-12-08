@@ -11,7 +11,7 @@ import world.gregs.voidps.gameval.Gameval
 internal object AbyssPassage {
     // Six 4-bit fields of the passage's own item var, one per slot, and its charge count.
     private val SLOT_VARBITS = intArrayOf(42932, 42933, 42934, 42935, 42936, 42937)
-    private const val CHARGES_VARBIT = 42945
+    private const val CHARGES_VARBIT = 30214
 
     private val COLOURS = mapOf(
         "alch_onyx_teleport" to "Red",

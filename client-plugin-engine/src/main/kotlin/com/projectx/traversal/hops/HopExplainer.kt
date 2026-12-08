@@ -207,8 +207,11 @@ internal object HopExplainer {
     }
 
     fun run(spec: Spec, rule: StepRule, start: Tile, path: MutableList<Tile>? = null): Tile? =
-        if (spec.ability == SURGE) HopModel.surge(rule, start, spec.direction ?: Direction.NONE, path)
-        else spec.aim?.let { HopModel.dive(rule, start, it, path) }
+        when (spec.ability) {
+            SURGE -> HopModel.surge(rule, start, spec.direction ?: Direction.NONE, path)
+            ESCAPE -> HopModel.escape(rule, start, spec.direction ?: Direction.NONE, path)
+            else -> spec.aim?.let { HopModel.dive(rule, start, it, path) }
+        }
 
     fun steps(start: Tile, path: List<Tile>): List<Long> {
         val out = ArrayList<Long>()
@@ -261,6 +264,7 @@ internal object HopExplainer {
 
     const val SURGE = "surge"
     const val DIVE = "dive"
+    const val ESCAPE = "escape"
     const val NO_CAST = "no_cast"
     const val LANDED = "landed"
     const val REFUSED = "refused"

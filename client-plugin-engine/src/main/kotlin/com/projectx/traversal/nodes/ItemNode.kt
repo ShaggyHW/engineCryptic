@@ -3,11 +3,15 @@ package com.projectx.traversal.nodes
 import com.projectx.game.interfaces.IFSlot
 import com.projectx.game.items.Item
 import com.projectx.script.Script
+import com.projectx.script.api.continueDialogue
 import com.projectx.script.api.equipment
 import com.projectx.script.api.inventory
 import com.projectx.traversal.JujuSpiritbag
 import com.projectx.traversal.TraversalNode
+import com.projectx.traversal.pathing.OriginGates
 import com.projectx.util.Area
+import com.projectx.util.FeatureIds
+import world.gregs.voidps.gameval.Gameval
 
 /**
  * Clicks a backpack or worn item by name or id and option name or number. By name, an item that has the option wins
@@ -26,6 +30,9 @@ class ItemNode private constructor(
 
     // The last spiritbag landed; the restock's Trade walk may have left its landing tile.
     private var restockLanded = false
+
+    /** Disk of returning: walk clicks spent finishing the approach into a gate area. */
+    private var discApproaches = 0
 
     constructor(
         itemName: String,
@@ -69,8 +76,21 @@ class ItemNode private constructor(
     private suspend fun resolve(script: Script): Target? = when (selector) {
         is ItemSelector.NameRef -> resolveNamed(selector.name)
         is ItemSelector.IdRef -> {
-            val found = backpack().firstOrNull { it.id == selector.id } ?: worn().firstOrNull { it.id == selector.id }
+            val byId = { item: Item -> item.id >= 0 && ItemVariants.matches(selector.id, item.id) }
+            val found = backpack().firstOrNull(byId) ?: worn().firstOrNull(byId)
             if (found != null) Target(found, optionName) else pouchTarget(script, selector.id)
+        }
+    }
+
+    /**
+     * True when this step could use [item] (by its name or id, as [resolve] looks): a caller about to swap a worn item
+     * asks before the step, since the swap would take off the item the step operates. No clicks.
+     */
+    fun couldUse(item: Item?): Boolean {
+        if (item == null || item.id < 0) return false
+        return when (selector) {
+            is ItemSelector.NameRef -> item.name.lowercase().contains(selector.name.lowercase())
+            is ItemSelector.IdRef -> ItemVariants.matches(selector.id, item.id)
         }
     }
 
@@ -107,6 +127,8 @@ class ItemNode private constructor(
             script.delay(100)
             return true
         }
+        val disc = target.item != null && target.item.id == discId.get()
+        if (disc && discBlocked()) return true
         if (MenuGuard.beforeOpening(this, ::requestTraversalRepath)) return true
 
         val from = TraversalSupport.serverTileOrNull()
@@ -120,9 +142,40 @@ class ItemNode private constructor(
         }
         if (!success) return false
         // Not every item click teleports: one that only animates must not hold the node for the whole teleport wait.
-        TraversalSupport.awaitItemEffect(from) { traversalStopRequested() || reached(script) }
+        TraversalSupport.awaitItemEffect(from) { traversalStopRequested() || reached(script) || disc && OriginGates.discRefused() }
         if (bagsBefore > 0 && JujuSpiritbag.restockIfLastUsed(script, bagsBefore)) restockLanded = true
         nextClick = System.currentTimeMillis() + TraversalSupport.clickPacingJitter()
+        return true
+    }
+
+    /**
+     * The service plans the disk only from inside its origin gates, so a server tile outside them, or the game's refusal
+     * box, means the route no longer matches where the player is: close the box and re-route rather than click again
+     * (the refusal never teleports). True when the click must not happen.
+     */
+    private suspend fun discBlocked(): Boolean {
+        val at = TraversalSupport.serverTileOrNull()
+        if (OriginGates.discRefused()) {
+            println("[ItemNode] Disk of returning refused at $at - outside every origin gate; re-routing")
+            continueDialogue()
+            if (!requestTraversalRepath()) failTraversal("Disk of returning refused at $at")
+            return true
+        }
+        if (at == null || OriginGates.discUsableAt(at)) return false
+        val inside = if (discApproaches < DISC_APPROACH_TRIES) OriginGates.nearestDiscTile(at, DISC_APPROACH_RANGE) else null
+        if (inside != null) {
+            discApproaches++
+            println("[ItemNode] Disk of returning: $at is outside its origin gates - stepping to $inside")
+            if (TraversalSupport.walkTo(inside, false)) {
+                TraversalSupport.noteWalkClick(inside)
+                TraversalSupport.awaitWalk(TraversalSupport.WALK_START_TIMEOUT_MS, DISC_APPROACH_WALK_MS) {
+                    traversalStopRequested() || OriginGates.discUsableAt(TraversalSupport.serverTileOrNull())
+                }
+            }
+            return true
+        }
+        println("[ItemNode] Disk of returning step at $at is outside every origin gate; re-routing")
+        if (!requestTraversalRepath()) failTraversal("Disk of returning step outside its origin gates at $at")
         return true
     }
 
@@ -149,6 +202,12 @@ class ItemNode private constructor(
     }
 
     private companion object {
+        const val DISC_APPROACH_TRIES = 3
+        const val DISC_APPROACH_RANGE = 6
+        const val DISC_APPROACH_WALK_MS = 6_000L
+
+        val discId = FeatureIds("ItemNode") { Gameval.requireId(Gameval.OBJ, OriginGates.DISC_OF_RETURNING) }
+
         fun backpack(): List<Item> = runCatching { inventory.toList() }.getOrDefault(emptyList())
 
         fun worn(): List<Item> = runCatching { equipment.toList() }.getOrDefault(emptyList())

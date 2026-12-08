@@ -130,7 +130,9 @@ class LocalNavTest {
 
         walk.clicked(t(54, 60), t(54, 70))
         assertEquals(fire(54, 61, Direction.NORTH), walk.fires(t(54, 61), null).fires!![0])
-        assertEquals(fire(56, 60, Direction.EAST), walk.fires(t(56, 60), null).fires!![0])
+        // 952-4: a surge goes the way of the walk's next step out of its tile, here the new walk's first step north.
+        assertEquals(fire(56, 60, Direction.NORTH), walk.fires(t(56, 60), null).fires!![0])
+        assertTrue(fire(56, 60, Direction.EAST) in walk.fires(t(56, 60), null, stepIntoToo = true).fires!!)
         assertEquals(t(54, 70), walk.click)
 
         walk.forget()

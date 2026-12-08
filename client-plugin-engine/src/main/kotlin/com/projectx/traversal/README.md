@@ -8,11 +8,12 @@ walking (`Script.webWalk*`, `WebWalker`, `Wait.webWalk*`) is a traversal built f
 traversal/            Traversal, TraversalBuilder, TraversalProcessor, TraversalDriver, TraversalNode(List),
                       TraversalOutcome, WalkEquivalent, EarlyStart, WalkOutlook, JavaTraversal,
                       JujuSpiritbag, MasterFarmerHat
-traversal/nodes/      every node, RouteWalker and its pieces (RoutePicks, HopRules, HopSchedule, ScheduleLearning,
-                      AccelerationPlanner, MovePrediction, ArrivalWatch, HopFlight), TraversalSupport, Interactions,
-                      LocalTargets, MenuGuard, PouchItems, SkillcapePerks, DramenStaff, TourStops, ClientAbilities
+traversal/nodes/      every node, RouteWalker and its pieces (RoutePicks, HopRules, EscapeRules, HopSchedule,
+                      ScheduleLearning, AccelerationPlanner, MovePrediction, ArrivalWatch, HopFlight, HopCharges,
+                      SurgeCharges), TraversalSupport, Interactions, LocalTargets, MenuGuard, PouchItems, SkillcapePerks,
+                      DramenStaff, TourStops, ClientAbilities, ItemVariants
 traversal/pathing/    PathingTraversal, NavPathClient, NavConfig, NavOptions, ResultsParser, Step, RequirementsBuilder,
-                      Reachability, MappingContext, mappers/ (one per step type)
+                      OriginGates, Reachability, MappingContext, mappers/ (one per step type)
 traversal/hops/       hop learning: HopModel, HopEdges, Evidence, HopStore, HopKnowledge, HopObservation, HopExplainer,
                       HopRecorder, HopExplorer, HopBlockers, ScheduleStore, HopLearning
 traversal/local/      LocalNav (the trusted view of the live map), GridSearch, ServerWalk
@@ -42,7 +43,7 @@ class GoToVarrock : State<MyScript>() {
   interrupt's state).
 - It finishes when `finishedCondition` holds (checked first, every pass), or when its last node is reached.
 - Without `next`, drive it inline: `Traversal.traversal(finished) { ... }.run(script)`.
-- For a whole walk across the map, skip the builder: `webWalk(destination)` or the builder's own `webWalk(...)` node.
+- For a whole walk across the map, skip the builder: `webWalk(destination)`.
 
 ```kotlin
 val result = webWalk(Tile.of(3185, 3436, 0))
@@ -82,11 +83,10 @@ All in `TraversalBuilder.kt`. `Area` is `util.Area` (x/y only); `WorldArea` is t
   `pathTiles(start, end, tiles, abilities = ClientAbilities.NONE)`: walks over a route's own tiles, with the hops
   `abilities` allows.
 - `walkExact(tile, minimap = false, reached)`: one click on an exact tile; arrival is the server tile on it unless
-  `reached` says otherwise.
+  `reached` says otherwise. `walkExact(tile, arrivalArea, reached)`: a walk done anywhere in `arrivalArea`; the click
+  goes to the area tile nearest the player by walking.
 - `surge(tile, enabled, reached = null)`, `surge(from, tile, enabled, reached)`, `dive(tile, enabled, reached = null)`:
   planner-placed hops (see [Surge and Dive](#surge-and-dive)).
-- `webWalk(destination, arriveDistance = WebWalker.DEFAULT_ARRIVE_DISTANCE, useLodestones = true, reached = null)`: a
-  whole web walk as one node; if the walk cannot get there the node hands on to the next.
 
 **Doors**
 - `door(doorInfo, direction, reached = null)`, `doorIn(doorInfo, reached = null)`, `doorOut(doorInfo, reached = null)`.
@@ -97,8 +97,7 @@ All in `TraversalBuilder.kt`. `Area` is `util.Area` (x/y only); `WorldArea` is t
   `castSpell(spell, action: String?, destination: WorldArea, reached = null)`,
   `castSpell(spell, action: String?, destination: Area?, reached)`: `action` picks a book action, such as an alternate
   destination. A spell on another book is reached with a Spellbook Swap from the action bar.
-- `fairyRing(code, reached = null)`, `portableFairyRing(code, reached = null)`: the ring is found from our measured
-  rings.
+- `portableFairyRing(code, reached = null)`: dialled from the portable ring.
 - `fairyRing(fairyRingObjectId, code, action, searchRadius = 30, reached = null)`,
   `fairyRing(fairyRingObjectId, code, action, reached)`
 - `spiritTreeRerooter(destination: WorldArea?, reached = null)`: opens the spirit tree map; the next node picks.
@@ -137,11 +136,12 @@ every node hears `traversalStopped(outcome)` once.
 it to its own state; `onInterrupt(state)` only sets the state. The conditions are also polled once per server tick
 from the script's tick hook (`Script.onTickLoop` → `State.stateTickLoop`), so a stop latches on the tick it holds even
 while a node blocks in a wait; nodes end long waits early on `traversalStopRequested()`. `pollOnTick(false)` turns the
-tick poll off; `pollConditionsOnTick()` and `pollConditionsNow()` are for a script driving `run` itself. A subclass
-overriding `stateTickLoop` or `onTickLoop` must call super.
+tick poll off; `pollConditionsOnTick()` and `pollConditionsNow()` are for a script driving `run` itself. A node sees a
+stop only once it has latched (`traversalStopRequested()`). A subclass overriding `stateTickLoop` or `onTickLoop` must call
+super.
 
-**Timeouts.** A hand-built traversal has no no-movement timeout unless given one. A traversal built from a route
-(`PathingTraversal`, web walks) uses `Traversal.ROUTE_NO_MOVEMENT_TIMEOUT_MILLIS`, 15 s.
+**Timeouts.** Every traversal, hand-built or from a route, stops as `TIMED_OUT` after
+`Traversal.NO_MOVEMENT_TIMEOUT_MILLIS` (15 s) standing still on one node, unless given another timeout.
 
 **Dramen staff.** A node marked `requireDramenStaff()`, or answering `needsDramenStaff()` (a fairy ring before
 A Fairy Tale III is done, or a route step whose row needs the staff), gets the staff wielded from the backpack first.
@@ -170,36 +170,36 @@ planner: with navpath down a walk fails with "start the Project X launcher" and 
 `PathingTraversal` turns a route into a traversal:
 
 1. **Sample** on the game thread: the action bar's Surge and Dive with their real cooldowns (the observed cooldown,
-   halved by the Mobile perk, shortened during a Powerburst, Double Surge and Bladed Dive), then
+   halved by the Mobile perk, shortened during a Powerburst, Double Surge, Double Escape and Bladed Dive), then
    `prepareItemRequirements` (refresh the master farmer hat's count, open the currency pouch for memory strands), then
    the requirement keys (`RequirementsBuilder`).
 2. **Request** off the game thread (`NavPathClient`): `/route`, or `/route_area` for a goal area (a navpath without it
-   is asked for the goal tile). A planner still warming up (503) is asked again after a pause. The seed is stable per
-   account. Edges to avoid go as `exclude_macros`, and a Dive still cooling down as `dive.available_in_ms`.
+   is asked for the goal tile). The seed is stable per account. Every profile carries the origin gates
+   (`OriginGates`): teleports usable only inside certain areas, such as the Disk of returning from a bank.
 3. **Parse** (`ResultsParser` → `Step`s). An unknown, `teleport` or `global_teleport` step is logged and dropped; the
    rest of the route is walked.
-4. **Map** each step through its mapper into nodes, each node tagged with the edge (`NavMacro`) it came from. Planned
-   Surges and Dives become the walk they cover (`MoveMapper.abilityStepsAsMoves`) unless
-   `clientPlacedAbilities = false`. No tail walk is added when the route already ends on the goal.
+4. **Map** each step through its mapper into nodes. Planned top-level Surges and Dives become the walk they cover
+   (`MoveMapper.abilityStepsAsMoves`) unless `clientPlacedAbilities = false`. No tail walk is added when the route already
+   ends on the goal. A route that was not found has no nodes, and building it throws.
 
-A **re-route** goes to the same goal from the server tile, leaving out the edge behind the node that gave up (an action,
-never a walk): a link given up on, a locked door, a ring the account cannot use. `buildTour`/`leg` route several legs
-and stitch them; `TourStops` keeps walks and hops from running past a tour's stops.
+A **re-route** goes to the same goal from the server tile. `buildTour`/`leg` route several legs and stitch them;
+`TourStops` keeps walks and hops from running past a tour's stops.
 
 `NavOptions` carries every switch: `useItems`, `teleports`, `hops`, `clientPlacedAbilities`, `useAccelerationPotion`,
-`exploreHops`, `scheduleHops`, `skipPassableObjects`, `preferChebyshev`, `goalArea`, `timeoutMs`, the seed.
+`forceAccelerationPotion`, `escape`, `escapeTurn`, `exploreHops`, `scheduleHops`, `skipPassableObjects`, `preferChebyshev`,
+`goalArea`, `arrivalArea`, `timeoutMs`, the seed. `arrivalArea` is for a walk done anywhere in an area: hops count a
+landing on any of its tiles as the walk's end. `forceAccelerationPotion` drinks on the first walk that projects two hops
+(on a teleport's landing at once), with no saving floor.
 `routingOptions`, `walkOnlyRoutingOptions` and `routingOptionsUnderAttack` give the usual sets.
 
 **Requirements.** Base and spell keys always go; item keys with `useItems`. Lodestones, interface clicks, menu teleports
 and the Passage of the Abyss go only while nothing has attacked the player recently (attack memory: hitsplats and NPCs
-targeting the player nearby), since a hit cancels them. Every var and item is read by gameval name. Every `varbit_`/`varp_`
-key upstream's map gates a row on is sent too; the build reads that list from `navpath/worldReachableTiles.db`.
+targeting the player nearby), since a hit cancels them. Every var and item is read by gameval name. The key list is
+fixed, as Hoor2's is. Items that are one item for a route (the Globetrotter arm guards' tiers) count whichever tier is
+held (`ItemVariants`).
 
-**`WebWalker`** is a façade over this. `walk` routes, drives the traversal in a `TraversalDriver`, and routes again from
-where the player stands after `FAILED`, `TIMED_OUT` or `STALLED`, leaving the failed edge out. It watches fairy rings:
-one that sets the player down nowhere near its landing is set aside from every route for 30 minutes
-(`PathingTraversal.setAside`): a ring the account has not unlocked lands in Zanaris, and dialling it again only loops. It
-puts back what a Dramen staff replaced. `findPath` / `findPathAsync` plan without walking and return the route as a
+**`WebWalker`** is a façade over this. `walk` routes and drives the traversal in a `TraversalDriver`, whose own re-routes
+are the only ones. It puts back what a Dramen staff replaced. `findPath` / `findPathAsync` plan without walking and return the route as a
 `WebPath`. Its switches (`useItemTeleports`, `useMovementAbilities`, `useAccelerationPotion`) are views onto
 `WebWalker.options`.
 
@@ -271,15 +271,34 @@ assume them, but the hops themselves are placed by the client on the live map:
   learned per action (`Interactions`).
 - **Combos.** With both ready, a Surge and a Dive can go in one server tick (`surgeThenDive` / `diveThenSurge`, the
   follow-up click paced just after the first at tick start); the joint plan is weighed first, so a probe never takes a
-  hop a combo needs.
+  hop a combo needs. With Double Surge's two charges up the plan counts the spare (`SurgeCharges` reads the charges from
+  the game's cooldown varps).
+- **952-4 facing.** A surge goes the way of the walk's next step out of its tile (the step into it at the walk's end);
+  for a few seconds after an Escape it may go the way of the step into the tile, so a surge then goes only where both
+  ways gain enough.
 - **Flight state** (`HopFlight`) is shared across walkers: no walker casts or clicks around another's hop in the air.
 - **`SurgeNode` / `DiveNode`** run only with `clientPlacedAbilities = false`: they predict and pre-check the planned
   hop, face first, and read a blocked cast ("You can't dive through", "Destination unreachable") from chat on a later
   pass. A blocked cast sets a cooldown, walks instead, and re-routes once that walk has finished, since the route was
   wrong about the terrain. A cooldown or an unslotted ability just walks: the route already planned around it.
 
-`ClientAbilities` carries the per-node switches (surge, dive, potion, explore, schedule); `ClientAbilities.NONE` walks
-only.
+### Escape
+
+Escape is a third client-placed hop (`NavOptions.escape`, on whenever Escape is on the action bar; navpath never plans
+it). It moves the player 7 tiles straight back from the way they face, so the walker casts it last in a pass:
+- **free** when the player already faces away from the way on;
+- **turned** by a walk click on the tile just behind: sent with the escape in one tick when both charges are up, else a
+  tracked turn that steps back first (`EscapeTurn.SAFE`); `EscapeTurn.QUICK` clicks several tiles back and escapes about
+  250 ms later;
+- **from a landing**: an object's exit or a teleport leaves the player facing one way, and the walk click waits for an
+  escape from that facing; **Escape -> Dive** pairs a free escape with a dive from its landing, keeping Surge.
+
+Surge and Escape share a 2-tick global cooldown, dropped once another node comes between them. While Surge is ready an
+escape needs what a surge would there (Surge first). The walk on goes straight after an escape, a tick later when it went
+late in the tick or turned in the same tick. Rules and timings are in `EscapeRules`.
+
+`ClientAbilities` carries the per-node switches (surge, dive, escape and its turn, potion and forced dose, explore,
+schedule, arrival area); `ClientAbilities.NONE` walks only.
 
 ### Powerburst of acceleration
 
@@ -311,9 +330,8 @@ it back into the hop rule; walking never reads it.
   interaction times) as weighted sums, layered the same way, with the old constants as priors.
 
 Switches, read once at start:
-- `-Dprojectx.hopLearning=true` or `RS3_HOP_LEARNING=1` turns writing on; the contributor id comes from
-  `-Dprojectx.hopContributor` or `RS3_HOP_CONTRIBUTOR`, else is derived from the user name. Without both the client
-  only reads.
+- `-Dprojectx.hopLearning=true` or `RS3_HOP_LEARNING=1` turns writing on; the contributor id (16 hex) comes from
+  `-Dprojectx.hopContributor` or `RS3_HOP_CONTRIBUTOR`. Without both the client only reads.
 
 ## Kill switches
 
@@ -321,7 +339,7 @@ Switches, read once at start:
 |---|---|
 | `-Dprojectx.hopSchedule=false` / `RS3_HOP_SCHEDULE=0` | The schedule never keeps a hop: every ready ability is cast at the first spot that clears its need. |
 | `-Dprojectx.sameTickPairs=false` / `RS3_SAME_TICK_PAIRS=0` | No one-tick Surge/Dive combos. |
-| `NavOptions.exploreHops` / `scheduleHops` / `hops` | Per route: no probes, no schedule, no hops at all. |
+| `NavOptions.exploreHops` / `scheduleHops` / `hops` / `escape` | Per route: no probes, no schedule, no hops at all, no Escape. |
 | `WebWalker.useMovementAbilities` / `useAccelerationPotion` / `useItemTeleports` | The same for every web walk. |
 
 ## Nodes in brief
@@ -331,9 +349,8 @@ Switches, read once at start:
   an interaction under way; no click while a teleport landing would drop it, and an animation already playing at the
   click is not the interaction starting. Without a destination or `reached` it is done once the interaction carried the
   player to another floor or onto the next walk's tiles.
-- **`DoorNode`**: above. Tries **"Quick open"** first, then Open, Go-through, Pass-through: "Quick open" skips the
-  dialogue some gates start on "Open", which otherwise leaves the gate shut. Reached on the target tile, or beside it
-  and nearer it than the near side.
+- **`DoorNode`**: above. Clicks the row's open action ("Open" when it names none). Reached on the target tile, or beside
+  it and nearer it than the near side.
 - **`NpcNode`**, **`ItemOnObjectNode`**: nearest by walking, `EarlyStart`, re-route when unreachable.
 - **`IFSlotNode`**: a failed click retries, a click that went through finishes the node. With **`MenuGuard`**, a
   teleport that opens a menu asks for a re-route when the player is attacked (a hit closes the menu), at most once per
@@ -341,9 +358,10 @@ Switches, read once at start:
 - **`ItemNode`**: prefers the item that has the op, then a skillcape perk op on the worn cape (`SkillcapePerks`), then a
   name match. Memory strands come from the currency pouch (`PouchItems`, which opens a collapsed pouch). The last juju
   teleport spiritbag used triggers a restock from Papa Mambo (`JujuSpiritbag`), never while the master farmer hat is
-  held. Non-teleport clicks wait only for their animation.
+  held. Non-teleport clicks wait only for their animation. The Disk of returning is clicked only inside its origin
+  gates: outside them the node steps in (or re-routes), and the game's refusal box re-routes.
 - **`TileExactNode`**: server-tile arrival; waits out a far landing and never declares itself stuck during one; a tile
-  already being walked to is not clicked again.
+  already being walked to is not clicked again; with an arrival area, clicks its tile nearest by walking.
 - **`LodestoneNode`**: a blocking cast with a result; an interrupted cast while attacked fails the node.
 - **`SpellNode`**: the book action, a Spellbook Swap first when needed.
 - **`FairyRingNode`**: Travel Log one-click select when the ring is listed, else the three dials turn together; a failed
@@ -355,7 +373,6 @@ Switches, read once at start:
 - **`POAItemNode`**: the Passage of the Abyss, picked by position in its first menu.
 - **`MasterFarmerHat`** keeps the hat's teleport count from its chooser, the bank grid, and landings; when nothing has
   shown a count yet, the planner opens the chooser once before routing.
-- **`WebWalkNode`**: a whole web walk as one node.
 
 ## Writing a node
 
@@ -384,8 +401,6 @@ class WaitUntilNode(private val condition: () -> Boolean) : TraversalNode() {
 
 - **Never advances:** give `ObjectNode` / `IFSlotNode` a `destination` or `reached`, or rely on `finishedCondition`.
 - **Web walk fails at once with "start the Project X launcher":** navpath is not running on this machine.
-- **A route keeps taking a ring that lands elsewhere:** it is set aside for 30 minutes after the first misroute; a ring
-  the account cannot use at all is checked against our measured rings before walking.
 - **Hops never fire right after a teleport:** the map is still arriving; walk and hop planning resume on static squares
   as soon as every square is live or static.
 - **Door not found:** check the `DoorInfo` ids and tiles. After a teleport a missing door is waited for while the scene

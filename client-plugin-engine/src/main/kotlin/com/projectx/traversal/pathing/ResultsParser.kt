@@ -38,7 +38,6 @@ object ResultsParser {
             val plane = int(reached, "plane") ?: throw ResultsParseException("goal_reached has no plane")
             Tile.of(x, y, plane)
         }
-        if (route.found && reached == null) throw ResultsParseException("the area answer names no goal tile")
         return NavAreaRoute(route, reached, int(envelope, "goal_tiles_resolved"), int(envelope, "goal_tiles_searched"))
     }
 
@@ -82,6 +81,7 @@ object ResultsParser {
             root.isJsonObject -> {
                 val o = root.asJsonObject
                 val list = o.arrayOrNull("actions")
+                // navpath leaves `actions` out of a not-found answer; every caller checks `found` after parsing.
                 if (list == null && bool(o, "found") != false) throw ResultsParseException("the route answer has no actions")
                 (list ?: JsonArray()) to o
             }
@@ -91,7 +91,7 @@ object ResultsParser {
         var steps = ArrayList<Step>(actions.size())
         actions.forEachIndexed { index, element ->
             val action = element.takeIf { it.isJsonObject }?.asJsonObject ?: throw ResultsParseException("action $index is not an object")
-            step(index, action)?.let { steps += it.withMacro(macroOf(action)) }
+            step(index, action)?.let { steps += it }
         }
         val geometry = envelope?.arrayOrNull("geometry")?.let(::tiles).orEmpty()
         if (geometry.isNotEmpty()) steps = ArrayList(withHopWalks(steps, geometry))
@@ -170,13 +170,6 @@ object ResultsParser {
         return tiles.toList()
     }
 
-    private fun macroOf(action: JsonObject): NavMacro? {
-        val macro = obj(action, "macro") ?: return null
-        val kind = str(macro, "kind") ?: return null
-        val id = macro.get("id")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong ?: return null
-        return NavMacro(kind, id)
-    }
-
     private fun step(index: Int, o: JsonObject): Step? {
         val type = str(o, "type") ?: throw ResultsParseException("Step[$index]: missing required field 'type'")
         return when (type) {
@@ -240,10 +233,9 @@ object ResultsParser {
         val teleportDb = obj(teleport, "db_row")
         val value = str(o, "value") ?: str(o, "lodestone") ?: str(o, "target_lodestone") ?: str(meta, "lodestone") ?:
             str(meta, "target_lodestone") ?: str(teleport, "lodestone") ?: str(teleport, "target_lodestone") ?:
-            str(db, "lodestone") ?: str(teleportDb, "lodestone") ?: firstStepField(meta, "lodestone") ?: firstStepField(teleport, "lodestone")
+            str(db, "lodestone") ?: str(teleportDb, "lodestone")
             ?: error(index, "missing 'value' for lodestone step")
-        // A lodestone's metadata.steps holds the lodestone itself first; chaining it would teleport twice.
-        val chain = dbChildChain(db) + dbChildChain(teleportDb) + metaStepsChain(meta, setOf("lodestone")) +
+        val chain = dbChildChain(db) + dbChildChain(teleportDb) + metaStepsChain(meta, emptySet()) +
             metaStepsChain(teleport, setOf("lodestone")) + topLevelChain(index, o)
         return Step.Lodestone(value, chain, requirementIds(o), pointOf(index, o, "from"), pointOf(index, o, "to"))
     }
@@ -268,7 +260,7 @@ object ResultsParser {
 
     private fun ifSlot(index: Int, o: JsonObject): Step {
         val meta = obj(o, "metadata")
-        val db = obj(meta, "db_row") ?: rowFromSteps(meta) { kind, _ -> kind == "ifslot" }
+        val db = obj(meta, "db_row")
         fun need(key: String, metaKey: String) = int(o, key) ?: int(meta, metaKey) ?: int(db, metaKey)
             ?: error(index, "missing '$key' for ifslot step")
         val iface = need("interface", "interface_id")
@@ -276,7 +268,7 @@ object ResultsParser {
         val slot = need("slot", "slot_id")
         val clickId = need("click_id", "click_id")
         val origin = obj(o, "from")?.let { areaObject(index, it, "from") }
-        val chain = dbChildChain(db) + metaStepsChain(meta, setOf("ifslot")) + topLevelChain(index, o)
+        val chain = dbChildChain(db) + metaStepsChain(meta, emptySet()) + topLevelChain(index, o)
         return Step.IFSlot(
             iface, component, slot, clickId, dbRect(db, "dest"), origin, chain, requirementIds(o),
             pointOf(index, o, "from"), pointOf(index, o, "to"),
@@ -375,7 +367,7 @@ object ResultsParser {
 
     private fun spell(index: Int, o: JsonObject): Step {
         val meta = obj(o, "metadata")
-        val db = obj(meta, "db_row") ?: obj(obj(meta, "teleport"), "db_row") ?: rowFromSteps(meta) { kind, _ -> kind == "spell" }
+        val db = obj(meta, "db_row") ?: obj(obj(meta, "teleport"), "db_row")
         val spell = int(o, "spell") ?: int(o, "spell_id") ?: int(meta, "spell") ?: int(meta, "spell_id") ?: int(db, "spell") ?: int(db, "spell_id")
             ?: error(index, "missing 'spell' (ability id) for spell step")
         val name = str(o, "name") ?: str(meta, "name") ?: str(db, "name")
@@ -440,9 +432,6 @@ object ResultsParser {
         }
         return first
     }
-
-    private fun firstStepField(meta: JsonObject?, key: String): String? =
-        meta?.arrayOrNull("steps")?.firstOrNull { it.isJsonObject }?.asJsonObject?.let { str(it, key) }
 
     /** The `chain` array a step carries itself. */
     private fun topLevelChain(index: Int, o: JsonObject): List<Step> {
@@ -560,10 +549,10 @@ object ResultsParser {
         return NavArea(x1, y1, x2, y2, null)
     }
 
-    /** A `{min, max}` area object, on the min corner's plane; a missing corner is taken to be the other. */
+    /** A `{min, max}` area object, on the min corner's plane. */
     private fun areaObject(index: Int, area: JsonObject, field: String): NavArea {
-        val min = area.arrayOrNull("min") ?: area.arrayOrNull("max") ?: error(index, "'$field.min' must be an int[3] array [x,y,plane]")
-        val max = area.arrayOrNull("max") ?: min
+        val min = area.arrayOrNull("min") ?: error(index, "'$field.min' must be an int[3] array [x,y,plane]")
+        val max = area.arrayOrNull("max") ?: error(index, "'$field.max' must be an int[3] array [x,y,plane]")
         val low = xyz(index, min, "$field.min")
         val high = xyz(index, max, "$field.max")
         return NavArea(low.x, low.y, high.x, high.y, low.plane)
@@ -586,13 +575,12 @@ object ResultsParser {
 
     private fun pointOf(index: Int, o: JsonObject, key: String): Tile? = runCatching { tileOf(index, o.get(key), key) }.getOrNull()
 
-    /** An `[x, y, plane]` array, or an area object's `min` (its `max` when it has no `min`). */
+    /** An `[x, y, plane]` array, or an area object's `min`. */
     private fun tileOf(index: Int, element: JsonElement?, field: String): Tile? {
         if (element == null || element.isJsonNull) return null
         val array = when {
             element.isJsonArray -> element.asJsonArray
-            element.isJsonObject -> element.asJsonObject.let { it.arrayOrNull("min") ?: it.arrayOrNull("max") }
-                ?: error(index, "'$field.min' must be an int[3] array [x,y,plane]")
+            element.isJsonObject -> element.asJsonObject.arrayOrNull("min") ?: error(index, "'$field.min' must be an int[3] array [x,y,plane]")
             else -> error(index, "'$field' must be either int[3] array [x,y,plane] or Area object { min, max }")
         }
         return xyz(index, array, field)

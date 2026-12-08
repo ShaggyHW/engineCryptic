@@ -7,7 +7,6 @@ import com.projectx.game.magic.SpellTeleports
 import com.projectx.quest.runtime.CacheQuests
 import com.projectx.script.api.AttackMemory
 import com.projectx.script.api.TeleportSpell
-import com.projectx.script.api.abilityCooldownTicks
 import com.projectx.script.api.actionbarAbilities
 import com.projectx.script.api.coinPouch
 import com.projectx.script.api.diveAbility
@@ -18,6 +17,7 @@ import com.projectx.script.api.varps
 import com.projectx.traversal.MasterFarmerHat
 import com.projectx.traversal.nodes.DramenStaff
 import com.projectx.traversal.nodes.FairyRingNode
+import com.projectx.traversal.nodes.ItemVariants
 import com.projectx.traversal.nodes.PouchItems
 import com.projectx.traversal.nodes.SkillcapePerks
 import com.projectx.traversal.nodes.SpiritTreeRerooterNode
@@ -77,7 +77,6 @@ object RequirementsBuilder {
     const val SPELL_KEY_PREFIX = "spell_"
 
     private const val QUEST = "quest"
-    private const val TICK_MS = 600L
     private const val SURGE_AGILITY = 5
     private const val DIVE_AGILITY = 30
 
@@ -131,27 +130,17 @@ object RequirementsBuilder {
         "craftingLevel" to Skill.CRAFTING,
     )
 
-    /** Generated at build time from upstream's map. */
-    private const val VAR_KEYS_RESOURCE = "/navpath/requirement-var-keys.txt"
-
-    private val upstreamVarKeys: List<String> by lazy {
-        RequirementsBuilder::class.java.getResourceAsStream(VAR_KEYS_RESOURCE)?.bufferedReader()?.use { it.readLines() }
-            ?.map(String::trim)?.filter(String::isNotEmpty)
-            ?: emptyList<String>().also { println("[RequirementsBuilder] $VAR_KEYS_RESOURCE is missing; var-gated rows will be treated as unmet") }
-    }
-
     private val POA_KEY = Regex("(?i)(Red|Purple|Green|Yellow)POA_\\w+")
 
     fun requirements(
         useItems: Boolean = true,
         assumeNotAttacked: Boolean = false,
         assumeAttacked: Boolean = false,
-        withoutSpells: Set<TeleportSpell> = emptySet(),
     ): List<Pair<String, Int>> {
         val carried = Carried.now()
         val out = LinkedHashMap<String, Int>()
         collect(out, base(), carried)
-        collect(out, spells(withoutSpells), carried)
+        collect(out, spells(), carried)
         if (useItems) collect(out, items(), carried)
         if (AttackMemory.hitBreakablesUsable(assumeNotAttacked, assumeAttacked)) {
             collect(out, lodestones(), carried)
@@ -166,17 +155,15 @@ object RequirementsBuilder {
 
     /**
      * The whole `/route` request for this account from [start] to [goal] under [options]: its profile, Surge and Dive
-     * as the action bar and Agility allow, and its stable seed. [withoutSpells] go as uncastable.
+     * as the action bar and Agility allow, and its stable seed.
      */
     fun request(
         start: Tile,
         goal: Tile,
         options: NavOptions,
-        withoutSpells: Set<TeleportSpell> = emptySet(),
-        exclude: Set<NavMacro> = emptySet(),
     ): NavRequest {
         val planned = options.copy().also(::applyAbilityToggles)
-        val requirements = if (planned.teleports) requirements(planned.useItems, withoutSpells = withoutSpells) else walkOnlyRequirements()
+        val requirements = if (planned.teleports) requirements(planned.useItems) else walkOnlyRequirements()
         return NavRequest(
             start = start,
             goal = goal,
@@ -184,7 +171,6 @@ object RequirementsBuilder {
             surge = planned.surge,
             dive = planned.dive,
             seed = planned.seed.takeIf { it > 0 } ?: NavPathClient.generateSeed(),
-            exclude = exclude,
             onlyActions = planned.jsonActionsOnly,
             returnGeometry = planned.wantsHopWalks,
         )
@@ -201,9 +187,8 @@ object RequirementsBuilder {
         val surge = options.surge.enabled || runCatching { actionbarAbilities[Ability.SURGE.type] != null }.getOrDefault(false) && agility >= SURGE_AGILITY
         val dive = options.dive.enabled || runCatching { diveAbility != null }.getOrDefault(false) && agility >= DIVE_AGILITY
         val charges = if (varbitNamed("dino_agility_double_surge_unlocked") == 1) 2 else options.surge.charges
-        val diveReadyInMs = diveAbility?.let { runCatching { abilityCooldownTicks(it, true) }.getOrDefault(0.0) * TICK_MS }?.toLong() ?: 0L
         options.surge = SurgeOpt(surge, charges, options.surge.cooldownMs)
-        options.dive = DiveOpt(dive, options.dive.cooldownMs, diveReadyInMs)
+        options.dive = DiveOpt(dive, options.dive.cooldownMs)
     }
 
     /** A profile for walking only: the quest, skill and area keys doors and shortcuts need, and no teleport at all. */
@@ -220,7 +205,7 @@ object RequirementsBuilder {
         if (POA_KEY.matches(k)) return Block.POA
         val blocks = listOf(
             Block.BASE to base(), Block.ITEM to items(), Block.MENU_ITEM to menuItems(), Block.LODESTONE to lodestones(),
-            Block.IF_SLOT to ifSlots(), Block.SPELL to spells(emptySet()),
+            Block.IF_SLOT to ifSlots(), Block.SPELL to spells(),
         )
         return blocks.firstOrNull { (_, reqs) -> reqs.any { it.key.equals(k, ignoreCase = true) } }?.first
     }
@@ -230,9 +215,6 @@ object RequirementsBuilder {
         blockOf(key).let { it == Block.LODESTONE || it == Block.IF_SLOT || it == Block.MENU_ITEM || it == Block.POA }
 
     fun spellKey(spell: TeleportSpell): String = SPELL_KEY_PREFIX + spell.abilityId
-
-    /** The game's in-combat flag, which outlasts a fight by a few seconds. */
-    fun inCombat(): Boolean = varbitNamed("combatv2_player_is_in_combat") > 0
 
     private fun collect(out: MutableMap<String, Int>, reqs: List<Req>, carried: Carried) {
         for (req in reqs) out[req.key] = runCatching { req.value(carried) }.getOrDefault(0)
@@ -276,6 +258,8 @@ object RequirementsBuilder {
         varbit("atvar_elite_done")
         varbit("atseer_hard_done")
         varbit("atar_hard_done")
+        // Skaldrun freed from the Daemonheim frozen floors: 3 or more unlocks the Daemonheim Dig Site.
+        varbit("fremsaga_skaldrun")
         varbit("elfcity_max_guild_skill_portal_a")
         varbit("elfcity_max_guild_skill_portal_b")
         varbit("elfcity_max_guild_pvm_portal")
@@ -350,19 +334,15 @@ object RequirementsBuilder {
         varbit("dino_base_camp_tutorial")
         varbit("wildy_events_rewards_enchantment_luck")
         varbit("ics_little_var")
-        add(Req("hasPontifexRing") {
-            flag(it.anywhere("arch_pontifex_signet_ring", "quest_azzanadra_ring", "quest_senntisten_ring") || varbitNamed("toolbelt_pontifex_ring") > 0)
-        })
-        val taken = mapTo(HashSet()) { it.key.lowercase() } + gatedKeys()
-        for (key in upstreamVarKeys) if (key.lowercase() !in taken && !POA_KEY.matches(key)) add(Req(key) { rawVar(key) })
+        add(Req("hasPontifexRing") { flag(varbitNamed("toolbelt_pontifex_ring") > 0) })
     }
 
-    private fun spells(withoutSpells: Set<TeleportSpell>): List<Req> {
+    private fun spells(): List<Req> {
         var checks: Map<TeleportSpell, Boolean>? = null
         return TeleportSpell.entries.map { spell ->
             Req(spellKey(spell)) {
                 val usable = checks ?: SpellTeleports.checkAll().mapValues { it.value.usable }.also { checks = it }
-                flag(usable[spell] == true && spell !in withoutSpells)
+                flag(usable[spell] == true)
             }
         }
     }
@@ -473,6 +453,9 @@ object RequirementsBuilder {
         // The ring refuses to teleport in combat, menu or not, and needs a charge to teleport at all.
         add(Req("hasTokkulZo") { flag(charged(it.backpackItem("tzhaar2_reward_ring"), "tzhaar2_ring_charge")) })
         add(Req("hasTokkulZoEquiped") { flag(charged(it.wornItem("tzhaar2_reward_ring"), "tzhaar2_ring_charge")) })
+        // Where the disk works comes from the service's origin gates (OriginGates), not from these keys.
+        add(Req(OriginGates.DISC_KEY) { flag(it.inBackpack(OriginGates.DISC_OF_RETURNING)) })
+        add(Req(OriginGates.DISC_BACK_KEY) { flag(it.inBackpack(OriginGates.DISC_OF_RETURNING)) })
         add(Req("hasSkullSceptre") { flag(it.inBackpack("sos_skull_sceptre")) })
         add(Req("hasDM") { flag(it.anywhere("myq5_drakan_pendant")) })
         add(Req("hasDA4") { flag(it.inBackpack("atdes_amulet_elite")) })
@@ -496,7 +479,7 @@ object RequirementsBuilder {
             "GrandExchange" to "grand_exchange", "BanditCamp" to "bandit_camp", "Clocktower" to "clocktower", "GuTanoth" to "gutanoth",
             "Lighthouse" to "lighthouse", "FortForinthry" to "fort_forinthry", "Miscellania" to "miscellania", "PhoenixLair" to "phoenix_lair",
             "Pollnivneach" to "pollnivneach", "TaiBwoWannai" to "tai_bwo_wannai",
-        )) add(Req("hasGTAG${key}Charges") { flag(varbitNamed("trail17_teleport_charge_$varbit") > 0 && it.anywhere("trail17_gloves_tier3")) })
+        )) add(Req("hasGTAG${key}Charges") { flag(varbitNamed("trail17_teleport_charge_$varbit") > 0 && it.anywhere(*ItemVariants.GLOBETROTTER_ARM_GUARDS)) })
         add(Req("hasArchaeologyTeleport") { flag(it.inBackpack("arch_teletab")) })
         add(Req("hasArcJournal") { flag(it.inBackpack("elr1_waiko_tourist_brochure")) })
         for ((key, varbit) in listOf(
@@ -519,14 +502,6 @@ object RequirementsBuilder {
     }
 
     private fun passages(carried: Carried): Map<String, Int> = runCatching { AbyssPassage.keys(carried.backpack, carried.worn) }.getOrDefault(emptyMap())
-
-    /** The keys of the gated blocks, so a raw var key never slips past a gate. */
-    private fun gatedKeys(): Set<String> = (items() + menuItems() + lodestones() + ifSlots()).mapTo(HashSet()) { it.key.lowercase() }
-
-    private fun rawVar(key: String): Int = when {
-        key.startsWith("varbit_") -> key.removePrefix("varbit_").toIntOrNull()?.let(varps::getVarBit) ?: 0
-        else -> key.removePrefix("varp_").toIntOrNull()?.let(varps::getVar) ?: 0
-    }
 
     private fun MutableList<Req>.varbit(name: String) {
         varbitId(name)?.let { id -> add(Req("varbit_$id") { varps.getVarBit(id) }) }

@@ -9,7 +9,7 @@ import com.projectx.traversal.TraversalNode
 
 /** Teleports to a lodestone; the teleport blocks through the landing, a broken cast or a stop. */
 class LodestoneNode(
-    private val lodestone: Lodestone,
+    internal val lodestone: Lodestone,
     private val customReached: (() -> Boolean)? = null
 ) : TraversalNode() {
 

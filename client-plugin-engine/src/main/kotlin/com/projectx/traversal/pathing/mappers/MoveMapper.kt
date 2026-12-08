@@ -4,6 +4,7 @@ import com.projectx.traversal.TraversalBuilder
 import com.projectx.traversal.nodes.ClientAbilities
 import com.projectx.traversal.pathing.MappingContext
 import com.projectx.traversal.pathing.NavOptions
+import com.projectx.traversal.pathing.PathingTraversal
 import com.projectx.traversal.pathing.Step
 import world.gregs.voidps.type.Tile
 import kotlin.math.abs
@@ -30,7 +31,17 @@ object MoveMapper {
         val start = tiles.first()
         val abilities = if (options.clientPlacedAbilities) {
             val hops = options.surge.enabled || options.dive.enabled
-            ClientAbilities(options.surge.enabled, options.dive.enabled, options.useAccelerationPotion && hops, options.exploreHops, options.scheduleHops)
+            ClientAbilities(
+                surge = options.surge.enabled,
+                dive = options.dive.enabled,
+                accelerationPotion = options.useAccelerationPotion && hops,
+                exploreHops = options.exploreHops,
+                scheduleHops = options.scheduleHops,
+                forceAccelerationPotion = options.useAccelerationPotion && options.forceAccelerationPotion,
+                arrivalArea = options.arrivalArea,
+                escape = options.hops && options.escape && PathingTraversal.escapeOnBar(),
+                escapeTurn = options.escapeTurn,
+            )
         } else {
             ClientAbilities.NONE
         }

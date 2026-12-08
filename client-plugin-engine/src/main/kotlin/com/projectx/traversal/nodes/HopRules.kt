@@ -1,5 +1,7 @@
 package com.projectx.traversal.nodes
 
+import com.projectx.pathfinder.WalkField
+import com.projectx.script.api.Area
 import com.projectx.traversal.hops.HopModel
 import com.projectx.traversal.local.LocalNav
 import world.gregs.voidps.type.Direction
@@ -53,18 +55,14 @@ internal object HopRules {
     private const val ROUTE_NEAR_LOOKAHEAD = 40
 
     /**
-     * Steps a surge from [from] to [landing] must gain: [SURGE_MIN_GAIN], or [SURGE_END_MIN_GAIN] when the route ends
-     * within [SURGE_PROGRESS_AHEAD] of [at] and the landing is at most [SURGE_OVERSHOOT_MAX] steps from its last tile,
-     * or lands short of it with at most [SURGE_END_SHORT_MAX] steps left.
+     * Steps a surge to [landing] must gain: [SURGE_MIN_GAIN], or [SURGE_END_MIN_GAIN] when the route ends within
+     * [SURGE_PROGRESS_AHEAD] of [at] and the landing is at most [SURGE_END_SHORT_MAX] walking steps from its end (or the
+     * walk's arrival area), short of it, past it or beside it.
      */
-    fun surgeNeed(route: List<Tile>, at: Int, from: Tile?, landing: Tile?): Int {
+    fun surgeNeed(route: List<Tile>, at: Int, landing: Tile?): Int {
         if (at + SURGE_PROGRESS_AHEAD < route.size - 1) return SURGE_MIN_GAIN
         val back = endSteps(route, landing)
-        if (back < 0 || landing == null) return SURGE_MIN_GAIN
-        if (back <= SURGE_OVERSHOOT_MAX) return SURGE_END_MIN_GAIN
-        val end = route.last()
-        val shortOfEnd = from != null && landing.plane == end.plane && from.getLongestDelta(landing) <= from.getLongestDelta(end)
-        return if (shortOfEnd && back <= SURGE_END_SHORT_MAX) SURGE_END_MIN_GAIN else SURGE_MIN_GAIN
+        return if (back in 0..SURGE_END_SHORT_MAX) SURGE_END_MIN_GAIN else SURGE_MIN_GAIN
     }
 
     /** Steps a dive to [landing] must gain: [DIVE_MIN_GAIN], or [DIVE_END_MIN_GAIN] landing by the walk's last tile. */
@@ -74,10 +72,57 @@ internal object HopRules {
         return if (back in 0..SURGE_OVERSHOOT_MAX) DIVE_END_MIN_GAIN else DIVE_MIN_GAIN
     }
 
-    /** Walking steps from [landing] to the route's last tile on the live map; negative when unknown. */
+    /**
+     * Walking steps from [landing] to the route's last tile on the live map (to the nearest tile of the walk's arrival
+     * area when the route ends in it, [endField]); negative when unknown.
+     */
     fun endSteps(route: List<Tile>, landing: Tile?): Int {
         if (landing == null) return -1
-        return LocalNav.field(route.last(), PROGRESS_DEPTH)?.distanceTo(landing) ?: -1
+        return endField(route, PROGRESS_DEPTH)?.distanceTo(landing) ?: -1
+    }
+
+    /** Arrival areas larger than this count only the route's last tile. */
+    const val ARRIVAL_AREA_MAX_TILES = 4096
+
+    /** Dive aims are also taken from the arrival area's own tiles when it has at most this many. */
+    const val ARRIVAL_AIM_MAX_TILES = 400
+
+    /**
+     * The area the walk being stepped is done in ([ClientAbilities.arrivalArea]), set by every walker step. The gain and
+     * need helpers read it through [endField] and [arrivalTiles]: one walk is stepped at a time, and a route that does
+     * not end in the area never uses it. Without it a landing inside the area but past the route's last tile read as a
+     * walk back.
+     */
+    @Volatile
+    var arrivalArea: Area? = null
+
+    private class ArrivalTiles(val area: Area, val plane: Int, val tiles: List<Tile>?)
+
+    @Volatile
+    private var arrivalTilesCache: ArrivalTiles? = null
+
+    /**
+     * The arrival area's tiles on [end]'s plane, when the area holds [end] (the route ends in it) and has at most
+     * [ARRIVAL_AREA_MAX_TILES]; null otherwise. The same list while the area stays, so [LocalNav.field] reuses its search.
+     */
+    fun arrivalTiles(end: Tile?): List<Tile>? {
+        val area = arrivalArea
+        if (area == null || end == null || !area.contains(end)) return null
+        arrivalTilesCache?.let { if (it.area === area && it.plane == end.plane) return it.tiles }
+        val tiles = area.getCoordinates().filter { it.plane == end.plane }
+        val kept = if (tiles.isEmpty() || tiles.size > ARRIVAL_AREA_MAX_TILES) null else tiles
+        arrivalTilesCache = ArrivalTiles(area, end.plane, kept)
+        return kept
+    }
+
+    /**
+     * Walking distances to the route's end, out to [depth]: from every tile of the walk's arrival area when the route
+     * ends in it (a landing anywhere inside is 0 steps from the end), else from the route's last tile.
+     */
+    fun endField(route: List<Tile>, depth: Int): WalkField? {
+        val end = route.last()
+        arrivalTiles(end)?.let { tiles -> LocalNav.field(tiles, depth)?.let { return it } }
+        return LocalNav.field(end, depth)
     }
 
     /** A dive pick: [aim] null when none; the counts and the last arming refusal are for the logs. */
@@ -111,8 +156,10 @@ internal object HopRules {
         var armedAim: Tile? = null
         var armedLanding: Tile? = null
         var armedWhy: String? = null
-        for (i in last downTo at + 1) {
-            val aim = route[i]
+        val candidates = (last downTo at + 1).map { route[it] }
+        // The walk's arrival area: its own tiles are aims too. Taken after the route's, so a tie keeps the route's aim.
+        val area = if (progress.end) arrivalTiles(route.last())?.takeIf { it.size <= ARRIVAL_AIM_MAX_TILES } else null
+        for (aim in candidates + area.orEmpty().filter { it != from }) {
             if (aim.plane != from.plane || from.getLongestDelta(aim) > DIVE_AIM_MAX) continue
             aims++
             val landing = MovePrediction.diveLanding(from, aim)
@@ -225,12 +272,12 @@ internal object HopRules {
         return dx.sign == direction.delta.x && dy.sign == direction.delta.y && (dx == 0 || dy == 0 || abs(dx) == abs(dy))
     }
 
-    /** [bearing] (degrees, 0 N) as one of the 8 ways when within [STILL_FACING_TOLERANCE_DEG] of it; else null. */
-    fun snap8(bearing: Int): Direction? {
+    /** [bearing] (degrees, 0 N) as one of the 8 ways when within [tolerance] of it; else null. */
+    fun snap8(bearing: Int, tolerance: Double = STILL_FACING_TOLERANCE_DEG): Direction? {
         if (bearing < 0) return null
         val snapped = Math.round(bearing / 45.0) * 45.0
         val off = abs(((bearing - snapped) % 360.0 + 540.0) % 360.0 - 180.0)
-        return if (off <= STILL_FACING_TOLERANCE_DEG) HopModel.fromBearing(snapped % 360.0) else null
+        return if (off <= tolerance) HopModel.fromBearing(snapped % 360.0) else null
     }
 
     /** [at] lies on the surge line from [from] facing [direction], within the surge's range. */

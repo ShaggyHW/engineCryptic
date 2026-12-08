@@ -60,19 +60,14 @@ class DoorNode(
     private fun findDoor(): SceneObject? =
         find(doorInfo.realIdClosed, doorInfo.locationClosed) ?: find(doorInfo.realIdOpen, doorInfo.locationOpen) ?: closedVariant()
 
-    /**
-     * Another closed leaf on the door's own tile that offers its open action, as some gates come back under another id;
-     * or the row's own closed id on a neighbouring tile, where the route data places the door a tile off.
-     */
+    /** Another closed leaf on the door's own tile that offers its open action: some gates come back under another id. */
     private fun closedVariant(): SceneObject? {
         val at = doorInfo.locationClosed
         val action = openAction(doorInfo)
-        val variant = findClosestObjectToTile(at, 1) { it.tile == at && offers(it.visibleTypeId, action) }
-            ?: findClosestObjectToTile(at, 1) { it.id == doorInfo.realIdClosed && it.tile.plane == at.plane && it.tile.getLongestDelta(at) <= 1 }
-            ?: return null
+        val variant = findClosestObjectToTile(at, 1) { it.tile == at && offers(it.visibleTypeId, action) } ?: return null
         if (variant.id != loggedVariant) {
             loggedVariant = variant.id
-            println("[DoorNode] $this: shut as ${variant.id}@${variant.tile} (the row says ${doorInfo.realIdClosed}@$at) - opening that")
+            println("[DoorNode] $this: shut as ${variant.id}@$at (the row says ${doorInfo.realIdClosed}) - opening that")
         }
         return variant
     }
@@ -138,7 +133,7 @@ class DoorNode(
         shutSince = 0L
         val now = System.currentTimeMillis()
         if (now < nextClick) return true
-        val option = clickOption(door)
+        val option = openAction(doorInfo)
         if (!door.interact(option)) return false
         nextClick = now + TraversalSupport.clickPacingJitter()
         val picking = picksLock()
@@ -174,13 +169,6 @@ class DoorNode(
         if (crossed()) return false
         if (!isOpen(doorInfo)) return true
         return proceed()
-    }
-
-    /** "Quick open" skips the dialogue some gates start on "Open", which otherwise leaves the gate shut. */
-    private fun clickOption(door: SceneObject): String {
-        val action = openAction(doorInfo)
-        if (!action.equals(DEFAULT_OPEN, ignoreCase = true)) return action
-        return DOOR_OPTIONS.firstOrNull(door::hasOption) ?: action
     }
 
     /** Just after a teleport the scene is still loading: the door is waited for instead of walked past blind. */
@@ -261,7 +249,6 @@ class DoorNode(
         private const val DEFAULT_OPEN = "Open"
         private const val BLOCKER_SCAN_TILES = 2
         private const val LISTED_MAX = 8
-        private val DOOR_OPTIONS = listOf("Quick open", "Open", "Go-through", "Pass-through")
 
         /** Searched around the door's own tile, not the player's: a hop moves the server tile far ahead of the drawn one. */
         private fun find(id: Int, at: Tile): SceneObject? =

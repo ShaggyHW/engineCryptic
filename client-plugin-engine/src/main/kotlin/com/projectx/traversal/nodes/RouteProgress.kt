@@ -33,7 +33,7 @@ internal class RouteProgress(val field: WalkField?, val root: Tile?, val rootInd
             for (i in minOf(route.size - 1, nearest + HopRules.ROOT_REACH) downTo nearest + 1) {
                 val tile = route[i]
                 if (tile.plane != from.plane || here.distanceTo(tile) < 0) continue
-                val field = LocalNav.field(tile, HopRules.ROOT_DEPTH) ?: continue
+                val field = (if (i == route.size - 1) HopRules.endField(route, HopRules.ROOT_DEPTH) else LocalNav.field(tile, HopRules.ROOT_DEPTH)) ?: continue
                 return RouteProgress(field, tile, i, i == route.size - 1, ahead)
             }
             return toward(ahead)

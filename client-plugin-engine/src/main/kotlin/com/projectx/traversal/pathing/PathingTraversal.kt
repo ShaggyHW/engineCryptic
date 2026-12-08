@@ -18,9 +18,7 @@ import com.projectx.traversal.TraversalNode
 import com.projectx.traversal.TraversalNodeList
 import com.projectx.traversal.nodes.ChebychevNode
 import com.projectx.traversal.nodes.DramenStaff
-import com.projectx.traversal.nodes.PathNode
 import com.projectx.traversal.nodes.PouchItems
-import com.projectx.traversal.nodes.TileExactNode
 import com.projectx.traversal.nodes.TourStops
 import com.projectx.traversal.nodes.TraversalSupport
 import com.projectx.traversal.pathing.mappers.MoveMapper
@@ -34,16 +32,14 @@ import org.projectx.core.game.skill.Skill
 import world.gregs.voidps.gameval.Gameval
 import world.gregs.voidps.type.Tile
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.math.roundToLong
 
 /**
  * Builds a [Traversal] from a navpath route: the request (off the game thread), the parsed steps, and one node or more
- * per step. Every node carries the edge it came from ([TraversalNode.navMacro]), so a re-route to the same goal leaves
- * out the edges behind the nodes that gave up. With no navpath running this throws [NavPathUnavailableException]; it
- * never falls back to a client-side planner.
+ * per step. A node can ask for the route again from where the player stands, to the same goal. With no navpath running
+ * this throws [NavPathUnavailableException]; it never falls back to a client-side planner.
  */
 object PathingTraversal {
     data class PathInfo(val start: Tile, val goal: Tile, val cost: Double)
@@ -51,22 +47,15 @@ object PathingTraversal {
     /** One routed leg, parsed once: it can price an ordering ([cost]) and later be walked as part of a tour. */
     data class Leg(val from: Tile, val to: Tile, val found: Boolean, val cost: Double, val steps: List<Step> = emptyList())
 
-    /** navpath answered, but with no route this engine can walk. */
-    class NoRouteException(message: String) : RuntimeException(message)
-
     /** A route mapped into nodes, with the answer it came from and the options it was asked with. */
     internal class Routed(val nodes: TraversalNodeList, val route: NavRoute, val options: NavOptions)
-
-    /** How long a fairy ring that landed somewhere else stays out of every route. */
-    const val MISROUTE_MEMORY_MS = 30 * 60_000L
-
-    private val setAsideUntil = ConcurrentHashMap<NavMacro, Long>()
 
     /** Surge / Dive cooldown while a Powerburst of acceleration runs. */
     private const val BURST_COOLDOWN_MS = 1_200L
     private const val MOBILE_CHECK_MS = 5_000L
     private const val MOBILE_MIN_INVENTION = 2
     private const val DOUBLE_SURGE_VARBIT = "dino_agility_double_surge_unlocked"
+    private const val DOUBLE_ESCAPE_VARBIT = "dino_agility_double_escape_unlocked"
     private const val END_VARC_SUFFIX = "_end_client"
     private const val START_VARC_SUFFIX = "_start_client"
     private const val MS_PER_TICK = 600.0
@@ -83,22 +72,11 @@ object PathingTraversal {
     @Volatile
     private var mobile = false
 
-    /** Leaves [macro] out of every route for [forMs]. */
-    fun setAside(macro: NavMacro, forMs: Long = MISROUTE_MEMORY_MS) {
-        setAsideUntil[macro] = System.currentTimeMillis() + forMs
-    }
-
-    internal fun setAsideNow(): Set<NavMacro> {
-        val now = System.currentTimeMillis()
-        setAsideUntil.values.removeIf { it <= now }
-        return setAsideUntil.keys.toSet()
-    }
-
     suspend fun pathInfo(start: Tile, goal: Tile, options: NavOptions = NavOptions(start, goal)): PathInfo {
         if (options.start == null) options.start = start
         if (options.goal == null) options.goal = goal
         options.requirements = RequirementsBuilder.requirements(options.useItems)
-        val route = requestRoute(options, goalsOf(options), setAsideNow())
+        val route = requestRoute(options, goalsOf(options))
         return PathInfo(start, goal, route.cost)
     }
 
@@ -123,12 +101,11 @@ object PathingTraversal {
     ): Traversal<T> {
         if (options.start == null) options.start = playerTile()
         val goals = goalsOf(options)
-        val exclude = HashSet<NavMacro>()
         val appendNodes: (TraversalBuilder<T>, NavOptions) -> Unit = { builder, _ -> builder.append() }
-        val routed = routeNodes(script, options, goals, exclude, appendNodes)
+        val routed = routeNodes(script, options, goals, appendNodes)
         lateinit var traversal: Traversal<T>
         traversal = Traversal(next, finishedCondition, routed.nodes, interruptCondition, Traversal.ROUTE_NO_MOVEMENT_TIMEOUT_MILLIS)
-            .repathSuspending { reroute(script, options, goals, exclude, traversal.currentNode, appendNodes)?.nodes }
+            .repathSuspending { reroute(script, options, goals, appendNodes).nodes }
         return traversal
     }
 
@@ -170,7 +147,7 @@ object PathingTraversal {
             it.start = from
             it.goal = to
         }
-        val route = requestRoute(options, null, setAsideNow())
+        val route = requestRoute(options, null)
         return Leg(from, to, route.found, route.cost, route.steps)
     }
 
@@ -250,17 +227,21 @@ object PathingTraversal {
         options.dive = options.dive.copy(cooldownMs = abilityCooldownMs(dive, options.dive.cooldownMs))
     }
 
+    /** Escape is on an action bar: the walk nodes may cast it; navpath never plans it. */
+    fun escapeOnBar(): Boolean = runCatching { actionbarAbilities[Ability.ESCAPE.type] != null }.getOrDefault(false)
+
     /**
      * How long [ability]'s cooldown is, for the planner and the walker's schedule: the length the client last applied
      * when there is one (it already counts MOBILE and anything else), capped by the gear worn now; otherwise the cache's
      * length, halved by a worn MOBILE perk; otherwise [fallback].
      *
-     * An observed length of a Powerburst's 2 ticks is the burst's, not the ability's, and with Double Surge the observed
-     * Surge length is the gap the charges were used at, so both take the cache's length instead.
+     * An observed length of a Powerburst's 2 ticks is the burst's, not the ability's, and with Double Surge (or Double
+     * Escape) the observed length is the gap the charges were used at, so both take the cache's length instead.
      */
     fun abilityCooldownMs(ability: Ability, fallback: Long): Long {
         val observed = observedCooldownMs(ability)
-        val charges = ability == Ability.SURGE && varbitNamed(DOUBLE_SURGE_VARBIT) == 1
+        val charges = ability == Ability.SURGE && varbitNamed(DOUBLE_SURGE_VARBIT) == 1 ||
+            ability == Ability.ESCAPE && varbitNamed(DOUBLE_ESCAPE_VARBIT) == 1
         val base = baseCooldownMs(ability)
         val geared = if (base <= 0L) 0L else if (hasMobilePerk()) base / 2L else base
         if (!charges && observed > 2 * BURST_COOLDOWN_MS) return if (geared > 0L) minOf(observed, geared) else observed
@@ -312,6 +293,11 @@ object PathingTraversal {
         }
         log("[PathingTraversal] Surge enabled: ${options.surge.enabled}, charges: ${options.surge.charges}, cooldownMs: ${options.surge.cooldownMs}")
         log("[PathingTraversal] Dive enabled: ${options.dive.enabled}, cooldownMs: ${options.dive.cooldownMs}")
+        if (options.hops && options.escape && options.clientPlacedAbilities && escapeOnBar()) {
+            val cooldown = abilityCooldownMs(Ability.ESCAPE, baseCooldownMs(Ability.ESCAPE))
+            val charges = if (varbitNamed(DOUBLE_ESCAPE_VARBIT) == 1) ", 2 charges" else ""
+            log("[PathingTraversal] Escape on the bar: the walk nodes may cast it (client-placed only), cooldownMs: $cooldown$charges")
+        }
         options.requirements = if (!options.teleports) {
             RequirementsBuilder.walkOnlyRequirements()
         } else {
@@ -329,14 +315,11 @@ object PathingTraversal {
         script: Script,
         options: NavOptions,
         goals: NavGoalSet?,
-        exclude: Set<NavMacro>,
         append: (TraversalBuilder<T>, NavOptions) -> Unit,
     ): Routed {
         sample(script, options)
-        val excluded = HashSet(exclude).apply { addAll(setAsideNow()) }
         log("[PathingTraversal] Executing navpath request. Start: ${options.start}, Goal: ${options.goal}")
-        val route = requestRoute(options, goals, excluded)
-        if (!route.found) throw NoRouteException("the planner found no route")
+        val route = requestRoute(options, goals)
         val steps = if (options.clientPlacedAbilities) MoveMapper.abilityStepsAsMoves(route.steps) else route.steps
         log("[PathingTraversal] Path found: ${route.found}, cost: ${route.cost}, durationMs: ${route.durationMs}, lengthTiles: ${route.lengthTiles}")
         val builder = TraversalBuilder<T>()
@@ -345,37 +328,21 @@ object PathingTraversal {
         // No tail when the route already ends on the goal: it would be a zero-length walk.
         if (last != null && goal != null && last != goal) MoveMapper.mapSequence(listOf(Step.Move(last), Step.Move(goal)), builder, options)
         append(builder, options)
-        if (builder.nodeCount() == 0) throw NoRouteException("the route has no step this engine can take")
         return Routed(builder.buildNodes(), route, options)
     }
 
-    /**
-     * A re-route to [options]' goal from the player's server tile. The edge behind [failed], when it is an action that
-     * gave up rather than a walk, is left out from now on.
-     */
+    /** A re-route to [options]' goal from the player's server tile, on a copy of [options]. */
     internal suspend fun <T : StateMachineScript<T>> reroute(
         script: Script,
         options: NavOptions,
         goals: NavGoalSet?,
-        exclude: MutableSet<NavMacro>,
-        failed: TraversalNode?,
         append: (TraversalBuilder<T>, NavOptions) -> Unit,
-    ): Routed? {
-        failed?.takeIf(::gaveUp)?.navMacro?.let { if (exclude.add(it)) log("[PathingTraversal] Leaving out $it, behind $failed") }
+    ): Routed {
         val fresh = options.copy()
         playerTile()?.let { fresh.start = it }
         log("[PathingTraversal] Re-routing to the same goal. Start: ${fresh.start}, Goal: ${fresh.goal}")
-        return try {
-            routeNodes(script, fresh, goals, exclude, append)
-        } catch (e: NoRouteException) {
-            log("[PathingTraversal] Re-route found nothing: ${e.message}")
-            null
-        }
+        return routeNodes(script, fresh, goals, append)
     }
-
-    /** An action node, not a walk: its edge is what a re-route can do without. */
-    internal fun gaveUp(node: TraversalNode): Boolean =
-        node.navMacro != null && node !is ChebychevNode && node !is PathNode && node !is TileExactNode
 
     internal fun goalsOf(options: NavOptions): NavGoalSet? {
         val area = options.goalArea ?: return null
@@ -384,11 +351,11 @@ object PathingTraversal {
         return goal.goalSet(options.start ?: goal.centre)
     }
 
-    private suspend fun requestRoute(options: NavOptions, goals: NavGoalSet?, exclude: Set<NavMacro>): NavRoute {
+    private suspend fun requestRoute(options: NavOptions, goals: NavGoalSet?): NavRoute {
         val start = options.start ?: throw IllegalArgumentException("NavOptions.start is not set")
         val goal = options.goal ?: throw IllegalArgumentException("NavOptions.goal is not set")
         val seed = options.seed.takeIf { it > 0 } ?: NavPathClient.generateSeed()
-        val request = NavRequest(start, goal, options.requirements, options.surge, options.dive, seed, exclude, options.jsonActionsOnly, options.wantsHopWalks)
+        val request = NavRequest(start, goal, options.requirements, options.surge, options.dive, seed, options.jsonActionsOnly, options.wantsHopWalks)
         val client = clientFor(options)
         try {
             if (goals != null && !routeAreaMissing) {
@@ -423,7 +390,7 @@ object PathingTraversal {
     /**
      * Maps [steps] in order. Contiguous moves become one walk, ending on the tile an action right after them is taken
      * from; every other step is mapped with a "reached" signal from up to four sources, its chain right after it.
-     * Each node is tagged with its step's edge. Returns where the last action leaves the player.
+     * Returns where the last action leaves the player.
      */
     internal fun mapSteps(steps: List<Step>, builder: TraversalBuilder<*>, options: NavOptions): Tile? {
         var lastActionDestTile: Tile? = null
@@ -466,7 +433,6 @@ object PathingTraversal {
                     if (needsDramenStaff(child)) builder.requireDramenStaffFrom(firstChildNode)
                 }
             }
-            builder.nodesFrom(firstNode).forEach { it.navMacro = step.macro }
             lastActionDestTile = lastActionDestTile(step, options, lastActionDestTile)
             i++
         }

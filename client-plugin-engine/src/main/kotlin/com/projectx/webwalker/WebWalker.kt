@@ -3,7 +3,6 @@ package com.projectx.webwalker
 import com.projectx.game.bootstrap.EngineThreads
 import com.projectx.script.Script
 import com.projectx.script.api.Lodestone
-import com.projectx.script.api.TeleportSpell
 import com.projectx.script.api.localPlayer
 import com.projectx.traversal.Traversal
 import com.projectx.traversal.TraversalBuilder
@@ -11,10 +10,9 @@ import com.projectx.traversal.TraversalDriver
 import com.projectx.traversal.TraversalNode
 import com.projectx.traversal.TraversalOutcome
 import com.projectx.traversal.nodes.DramenStaff
-import com.projectx.traversal.nodes.FairyRingNode
+import com.projectx.traversal.nodes.LodestoneNode
 import com.projectx.traversal.nodes.TraversalSupport
 import com.projectx.traversal.pathing.NavGoalSet
-import com.projectx.traversal.pathing.NavMacro
 import com.projectx.traversal.pathing.NavOptions
 import com.projectx.traversal.pathing.NavPathClient
 import com.projectx.traversal.pathing.NavPathUnavailableException
@@ -23,8 +21,6 @@ import com.projectx.traversal.pathing.NavRouteMapper
 import com.projectx.traversal.pathing.PathingTraversal
 import com.projectx.traversal.pathing.RequirementsBuilder
 import com.projectx.traversal.pathing.ResultsParseException
-import com.projectx.traversal.pathing.Step
-import com.projectx.traversal.pathing.mappers.LodestoneMapper
 import world.gregs.voidps.type.Tile
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
@@ -35,9 +31,7 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * A walk is a [PathingTraversal]: the route's steps become traversal nodes (walks, doors, objects, NPCs, fairy rings,
  * lodestones, spells and teleport items) and the traversal drives them. When a node gives up, the route is asked for
- * again from where the player stands, without the edge behind it; a fairy ring that sets the player down somewhere
- * else is left out of every route for half an hour. With no navpath running, a walk fails and says to start the
- * launcher.
+ * again from where the player stands. With no navpath running, a walk fails and says to start the launcher.
  */
 object WebWalker {
     const val DEFAULT_ARRIVE_DISTANCE = 2
@@ -46,10 +40,6 @@ object WebWalker {
     private const val SEARCH_TIMEOUT_MS = 60_000L
     private const val SEARCH_POLL_MS = 50
     private const val DRIVE_POLL_MS = 50
-
-    // A ring that drops the player this far from where it was dialled, nowhere near its landing, went elsewhere.
-    private const val LANDED_ELSEWHERE_TILES = 20
-    private const val RING_LANDING_SLACK = 12
 
     /** The options every web walk routes with; the switches below are views onto it. */
     val options = NavOptions()
@@ -101,7 +91,7 @@ object WebWalker {
     ): CompletableFuture<WebWalkResult> {
         val from = Tile.of(startX, startY, plane)
         val goal = WalkGoal.Near(Tile.of(destX, destY, plane), arriveDistance.coerceAtLeast(0))
-        val request = request(from, goal, teleports = false, withoutSpells = emptySet())
+        val request = request(from, goal, teleports = false)
         val goals = request?.let { goal.goalSet(from) }
         return CompletableFuture.supplyAsync({ navpath(from, goal, request, goals, teleports = false) }, planner)
     }
@@ -124,7 +114,7 @@ object WebWalker {
         if (goal is WalkGoal.Tiles && goal.isEmpty) return WebWalkResult(WebWalkStatus.NO_PATH, "The area holds no tiles")
         // Requirements read varbits, levels, the money pouch and what is carried, which may only be touched here on
         // the game thread; the planner runs on its own thread.
-        val request = request(from, goal, teleports = false, withoutSpells = emptySet())?.copy(exclude = PathingTraversal.setAsideNow())
+        val request = request(from, goal, teleports = false)
         val goals = request?.let { goal.goalSet(from) }
         val future = CompletableFuture.supplyAsync({ navpath(from, goal, request, goals, teleports = false) }, planner)
         script.delayUntil(SEARCH_TIMEOUT_MS, SEARCH_POLL_MS) { future.isDone || script.stopped }
@@ -161,8 +151,8 @@ object WebWalker {
     ): WebWalkResult = walk(script, WalkGoal.Near(destination, arriveDistance.coerceAtLeast(0)), useLodestones)
 
     /**
-     * One web walk: routes once and drives the traversal. The traversal's own re-routes, from where the player stands
-     * and without the edges given up on, are the only ones; once they are spent the result goes back to the script.
+     * One web walk: routes once and drives the traversal. The traversal's own re-routes, from where the player stands,
+     * are the only ones; once they are spent the result goes back to the script.
      */
     private class RouteWalk(
         private val script: Script,
@@ -170,12 +160,8 @@ object WebWalker {
         private val useLodestones: Boolean,
         private val stop: () -> Boolean,
     ) {
-        private val exclude = HashSet<NavMacro>()
-        private val stepByMacro = HashMap<NavMacro, Step>()
         private var path: WebPath? = null
         private var lodestone: Lodestone? = null
-        private var ringNode: TraversalNode? = null
-        private var ringTakeoff: Tile? = null
 
         @JvmSynthetic
         suspend fun run(): WebWalkResult {
@@ -194,18 +180,17 @@ object WebWalker {
             }
             val goals = goal.goalSet(here)
             val routed = try {
-                PathingTraversal.routeNodes<Nothing>(script, routing, goals, exclude, ::appendArrival)
+                PathingTraversal.routeNodes<Nothing>(script, routing, goals, ::appendArrival)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: NavPathUnavailableException) {
-                return result(WebWalkStatus.NO_PATH, "No route: ${e.message}")
-            } catch (e: PathingTraversal.NoRouteException) {
                 return result(WebWalkStatus.NO_PATH, "No route: ${e.message}")
             } catch (e: ResultsParseException) {
                 return result(WebWalkStatus.NO_PATH, "No route: an answer that does not parse: ${e.message}")
             } catch (e: RuntimeException) {
                 return result(WebWalkStatus.NO_PATH, "No route: ${e.message ?: e.javaClass.simpleName}")
             }
+            if (!routed.route.found) return result(WebWalkStatus.NO_PATH, "No route: the planner found no route")
             remember(here, routed)
             val driver = TraversalDriver(
                 { goal.contains(tile()) },
@@ -215,8 +200,8 @@ object WebWalker {
             )
             driver.repathWith {
                 val start = tile()
-                PathingTraversal.reroute<Nothing>(script, routing, goals, exclude, driver.currentNode, ::appendArrival)
-                    ?.also { remember(start, it) }?.nodes
+                PathingTraversal.reroute<Nothing>(script, routing, goals, ::appendArrival)
+                    .takeIf { it.route.found }?.also { remember(start, it) }?.nodes
             }
             val outcome = drive(driver)
             return when {
@@ -245,46 +230,15 @@ object WebWalker {
 
         private var lastNode: TraversalNode? = null
 
-        /** Notes a lodestone passed, and turns a fairy ring that landed elsewhere into a re-route without it. */
+        /** Notes a lodestone passed, for the result. */
         private fun watch(driver: TraversalDriver) {
             val node = driver.currentNode
             val previous = lastNode
-            if (previous != null && previous !== node) {
-                (stepOf(previous) as? Step.Lodestone)?.let { LodestoneMapper.resolve(it.value) }?.let { lodestone = it }
-            }
+            if (previous is LodestoneNode && previous !== node) lodestone = previous.lodestone
             lastNode = node
-            watchRing(driver, node)
         }
-
-        private fun watchRing(driver: TraversalDriver, node: TraversalNode) {
-            if (node !is FairyRingNode) {
-                ringNode = null
-                return
-            }
-            val ring = stepOf(node) as? Step.FairyRing ?: return
-            val here = tile()
-            if (ringNode !== node) {
-                ringNode = node
-                ringTakeoff = here
-                return
-            }
-            val takeoff = ringTakeoff ?: return
-            val travelled = here.plane != takeoff.plane || here.getLongestDelta(takeoff) > LANDED_ELSEWHERE_TILES
-            val nearLanding = here.plane == ring.to.plane && here.getLongestDelta(ring.to) <= RING_LANDING_SLACK
-            if (!travelled || nearLanding || TraversalSupport.isMoving() || TraversalSupport.isAnimating()) return
-            val macro = node.navMacro ?: return
-            // A ring the account hasn't unlocked sends you to Zanaris instead; dialling it again only loops.
-            println("[WebWalk] $node left us at $here, not its destination; leaving it out for now")
-            PathingTraversal.setAside(macro)
-            exclude += macro
-            ringTakeoff = null
-            if (!driver.processor.requestRepath()) driver.processor.requestFail("fairy ring to ${ring.code} landed elsewhere")
-        }
-
-        private fun stepOf(node: TraversalNode): Step? = node.navMacro?.let(stepByMacro::get)
 
         private fun remember(start: Tile, routed: PathingTraversal.Routed) {
-            for (step in routed.route.steps) step.macro?.let { stepByMacro[it] = step }
             path = (runCatching { NavRouteMapper.map(start, routed.route) }.getOrNull() as? NavRouteMapper.Mapped.Route)?.path ?: path
         }
 
@@ -294,10 +248,10 @@ object WebWalker {
     }
 
     /** What this account can use on the way, read on the game thread; null inside an instance or when it can't be read. */
-    private fun request(from: Tile, goal: WalkGoal, teleports: Boolean, withoutSpells: Set<TeleportSpell>): NavRequest? {
+    private fun request(from: Tile, goal: WalkGoal, teleports: Boolean): NavRequest? {
         if (from.x >= INSTANCE_MIN_X || goal.maxX >= INSTANCE_MIN_X) return null
         val routing = options.copy().also { it.teleports = teleports }
-        return runCatching { RequirementsBuilder.request(from, goal.centre, routing, withoutSpells) }.getOrNull()
+        return runCatching { RequirementsBuilder.request(from, goal.centre, routing) }.getOrNull()
     }
 
     private fun navpath(from: Tile, goal: WalkGoal, request: NavRequest?, goals: NavGoalSet?, teleports: Boolean): WebWalkResult {

@@ -10,8 +10,6 @@ import com.projectx.script.api.interfaces
 import com.projectx.script.api.inventory
 import com.projectx.script.api.localPlayer
 import com.projectx.util.FeatureIds
-import com.projectx.webwalker.WebLink
-import com.projectx.webwalker.WebLinkKind
 import world.gregs.voidps.gameval.Gameval
 
 /**
@@ -60,16 +58,6 @@ internal object JujuSpiritbag {
     fun packCount(): Int {
         val bag = ids.get()?.bag ?: return -1
         return runCatching { inventory.filter { it.id == bag }.sumOf { it.amount } }.getOrDefault(-1)
-    }
-
-    /** Backpack spiritbags before a link, or -1 when [link] is not a spiritbag teleport. */
-    fun before(link: WebLink): Int {
-        val bag = ids.get()?.bag ?: return -1
-        return if (link.kind == WebLinkKind.ITEM && link.target?.id == bag) packCount() else -1
-    }
-
-    suspend fun afterTeleport(script: Script, bagsBefore: Int) {
-        restockIfLastUsed(script, bagsBefore)
     }
 
     /**

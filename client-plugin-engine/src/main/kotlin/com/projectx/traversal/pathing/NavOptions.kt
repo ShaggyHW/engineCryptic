@@ -1,6 +1,7 @@
 package com.projectx.traversal.pathing
 
 import com.projectx.script.api.Area
+import com.projectx.traversal.nodes.ClientAbilities
 import world.gregs.voidps.type.Tile
 
 /** How one navpath request is made and its steps mapped. */
@@ -15,6 +16,13 @@ class NavOptions(
 
     /** Route to the cheapest tile of this area on `/route_area`; [goal] then only breaks cost ties. */
     var goalArea: Area? = null
+
+    /**
+     * The walk is done anywhere in this area (the caller finishes on "inside it"), so the walk nodes' hops count a
+     * landing on any of its tiles as reaching the walk's end. Only for a walk whose route ends in it; null when the
+     * caller finishes on one exact tile.
+     */
+    var arrivalArea: Area? = null
     var requirements: List<Pair<String, Int>> = emptyList()
     var jsonActionsOnly: Boolean = true
     var preferChebyshev: Boolean = true
@@ -28,11 +36,27 @@ class NavOptions(
     /** The route is planned with Surge and Dive, but the walk places its own hops on the live map. */
     var clientPlacedAbilities: Boolean = true
     var useAccelerationPotion: Boolean = true
+
+    /**
+     * With [useAccelerationPotion], drink the dose on the first walk of this route whose replay projects two or more
+     * hops, without the saving floor or the route-end hold; on a teleport's landing at once. Off by default.
+     */
+    var forceAccelerationPotion: Boolean = false
     var exploreHops: Boolean = true
     var scheduleHops: Boolean = true
 
     /** False plans and walks with no Surge or Dive at all. */
     var hops: Boolean = true
+
+    /**
+     * With [clientPlacedAbilities] and [hops], the walk nodes may cast Escape where it lands well ahead: the player
+     * already faces away from the way on, or is turned round by a walk click just behind. Navpath never plans it. On
+     * whenever Escape is on the action bar.
+     */
+    var escape: Boolean = true
+
+    /** How [escape] turns the player round. */
+    var escapeTurn: ClientAbilities.EscapeTurn = ClientAbilities.EscapeTurn.SAFE
 
     /** False asks for a route on foot: no lodestone, spell, item, menu or worn-item teleport. */
     var teleports: Boolean = true
@@ -47,6 +71,7 @@ class NavOptions(
         it.timeoutMs = timeoutMs
         it.skipExecution = skipExecution
         it.goalArea = goalArea
+        it.arrivalArea = arrivalArea
         it.requirements = requirements
         it.jsonActionsOnly = jsonActionsOnly
         it.preferChebyshev = preferChebyshev
@@ -54,9 +79,12 @@ class NavOptions(
         it.skipPassableObjects = skipPassableObjects
         it.clientPlacedAbilities = clientPlacedAbilities
         it.useAccelerationPotion = useAccelerationPotion
+        it.forceAccelerationPotion = forceAccelerationPotion
         it.exploreHops = exploreHops
         it.scheduleHops = scheduleHops
         it.hops = hops
+        it.escape = escape
+        it.escapeTurn = escapeTurn
         it.teleports = teleports
         it.surge = surge
         it.dive = dive

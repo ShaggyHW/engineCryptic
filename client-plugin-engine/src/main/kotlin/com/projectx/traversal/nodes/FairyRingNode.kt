@@ -48,11 +48,6 @@ class FairyRingNode private constructor(
     private var teleportPressedMs = 0L
     private var attackRerouteRefused = false
 
-    /** Dials [code] at the nearest fairy ring, or from the portable ring when [portable]. */
-    @JvmOverloads
-    constructor(code: String, portable: Boolean = false, customReached: (() -> Boolean)? = null) :
-        this(-1, code, "", DEFAULT_SEARCH_RADIUS, customReached, portable)
-
     @JvmOverloads
     constructor(
         fairyRingObjectId: Int,
@@ -142,13 +137,8 @@ class FairyRingNode private constructor(
 
     private class Ring(val obj: SceneObject, val action: String)
 
-    /** The ring object to click: by the node's id, or the nearest fairy ring when it has none. */
-    private fun ringObject(): Ring? {
-        if (fairyRingObjectId >= 0) {
-            return findClosestObject(objectSearchRadius) { it.id == fairyRingObjectId }?.let { Ring(it, action) }
-        }
-        return findClosestObject(RING_NAME, objectSearchRadius)?.let { Ring(it, action.ifBlank { DEFAULT_ACTION }) }
-    }
+    /** The ring object to click, by the node's id. */
+    private fun ringObject(): Ring? = findClosestObject(objectSearchRadius) { it.id == fairyRingObjectId }?.let { Ring(it, action) }
 
     private suspend fun openFromItem(script: Script): Boolean {
         val ring = portableRing() ?: return activateRing()
@@ -309,8 +299,6 @@ class FairyRingNode private constructor(
 
     companion object {
         private const val DEFAULT_SEARCH_RADIUS = 30
-        private const val RING_NAME = "Fairy ring"
-        private const val DEFAULT_ACTION = "Configure"
         private const val PORTABLE_OPTION = "Teleport"
         private const val ACTIVATE_OPTION = "Activate"
         private const val ACTIVATE_REFUSED = "already have an active version"

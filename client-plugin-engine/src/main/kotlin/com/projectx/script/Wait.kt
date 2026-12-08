@@ -806,6 +806,21 @@ sealed class Wait {
         fun surgeThenDive(x: Int, y: Int, plane: Int, dive: Ability, onResult: Consumer<Int>? = null): Wait =
             call(onResult) { this.surgeThenDive(Tile.of(x, y, plane), dive) }
 
+        /** Escape, then Dive to ([x], [y]) with [dive], as one motion; [onResult] gets the hops sent, 0 to 2. Kotlin: `escapeThenDive`. */
+        @JvmStatic
+        @JvmOverloads
+        fun escapeThenDive(x: Int, y: Int, plane: Int, dive: Ability, onResult: Consumer<Int>? = null): Wait =
+            call(onResult) { this.escapeThenDive(Tile.of(x, y, plane), dive) }
+
+        /**
+         * A walk click on ([x], [y]), just behind the player, then Escape, as one motion: the walk turns the player and
+         * the escape goes the other way. [onResult] gets the clicks sent, 0 to 2. Kotlin: `walkThenEscape`.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun walkThenEscape(x: Int, y: Int, plane: Int, minimap: Boolean = false, onResult: Consumer<Int>? = null): Wait =
+            call(onResult) { this.walkThenEscape(Tile.of(x, y, plane), minimap) }
+
         /** Enter [pin] on the bank PIN screen; [onResult] gets whether the screen closed. Kotlin: `enterBankPin`. */
         @JvmStatic
         @JvmOverloads

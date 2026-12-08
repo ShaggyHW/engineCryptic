@@ -12,7 +12,11 @@ import world.gregs.voidps.type.Tile
  * player faces on every tile of the walk - which is the way a Surge goes - is known before it is walked.
  *
  * The server starts a walk from its tile when the click reaches it: this tick's, or the next tick's along the walk
- * it was already on, so a walk from each is kept until the player's tile shows which. Any synthetic action other than
+ * it was already on, so a walk from each is kept until the player's tile shows which.
+ *
+ * Since the 952-4 game update a surge goes the way of the walk's next step out of its tile, and only at the walk's
+ * last tile the way of the step into it ([facingOn]); before it, always the step into it ([stepIntoOn]). For a few
+ * seconds after an Escape the server still goes by the step into the tile (END_AWARE_HOPS §39, §40). Any synthetic action other than
  * a walk click fired after it (an object, an NPC, an ability) has replaced the walk, so it is dropped; so does a hop.
  */
 internal class ServerWalk(
@@ -42,10 +46,7 @@ internal class ServerWalk(
         @Synchronized get() = if (current().isEmpty()) null else clicked
 
     private fun current(): List<Walk> {
-        if (walks.isNotEmpty() && fires() != firesAtClick) {
-            walks = emptyList()
-            clicked = null
-        }
+        if (walks.isNotEmpty() && fires() != firesAtClick) walks = emptyList()
         return walks
     }
 
@@ -100,9 +101,12 @@ internal class ServerWalk(
         clickedAt = clock()
     }
 
-    /** Every tile a surge cast now may fire from, up to [reach] steps on, with the way it would go. */
+    /**
+     * Every tile a surge cast now may fire from, up to [reach] steps on, with the way it would go. With [stepIntoToo]
+     * each tile also goes the way of the step into it where that differs.
+     */
     @Synchronized
-    fun fires(player: Tile, facing: Direction?, reach: Int = TICK_STEPS): Plan {
+    fun fires(player: Tile, facing: Direction?, reach: Int = TICK_STEPS, stepIntoToo: Boolean = false): Plan {
         if (current().isEmpty()) return Plan(null, "no walk predicted", false)
         if (player == clickedFrom) {
             return Plan(null, "the walk to $clicked has not started", clock() - clickedAt < START_WAIT_MS)
@@ -114,10 +118,14 @@ internal class ServerWalk(
             val last = walk.tiles.size - 1
             for (k in 0..minOf(reach, TICK_STEPS)) {
                 val j = minOf(i + k, last)
-                val direction = (if (j == 0) walk.entry ?: facing else stepInto(walk, j))
+                val direction = facingOn(walk, j, facing)
                     ?: return Plan(null, "the facing at ${walk.tiles[j]} is unknown", false)
                 val fire = Fire(walk.tiles[j], direction)
                 if (fire !in out) out += fire
+                if (stepIntoToo) {
+                    val stepIn = stepIntoOn(walk, j, facing)?.let { Fire(walk.tiles[j], it) }
+                    if (stepIn != null && stepIn !in out) out += stepIn
+                }
             }
         }
         if (out.isEmpty()) return Plan(null, "$player is off the predicted walk to $clicked", false)
@@ -167,6 +175,19 @@ internal class ServerWalk(
         val a = walk.tiles[j - 1]
         val b = walk.tiles[j]
         return Steps.of(b.x - a.x, b.y - a.y)
+    }
+
+    /** The way a surge fired on [walk]'s tile [j] goes: the walk's next step out of it, the step into it at its end. */
+    internal fun facingOn(walk: Walk, j: Int, facing: Direction?): Direction? {
+        if (j + 1 < walk.tiles.size) return stepInto(walk, j + 1)
+        if (j > 0) return stepInto(walk, j)
+        return walk.entry ?: facing
+    }
+
+    /** The way of the step into [walk]'s tile [j]; on its first tile the way the player faced there. */
+    internal fun stepIntoOn(walk: Walk, j: Int, facing: Direction?): Direction? {
+        if (j > 0) return stepInto(walk, j)
+        return walk.entry ?: facing
     }
 
     companion object {

@@ -1,13 +1,283 @@
-{"found":true,"cost":21000.0,"length_tiles":3,"duration_ms":4,"duration_us":4210,"actions":[
-{"type":"lodestone","from":{"min":[3000,3000,0],"max":[3000,3000,0]},"to":{"min":[3214,3376,0],"max":[3214,3376,0]},"cost_ms":17000.0,
- "metadata":{"kind":"lodestone","first_id":21,"steps":[{"kind":"lodestone","id":21,"cost_ms":17000.0,"lodestone":"VARROCK","db_row":{"lodestone":"VARROCK","dest":[3214,3376,0],"cost":17000.0,"next_node_type":null,"next_node_id":null,"requirements":"39"}}],"requirements":[39],"db_row":{"lodestone":"VARROCK","dest":[3214,3376,0],"cost":17000.0,"next_node_type":null,"next_node_id":null,"requirements":"39"}}},
-{"type":"move","to":[3215,3377,0],"cost_ms":600.0},
-{"type":"npc","from":{"min":[3215,3377,0],"max":[3215,3377,0]},"to":{"min":[2954,3146,0],"max":[2954,3146,0]},"cost_ms":9000.0,"node":{"type":"npc","id":5},
- "metadata":{"kind":"npc","first_id":5,"steps":[
-  {"kind":"npc","id":5,"cost_ms":3000.0,"db_row":{"match_type":"id","npc_id":376,"npc_name":"Captain Tobias","action":"Travel","dest_min_x":2952,"dest_max_x":2956,"dest_min_y":3144,"dest_max_y":3148,"dest_plane":0,"orig_min_x":3213,"orig_max_x":3217,"orig_min_y":3375,"orig_max_y":3379,"orig_plane":0,"search_radius":10,"cost":3000.0,"next_node_type":"ifslot","next_node_id":9,"requirements":null}},
-  {"kind":"ifslot","id":9,"cost_ms":6000.0,"db_row":{"interface_id":1188,"component_id":8,"slot_id":-1,"click_id":0,"dest_min_x":2952,"dest_max_x":2956,"dest_min_y":3144,"dest_max_y":3148,"dest_plane":0,"cost":6000.0,"next_node_type":null,"next_node_id":null,"requirements":null}}
- ],"requirements":[1]}},
-{"type":"item","from":{"min":[2954,3146,0],"max":[2954,3146,0]},"to":{"min":[3087,3496,0],"max":[3087,3496,0]},"cost_ms":4000.0,
- "metadata":{"kind":"item","first_id":3,"steps":[{"kind":"item","id":3,"cost_ms":4000.0,"db_row":{"match_type":"name","name":"Amulet of glory","item_id":1712,"action":"Rub","dest_min_x":3085,"dest_max_x":3089,"dest_min_y":3494,"dest_max_y":3498,"dest_plane":0,"cost":4000.0,"next_node_type":"ifslot","next_node_id":11,"requirements":null}},
-  {"kind":"ifslot","id":11,"cost_ms":0.0,"db_row":{"interface_id":720,"component_id":17,"slot_id":-1,"click_id":0,"dest_min_x":3085,"dest_max_x":3089,"dest_min_y":3494,"dest_max_y":3498,"dest_plane":0,"cost":0.0,"next_node_type":null,"next_node_id":null,"requirements":null}}],"requirements":[]}}
-]}
+{
+  "found": true,
+  "cost": 21000.0,
+  "length_tiles": 3,
+  "duration_ms": 4,
+  "duration_us": 4210,
+  "actions": [
+    {
+      "type": "lodestone",
+      "from": {
+        "min": [
+          3000,
+          3000,
+          0
+        ],
+        "max": [
+          3000,
+          3000,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3214,
+          3376,
+          0
+        ],
+        "max": [
+          3214,
+          3376,
+          0
+        ]
+      },
+      "cost_ms": 17000.0,
+      "metadata": {
+        "kind": "lodestone",
+        "first_id": 21,
+        "steps": [
+          {
+            "kind": "lodestone",
+            "id": 21,
+            "cost_ms": 17000.0,
+            "lodestone": "VARROCK",
+            "db_row": {
+              "lodestone": "VARROCK",
+              "dest": [
+                3214,
+                3376,
+                0
+              ],
+              "cost": 17000.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": "39"
+            }
+          }
+        ],
+        "requirements": [
+          39
+        ],
+        "db_row": {
+          "lodestone": "VARROCK",
+          "dest": [
+            3214,
+            3376,
+            0
+          ],
+          "cost": 17000.0,
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": "39"
+        }
+      }
+    },
+    {
+      "type": "move",
+      "to": [
+        3215,
+        3377,
+        0
+      ],
+      "cost_ms": 600.0
+    },
+    {
+      "type": "npc",
+      "from": {
+        "min": [
+          3215,
+          3377,
+          0
+        ],
+        "max": [
+          3215,
+          3377,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          2954,
+          3146,
+          0
+        ],
+        "max": [
+          2954,
+          3146,
+          0
+        ]
+      },
+      "cost_ms": 9000.0,
+      "node": {
+        "type": "npc",
+        "id": 5
+      },
+      "metadata": {
+        "kind": "npc",
+        "first_id": 5,
+        "steps": [
+          {
+            "kind": "npc",
+            "id": 5,
+            "cost_ms": 3000.0,
+            "db_row": {
+              "match_type": "id",
+              "npc_id": 376,
+              "npc_name": "Captain Tobias",
+              "action": "Travel",
+              "dest_min_x": 2952,
+              "dest_max_x": 2956,
+              "dest_min_y": 3144,
+              "dest_max_y": 3148,
+              "dest_plane": 0,
+              "orig_min_x": 3213,
+              "orig_max_x": 3217,
+              "orig_min_y": 3375,
+              "orig_max_y": 3379,
+              "orig_plane": 0,
+              "search_radius": 10,
+              "cost": 3000.0,
+              "next_node_type": "ifslot",
+              "next_node_id": 9,
+              "requirements": null
+            }
+          },
+          {
+            "kind": "ifslot",
+            "id": 9,
+            "cost_ms": 6000.0,
+            "db_row": {
+              "interface_id": 1188,
+              "component_id": 8,
+              "slot_id": -1,
+              "click_id": 0,
+              "dest_min_x": 2952,
+              "dest_max_x": 2956,
+              "dest_min_y": 3144,
+              "dest_max_y": 3148,
+              "dest_plane": 0,
+              "cost": 6000.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [
+          1
+        ],
+        "db_row": {
+          "match_type": "id",
+          "npc_id": 376,
+          "npc_name": "Captain Tobias",
+          "action": "Travel",
+          "dest_min_x": 2952,
+          "dest_max_x": 2956,
+          "dest_min_y": 3144,
+          "dest_max_y": 3148,
+          "dest_plane": 0,
+          "orig_min_x": 3213,
+          "orig_max_x": 3217,
+          "orig_min_y": 3375,
+          "orig_max_y": 3379,
+          "orig_plane": 0,
+          "search_radius": 10,
+          "cost": 3000.0,
+          "next_node_type": "ifslot",
+          "next_node_id": 9,
+          "requirements": null
+        }
+      }
+    },
+    {
+      "type": "item",
+      "from": {
+        "min": [
+          2954,
+          3146,
+          0
+        ],
+        "max": [
+          2954,
+          3146,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3087,
+          3496,
+          0
+        ],
+        "max": [
+          3087,
+          3496,
+          0
+        ]
+      },
+      "cost_ms": 4000.0,
+      "metadata": {
+        "kind": "item",
+        "first_id": 3,
+        "steps": [
+          {
+            "kind": "item",
+            "id": 3,
+            "cost_ms": 4000.0,
+            "db_row": {
+              "match_type": "name",
+              "name": "Amulet of glory",
+              "item_id": 1712,
+              "action": "Rub",
+              "dest_min_x": 3085,
+              "dest_max_x": 3089,
+              "dest_min_y": 3494,
+              "dest_max_y": 3498,
+              "dest_plane": 0,
+              "cost": 4000.0,
+              "next_node_type": "ifslot",
+              "next_node_id": 11,
+              "requirements": null
+            }
+          },
+          {
+            "kind": "ifslot",
+            "id": 11,
+            "cost_ms": 0.0,
+            "db_row": {
+              "interface_id": 720,
+              "component_id": 17,
+              "slot_id": -1,
+              "click_id": 0,
+              "dest_min_x": 3085,
+              "dest_max_x": 3089,
+              "dest_min_y": 3494,
+              "dest_max_y": 3498,
+              "dest_plane": 0,
+              "cost": 0.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [],
+        "db_row": {
+          "match_type": "name",
+          "name": "Amulet of glory",
+          "item_id": 1712,
+          "action": "Rub",
+          "dest_min_x": 3085,
+          "dest_max_x": 3089,
+          "dest_min_y": 3494,
+          "dest_max_y": 3498,
+          "dest_plane": 0,
+          "cost": 4000.0,
+          "next_node_type": "ifslot",
+          "next_node_id": 11,
+          "requirements": null
+        }
+      }
+    }
+  ]
+}

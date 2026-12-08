@@ -6,11 +6,9 @@ import com.projectx.script.State
 import com.projectx.script.StateMachineScript
 import com.projectx.script.api.Lodestone
 import com.projectx.script.api.TeleportSpell
-import com.projectx.script.api.localPlayer
 import com.projectx.traversal.nodes.*
 import com.projectx.game.nxt.entity.location.SceneObject
 import com.projectx.util.Area
-import com.projectx.webwalker.WebWalker
 import com.projectx.script.api.Area as WorldArea
 
 /**
@@ -22,7 +20,7 @@ class TraversalBuilder<T : StateMachineScript<T>> {
 
     private fun append(node: TraversalNode) = apply { nodes.add(node) }
 
-    private fun arrivedIn(area: WorldArea): () -> Boolean = { area.contains(localPlayer.tile) }
+    private fun arrivedIn(area: WorldArea): () -> Boolean = { TraversalSupport.serverTileOrNull()?.let(area::contains) == true }
 
     fun interactObj(action: String, searchRadius: Int = 30) = nodes.add(ObjectNode(-1, action, objectSearchRadius = searchRadius))
     fun interactObj(action: String, searchRadius: Int = 30, reached: () -> Boolean) = nodes.add(ObjectNode(-1, action, objectSearchRadius = searchRadius, customReached = reached))
@@ -146,12 +144,9 @@ class TraversalBuilder<T : StateMachineScript<T>> {
 
     fun walkExact(tile: Tile, minimap: Boolean = false, reached: (() -> Boolean)?) = nodes.add(TileExactNode(tile, minimap, customReached = reached))
 
-    fun webWalk(
-        destination: Tile,
-        arriveDistance: Int = WebWalker.DEFAULT_ARRIVE_DISTANCE,
-        useLodestones: Boolean = true,
-        reached: (() -> Boolean)? = null,
-    ) = nodes.add(WebWalkNode(destination, arriveDistance, reached, useLodestones))
+    /** [walkExact] for a walk done anywhere in [arrivalArea] ([reached] says so): the click goes to its tile nearest by walking. */
+    fun walkExact(tile: Tile, arrivalArea: WorldArea, reached: (() -> Boolean)?) =
+        nodes.add(TileExactNode(tile, false, reached, arrivalArea))
 
     // Coordinate forms of the Tile-taking steps above, for Java (JavaTraversal.nodes builds with this class): Tile is an
     // inline value class, so those compile to mangled JVM names Java cannot call. Each adds exactly its Tile form's step.
@@ -194,16 +189,6 @@ class TraversalBuilder<T : StateMachineScript<T>> {
     fun walkExact(x: Int, y: Int, plane: Int, minimap: Boolean = false, reached: (() -> Boolean)? = null) =
         walkExact(Tile.of(x, y, plane), minimap, reached)
 
-    @JvmOverloads
-    fun webWalk(
-        x: Int,
-        y: Int,
-        plane: Int,
-        arriveDistance: Int = WebWalker.DEFAULT_ARRIVE_DISTANCE,
-        useLodestones: Boolean = true,
-        reached: (() -> Boolean)? = null,
-    ) = webWalk(Tile.of(x, y, plane), arriveDistance, useLodestones, reached)
-
     fun door(doorInfo: DoorInfo, direction: DoorDirection, reached: (() -> Boolean)? = null) = nodes.add(DoorNode(doorInfo, direction, reached))
     fun doorIn(doorInfo: DoorInfo, reached: (() -> Boolean)? = null) = nodes.add(DoorNode(doorInfo, DoorDirection.IN, reached))
     fun doorOut(doorInfo: DoorInfo, reached: (() -> Boolean)? = null) = nodes.add(DoorNode(doorInfo, DoorDirection.OUT, reached))
@@ -243,8 +228,7 @@ class TraversalBuilder<T : StateMachineScript<T>> {
     fun useItemOnObj(itemId: Int, objectId: Int, searchRadius: Int, destination: WorldArea, reached: (() -> Boolean)? = null) =
         append(ItemOnObjectNode(itemId, objectId, objectSearchRadius = searchRadius, customReached = reached ?: arrivedIn(destination)))
 
-    fun fairyRing(code: String, reached: (() -> Boolean)? = null) = nodes.add(FairyRingNode(code, false, reached))
-    fun portableFairyRing(code: String, reached: (() -> Boolean)? = null) = nodes.add(FairyRingNode(code, true, reached))
+    fun portableFairyRing(code: String, reached: (() -> Boolean)? = null) = nodes.add(FairyRingNode.portable(code.lowercase(), reached))
 
     /** Dials [code] at the ring object [fairyRingObjectId] within [searchRadius], opened with [action]. */
     fun fairyRing(fairyRingObjectId: Int, code: String, action: String, searchRadius: Int = 30, reached: (() -> Boolean)? = null) =
@@ -282,7 +266,7 @@ class TraversalBuilder<T : StateMachineScript<T>> {
         return TraversalNodeList(nodes.first()).also { list -> nodes.drop(1).forEach { list.add(it) } }
     }
 
-    fun build(next: State<T>, finishedCondition: T.() -> Boolean): Traversal<T> = build(next, finishedCondition, null, 0L)
+    fun build(next: State<T>, finishedCondition: T.() -> Boolean): Traversal<T> = build(next, finishedCondition, null, Traversal.NO_MOVEMENT_TIMEOUT_MILLIS)
 
     /** A traversal that also ends as [TraversalOutcome.TIMED_OUT] once the player stands still that long on one node. */
     fun build(next: State<T>, finishedCondition: T.() -> Boolean, noMovementTimeoutMillis: Long): Traversal<T> =
@@ -290,19 +274,19 @@ class TraversalBuilder<T : StateMachineScript<T>> {
 
     /** [interruptCondition] stops it early without arriving: [TraversalOutcome.INTERRUPTED]. */
     fun build(next: State<T>, finishedCondition: T.() -> Boolean, interruptCondition: (T.() -> Boolean)?): Traversal<T> =
-        build(next, finishedCondition, interruptCondition, 0L)
+        build(next, finishedCondition, interruptCondition, Traversal.NO_MOVEMENT_TIMEOUT_MILLIS)
 
     fun build(next: State<T>, finishedCondition: T.() -> Boolean, interruptCondition: (T.() -> Boolean)?, noMovementTimeoutMillis: Long): Traversal<T> =
         Traversal(next, finishedCondition, buildNodes(), interruptCondition, noMovementTimeoutMillis)
 
     /** A traversal with no `next`, driven inline with [Traversal.run]. */
-    fun build(finishedCondition: T.() -> Boolean): Traversal<T> = build(finishedCondition, null, 0L)
+    fun build(finishedCondition: T.() -> Boolean): Traversal<T> = build(finishedCondition, null, Traversal.NO_MOVEMENT_TIMEOUT_MILLIS)
 
     fun build(finishedCondition: T.() -> Boolean, noMovementTimeoutMillis: Long): Traversal<T> =
         build(finishedCondition, null, noMovementTimeoutMillis)
 
     fun build(finishedCondition: T.() -> Boolean, interruptCondition: (T.() -> Boolean)?): Traversal<T> =
-        build(finishedCondition, interruptCondition, 0L)
+        build(finishedCondition, interruptCondition, Traversal.NO_MOVEMENT_TIMEOUT_MILLIS)
 
     fun build(finishedCondition: T.() -> Boolean, interruptCondition: (T.() -> Boolean)?, noMovementTimeoutMillis: Long): Traversal<T> =
         Traversal(null, finishedCondition, buildNodes(), interruptCondition, noMovementTimeoutMillis)

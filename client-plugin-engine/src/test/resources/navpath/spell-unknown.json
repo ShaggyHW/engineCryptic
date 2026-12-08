@@ -1,4 +1,72 @@
-{"found":true,"cost":5000.0,"actions":[
-{"type":"spell","from":{"min":[3222,3218,0],"max":[3222,3218,0]},"to":{"min":[3100,3100,0],"max":[3100,3100,0]},"cost_ms":5000.0,
- "metadata":{"dst":1,"cost_ms":2000.0,"requirements":[999],"steps":[{"kind":"spell","id":99,"cost_ms":2000.0,"db_row":{"spell_id":9999,"dest_min_x":3099,"dest_max_x":3101,"dest_min_y":3099,"dest_max_y":3101,"dest_plane":0,"cost":2000.0,"next_node_type":null,"next_node_id":null,"requirements":"999"}}]}}
-]}
+{
+  "found": true,
+  "cost": 5000.0,
+  "actions": [
+    {
+      "type": "spell",
+      "from": {
+        "min": [
+          3222,
+          3218,
+          0
+        ],
+        "max": [
+          3222,
+          3218,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3100,
+          3100,
+          0
+        ],
+        "max": [
+          3100,
+          3100,
+          0
+        ]
+      },
+      "cost_ms": 5000.0,
+      "metadata": {
+        "dst": 1,
+        "cost_ms": 2000.0,
+        "requirements": [
+          999
+        ],
+        "steps": [
+          {
+            "kind": "spell",
+            "id": 99,
+            "cost_ms": 2000.0,
+            "db_row": {
+              "spell_id": 9999,
+              "dest_min_x": 3099,
+              "dest_max_x": 3101,
+              "dest_min_y": 3099,
+              "dest_max_y": 3101,
+              "dest_plane": 0,
+              "cost": 2000.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": "999"
+            }
+          }
+        ],
+        "db_row": {
+          "spell_id": 9999,
+          "dest_min_x": 3099,
+          "dest_max_x": 3101,
+          "dest_min_y": 3099,
+          "dest_max_y": 3101,
+          "dest_plane": 0,
+          "cost": 2000.0,
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": "999"
+        }
+      }
+    }
+  ]
+}

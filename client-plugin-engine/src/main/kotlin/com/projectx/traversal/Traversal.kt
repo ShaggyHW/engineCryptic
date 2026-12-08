@@ -20,14 +20,14 @@ open class Traversal<T : StateMachineScript<T>>(
     private var interruptedNext: State<T>? = null
 
     constructor(next: State<T>?, finishedCondition: T.() -> Boolean, nodes: TraversalNodeList) :
-        this(next, finishedCondition, nodes, null, 0L)
+        this(next, finishedCondition, nodes, null, NO_MOVEMENT_TIMEOUT_MILLIS)
 
     /** A traversal that also ends, as [TraversalOutcome.TIMED_OUT], when the player stands still that long on one node. */
     constructor(next: State<T>?, finishedCondition: T.() -> Boolean, nodes: TraversalNodeList, noMovementTimeoutMillis: Long) :
         this(next, finishedCondition, nodes, null, noMovementTimeoutMillis)
 
     constructor(next: State<T>?, finishedCondition: T.() -> Boolean, nodes: TraversalNodeList, interruptCondition: (T.() -> Boolean)?) :
-        this(next, finishedCondition, nodes, interruptCondition, 0L)
+        this(next, finishedCondition, nodes, interruptCondition, NO_MOVEMENT_TIMEOUT_MILLIS)
 
     /** Why the traversal stopped, or [TraversalOutcome.RUNNING] while it goes on. */
     val outcome: TraversalOutcome get() = driver.outcome
@@ -95,8 +95,9 @@ open class Traversal<T : StateMachineScript<T>>(
     companion object {
         const val MAX_REPATHS = TraversalDriver.MAX_REPATHS
 
-        /** The no-movement timeout of a traversal built from a planned route; a hand-built one has none unless given. */
-        const val ROUTE_NO_MOVEMENT_TIMEOUT_MILLIS = 15_000L
+        /** The no-movement timeout of a traversal, built by hand or from a planned route, unless another is given. */
+        const val NO_MOVEMENT_TIMEOUT_MILLIS = 15_000L
+        const val ROUTE_NO_MOVEMENT_TIMEOUT_MILLIS = NO_MOVEMENT_TIMEOUT_MILLIS
 
         fun <T : StateMachineScript<T>> traversal(next: State<T>, finishedCondition: T.() -> Boolean, init: TraversalBuilder<T>.() -> Unit): Traversal<T> =
             TraversalBuilder<T>().apply(init).build(next, finishedCondition)
@@ -113,7 +114,7 @@ open class Traversal<T : StateMachineScript<T>>(
             finishedCondition: T.() -> Boolean,
             interruptCondition: (T.() -> Boolean)?,
             init: TraversalBuilder<T>.() -> Unit,
-        ): Traversal<T> = TraversalBuilder<T>().apply(init).build(next, finishedCondition, interruptCondition, 0L)
+        ): Traversal<T> = TraversalBuilder<T>().apply(init).build(next, finishedCondition, interruptCondition, NO_MOVEMENT_TIMEOUT_MILLIS)
 
         fun <T : StateMachineScript<T>> traversal(
             next: State<T>,
@@ -137,7 +138,7 @@ open class Traversal<T : StateMachineScript<T>>(
             finishedCondition: T.() -> Boolean,
             interruptCondition: (T.() -> Boolean)?,
             init: TraversalBuilder<T>.() -> Unit,
-        ): Traversal<T> = TraversalBuilder<T>().apply(init).build(finishedCondition, interruptCondition, 0L)
+        ): Traversal<T> = TraversalBuilder<T>().apply(init).build(finishedCondition, interruptCondition, NO_MOVEMENT_TIMEOUT_MILLIS)
 
         fun <T : StateMachineScript<T>> traversal(
             finishedCondition: T.() -> Boolean,

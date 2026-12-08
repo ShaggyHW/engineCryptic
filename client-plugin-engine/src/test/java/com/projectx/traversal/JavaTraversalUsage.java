@@ -17,7 +17,6 @@ public final class JavaTraversalUsage {
     static TraversalNodeList toBank() {
         return JavaTraversal.nodes(b -> {
             b.useLodestone(Lodestone.VARROCK, null);
-            b.webWalk(3185, 3436, 0);
             b.path(3185, 3436, 3190, 3440, 0);
             b.walkExact(3190, 3440, 0);
             b.dive(3195, 3440, 0, true);

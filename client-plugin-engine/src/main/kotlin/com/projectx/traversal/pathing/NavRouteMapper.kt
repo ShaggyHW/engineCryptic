@@ -43,44 +43,41 @@ internal object NavRouteMapper {
         val ys = arrayListOf(start.y)
         val planes = arrayListOf(start.plane)
         val links = arrayListOf<WebLink?>(null)
-        val macros = arrayListOf<NavMacro?>(null)
 
         val last: Tile get() = Tile.of(xs.last(), ys.last(), planes.last())
 
-        fun walk(tile: Tile, macro: NavMacro? = null) {
+        fun walk(tile: Tile) {
             if (tile == last) return
             val from = last
             if (from.plane == tile.plane && from.getLongestDelta(tile) > 1) {
                 val steps = max(abs(tile.x - from.x), abs(tile.y - from.y))
                 for (k in 1 until steps) {
                     val t = k.toDouble() / steps
-                    add((from.x + (tile.x - from.x) * t).roundToInt(), (from.y + (tile.y - from.y) * t).roundToInt(), from.plane, null, macro)
+                    add((from.x + (tile.x - from.x) * t).roundToInt(), (from.y + (tile.y - from.y) * t).roundToInt(), from.plane, null)
                 }
             }
-            add(tile.x, tile.y, tile.plane, null, macro)
+            add(tile.x, tile.y, tile.plane, null)
         }
 
         /** A planned hop as the walk it covers: [walked] when the geometry gave one from [from], else the line. */
-        fun hop(from: Tile?, to: Tile, walked: List<Tile>, macro: NavMacro?) {
-            if (from != null && from.plane == last.plane) walk(from, macro)
-            if (walked.isNotEmpty() && from != null && last == from) walked.forEach { walk(it, macro) } else walk(to, macro)
+        fun hop(from: Tile?, to: Tile, walked: List<Tile>) {
+            if (from != null && from.plane == last.plane) walk(from)
+            if (walked.isNotEmpty() && from != null && last == from) walked.forEach { walk(it) } else walk(to)
         }
 
-        fun link(approach: Tile?, landing: Tile, link: WebLink, macro: NavMacro?) {
+        fun link(approach: Tile?, landing: Tile, link: WebLink) {
             if (approach != null && !link.isGlobal) walk(approach)
-            add(landing.x, landing.y, landing.plane, link, macro)
+            add(landing.x, landing.y, landing.plane, link)
         }
 
-        private fun add(x: Int, y: Int, plane: Int, link: WebLink?, macro: NavMacro?) {
+        private fun add(x: Int, y: Int, plane: Int, link: WebLink?) {
             xs += x
             ys += y
             planes += plane
             links += link
-            macros += macro
         }
 
         fun build(): WebPath = WebPath(xs.toIntArray(), ys.toIntArray(), planes.toIntArray(), links.toTypedArray())
-            .also { it.macros = macros.toTypedArray() }
     }
 
     var log: (String) -> Unit = ::println
@@ -98,16 +95,16 @@ internal object NavRouteMapper {
 
     private fun add(builder: Builder, step: Step) {
         when (step) {
-            is Step.Move -> builder.walk(step.tile, step.macro)
-            is Step.TileExact -> builder.walk(step.tile, step.macro)
-            is Step.Surge -> builder.hop(step.from, step.to, step.walked, step.macro)
-            is Step.Dive -> builder.hop(step.from, step.to, step.walked, step.macro)
-            is Step.FairyRing -> builder.link(step.from, step.to, fairyRing(step, builder.last), step.macro)
+            is Step.Move -> builder.walk(step.tile)
+            is Step.TileExact -> builder.walk(step.tile)
+            is Step.Surge -> builder.hop(step.from, step.to, step.walked)
+            is Step.Dive -> builder.hop(step.from, step.to, step.walked)
+            is Step.FairyRing -> builder.link(step.from, step.to, fairyRing(step, builder.last))
             is Step.Door -> door(builder, step)
             is Step.HasChain -> {
                 val landing = landingOf(step) ?: throw Refusal("a ${step.type} step with no landing")
                 val link = chained(step, step.from ?: builder.last, landing) ?: return
-                builder.link(step.from, landing, link, step.macro)
+                builder.link(step.from, landing, link)
             }
         }
     }
@@ -117,12 +114,12 @@ internal object NavRouteMapper {
         val landing = landingOf(step)
         if (step.realIdClosed == null && step.realIdOpen == null || step.tileInside == null || step.tileOutside == null) {
             val target = (if (step.direction == "OUT") step.tileOutside else step.tileInside) ?: landing ?: return
-            step.from?.let { builder.walk(it, step.macro) }
-            builder.walk(target, step.macro)
+            step.from?.let { builder.walk(it) }
+            builder.walk(target)
             return
         }
         val link = chained(step, step.from ?: builder.last, landing ?: return) ?: return
-        builder.link(step.from, landing, link, step.macro)
+        builder.link(step.from, landing, link)
     }
 
     private fun landingOf(step: Step.HasChain): Tile? {
@@ -229,6 +226,8 @@ internal object NavRouteMapper {
             is Step.Dive -> WebWalkStep(step.to, false)
             is Step.Move -> throw Refusal("a move inside a chain")
             is Step.FairyRing -> WebNestedStep(fairyRing(step, step.from ?: step.to))
+            // A lodestone's own row comes back as the first child of its chain: nothing more to describe.
+            is Step.Lodestone -> null
             is Step.HasChain -> nested(step)
         }
     }

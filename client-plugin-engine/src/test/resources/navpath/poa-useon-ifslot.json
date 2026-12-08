@@ -1,9 +1,240 @@
-{"found":true,"cost":30000.0,"length_tiles":1,"duration_ms":2,"duration_us":2000,"actions":[
-{"type":"poa_item","from":{"min":[3000,3000,0],"max":[3000,3000,0]},"to":{"min":[2900,3400,0],"max":[2900,3400,0]},"cost_ms":9000.0,
- "metadata":{"kind":"poa_item","first_id":4,"steps":[{"kind":"poa_item","id":4,"cost_ms":9000.0,"db_row":{"item_id":44542,"action":"Teleport","action2":"Games necklace","action3":"Burthorpe","dest_min_x":2898,"dest_max_x":2902,"dest_min_y":3398,"dest_max_y":3402,"dest_plane":0,"cost":9000.0,"requirements":"131"}}],"requirements":[131]}},
-{"type":"use_on","from":{"min":[2900,3400,0],"max":[2900,3400,0]},"to":{"min":[2900,9800,0],"max":[2900,9800,0]},"cost_ms":3000.0,"node":{"type":"use_on","id":2},
- "metadata":{"kind":"use_on","first_id":2,"steps":[{"kind":"use_on","id":2,"cost_ms":3000.0,"db_row":{"item_id":954,"object_id":2622,"dest_min_x":2899,"dest_max_x":2901,"dest_min_y":9799,"dest_max_y":9801,"dest_plane":0,"orig_min_x":2899,"orig_max_x":2901,"orig_min_y":3399,"orig_max_y":3401,"orig_plane":0,"cost":3000.0,"next_node_type":null,"next_node_id":null,"requirements":null}}],"requirements":[]}},
-{"type":"ifslot","from":{"min":[2900,9800,0],"max":[2900,9800,0]},"to":{"min":[3300,3300,0],"max":[3300,3300,0]},"cost_ms":5000.0,"node":{"type":"ifslot","id":30},
- "metadata":{"kind":"ifslot","first_id":30,"steps":[{"kind":"ifslot","id":30,"cost_ms":5000.0,"db_row":{"interface_id":1092,"component_id":21,"slot_id":-1,"click_id":1,"dest_min_x":3298,"dest_max_x":3302,"dest_min_y":3298,"dest_max_y":3302,"dest_plane":0,"cost":5000.0,"next_node_type":null,"next_node_id":null,"requirements":null}}],"requirements":[]}},
-{"type":"tile_exact","to":[3301,3300,0],"minimap":false}
-]}
+{
+  "found": true,
+  "cost": 30000.0,
+  "length_tiles": 1,
+  "duration_ms": 2,
+  "duration_us": 2000,
+  "actions": [
+    {
+      "type": "poa_item",
+      "from": {
+        "min": [
+          3000,
+          3000,
+          0
+        ],
+        "max": [
+          3000,
+          3000,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          2900,
+          3400,
+          0
+        ],
+        "max": [
+          2900,
+          3400,
+          0
+        ]
+      },
+      "cost_ms": 9000.0,
+      "metadata": {
+        "kind": "poa_item",
+        "first_id": 4,
+        "steps": [
+          {
+            "kind": "poa_item",
+            "id": 4,
+            "cost_ms": 9000.0,
+            "db_row": {
+              "item_id": 44542,
+              "action": "Teleport",
+              "action2": "Games necklace",
+              "action3": "Burthorpe",
+              "dest_min_x": 2898,
+              "dest_max_x": 2902,
+              "dest_min_y": 3398,
+              "dest_max_y": 3402,
+              "dest_plane": 0,
+              "cost": 9000.0,
+              "requirements": "131"
+            }
+          }
+        ],
+        "requirements": [
+          131
+        ],
+        "db_row": {
+          "item_id": 44542,
+          "action": "Teleport",
+          "action2": "Games necklace",
+          "action3": "Burthorpe",
+          "dest_min_x": 2898,
+          "dest_max_x": 2902,
+          "dest_min_y": 3398,
+          "dest_max_y": 3402,
+          "dest_plane": 0,
+          "cost": 9000.0,
+          "requirements": "131"
+        }
+      }
+    },
+    {
+      "type": "use_on",
+      "from": {
+        "min": [
+          2900,
+          3400,
+          0
+        ],
+        "max": [
+          2900,
+          3400,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          2900,
+          9800,
+          0
+        ],
+        "max": [
+          2900,
+          9800,
+          0
+        ]
+      },
+      "cost_ms": 3000.0,
+      "node": {
+        "type": "use_on",
+        "id": 2
+      },
+      "metadata": {
+        "kind": "use_on",
+        "first_id": 2,
+        "steps": [
+          {
+            "kind": "use_on",
+            "id": 2,
+            "cost_ms": 3000.0,
+            "db_row": {
+              "item_id": 954,
+              "object_id": 2622,
+              "dest_min_x": 2899,
+              "dest_max_x": 2901,
+              "dest_min_y": 9799,
+              "dest_max_y": 9801,
+              "dest_plane": 0,
+              "orig_min_x": 2899,
+              "orig_max_x": 2901,
+              "orig_min_y": 3399,
+              "orig_max_y": 3401,
+              "orig_plane": 0,
+              "cost": 3000.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [],
+        "db_row": {
+          "item_id": 954,
+          "object_id": 2622,
+          "dest_min_x": 2899,
+          "dest_max_x": 2901,
+          "dest_min_y": 9799,
+          "dest_max_y": 9801,
+          "dest_plane": 0,
+          "orig_min_x": 2899,
+          "orig_max_x": 2901,
+          "orig_min_y": 3399,
+          "orig_max_y": 3401,
+          "orig_plane": 0,
+          "cost": 3000.0,
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": null
+        }
+      }
+    },
+    {
+      "type": "ifslot",
+      "from": {
+        "min": [
+          2900,
+          9800,
+          0
+        ],
+        "max": [
+          2900,
+          9800,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          3300,
+          3300,
+          0
+        ],
+        "max": [
+          3300,
+          3300,
+          0
+        ]
+      },
+      "cost_ms": 5000.0,
+      "node": {
+        "type": "ifslot",
+        "id": 30
+      },
+      "metadata": {
+        "kind": "ifslot",
+        "first_id": 30,
+        "steps": [
+          {
+            "kind": "ifslot",
+            "id": 30,
+            "cost_ms": 5000.0,
+            "db_row": {
+              "interface_id": 1092,
+              "component_id": 21,
+              "slot_id": -1,
+              "click_id": 1,
+              "dest_min_x": 3298,
+              "dest_max_x": 3302,
+              "dest_min_y": 3298,
+              "dest_max_y": 3302,
+              "dest_plane": 0,
+              "cost": 5000.0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "requirements": [],
+        "db_row": {
+          "interface_id": 1092,
+          "component_id": 21,
+          "slot_id": -1,
+          "click_id": 1,
+          "dest_min_x": 3298,
+          "dest_max_x": 3302,
+          "dest_min_y": 3298,
+          "dest_max_y": 3302,
+          "dest_plane": 0,
+          "cost": 5000.0,
+          "next_node_type": null,
+          "next_node_id": null,
+          "requirements": null
+        }
+      }
+    },
+    {
+      "type": "tile_exact",
+      "to": [
+        3301,
+        3300,
+        0
+      ],
+      "minimap": false
+    }
+  ]
+}

@@ -65,11 +65,39 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
     private var refusal: String? = null
     private var nextRefusalCheck = 0L
 
+    /** The pending hop is a Dive sent just after an Escape: the Surge after it would go back. */
+    private var diveAfterEscape = false
+
+    /** Until then no Surge goes by the last step: the dive just landed was sent just after an Escape. */
+    @Volatile
+    var surgeBackUntil = 0L
+
+    /** When the walk on may be clicked after the pending escape (wall-clock ms); [Long.MAX_VALUE]: at its landing. */
+    @Volatile
+    var escapeWalkOnAt = Long.MAX_VALUE
+
+    /** The pending surge's / escape's START varps at its send ([SurgeCharges.starts]); null when not taken. */
+    private var pendingStarts: IntArray? = null
+
     val pending: Boolean get() = kind != null
 
-    /** A hop of [kind] was just cast from [castFrom]; the walker has already marked the ability spent. */
-    fun begin(kind: String, castFrom: Tile?, predicted: Tile?, direction: Direction?, aim: Tile?, probeEdge: Long) {
+    /**
+     * A hop of [kind] was just cast from [castFrom]; the walker has already marked the ability spent. [fresh]: a send of
+     * its own, whose START varps are taken so a cast that never went is told from them (a pair's second is not).
+     */
+    fun begin(kind: String, castFrom: Tile?, predicted: Tile?, direction: Direction?, aim: Tile?, probeEdge: Long, fresh: Boolean = true) {
         from = castFrom
+        val now = System.currentTimeMillis()
+        diveAfterEscape = kind == HopExplainer.DIVE && EscapeRules.diveFacesBack(now, HopCharges.escapeSentAt)
+        if (diveAfterEscape) HopCharges.backDiveAt = now
+        escapeWalkOnAt = Long.MAX_VALUE
+        if (kind == HopExplainer.ESCAPE) EscapeRules.escapeLandingUntil = 0
+        val charged = when (kind) {
+            HopExplainer.SURGE -> SurgeCharges.Hop.SURGE
+            HopExplainer.ESCAPE -> SurgeCharges.Hop.ESCAPE
+            else -> null
+        }
+        pendingStarts = if (fresh && charged != null) SurgeCharges.starts(charged) else null
         fireTiles = emptyList()
         fireLandings = emptyList()
         tickMs = TraversalSupport.msIntoTick()
@@ -152,13 +180,25 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
             return
         }
         val now = System.currentTimeMillis()
+        val start0 = from
+        if (landedLocked(server) && start0 != null && (server.plane != start0.plane || server.getLongestDelta(start0) > TELEPORTED_TILES)) {
+            // Further than any hop: something else moved the player (an object's exit, a teleport) before the landing was seen.
+            println("[$owner] client $pendingKind predicted $predicted: the player was moved to $server by something else before its landing was seen - not recorded")
+            ServerWalk.shared.hopSettled(null, null)
+            record = null
+            probe = false
+            chainAfterDive = false
+            chainAfterSurge = false
+            kind = null
+            return
+        }
         when {
             landedLocked(server) -> {
                 val start = from
                 var hopDirection: Direction? = null
                 if (start != null && start != server) {
-                    hopDirection = HopModel.facing(server.x - start.x, server.y - start.y)
-                    heading.hopLanded(start, server, hopDirection)
+                    if (diveAfterEscape) surgeBackUntil = now + EscapeRules.SURGE_BACK_HOLD_MS
+                    hopDirection = heading.hopLanded(start, server, HopModel.facing(server.x - start.x, server.y - start.y), pendingKind == HopExplainer.ESCAPE)
                 }
                 ServerWalk.shared.hopSettled(server, hopDirection)
                 hopLandedAt = now
@@ -193,7 +233,11 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
                 record?.finish(null, HopExplainer.NO_CAST)
                 record = null
                 probe = false
-                if (pendingKind == HopExplainer.SURGE) HopCharges.surgeSpent = false else HopCharges.diveSpent = false
+                when (pendingKind) {
+                    HopExplainer.SURGE -> HopCharges.surgeSpent = false
+                    HopExplainer.ESCAPE -> HopCharges.escapeSpent = false
+                    else -> HopCharges.diveSpent = false
+                }
                 missedFrom = server
                 missedAt = now
                 kind = null
@@ -217,7 +261,11 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
                 val rec = record
                 if (rec != null) {
                     val refused = RecentChat.findSince(if (pendingKind == HopExplainer.DIVE) DIVE_REFUSED_MSG else SURGE_REFUSED_MSG, at)
-                    val spent = if (pendingKind == HopExplainer.SURGE) !Ability.SURGE.offCdIgnoreGCD else !diveReadoutReady()
+                    val spent = when (pendingKind) {
+                        HopExplainer.SURGE -> !Ability.SURGE.offCdIgnoreGCD
+                        HopExplainer.ESCAPE -> !Ability.ESCAPE.offCdIgnoreGCD
+                        else -> !diveReadoutReady()
+                    }
                     when {
                         refused == null && spent -> rec.finish(server, HopExplainer.LANDED)
                         refused == null -> rec.finish(null, HopExplainer.NO_CAST)
@@ -230,6 +278,7 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
                 // No hop, and the readout never left "ready": the cast did not happen, so the ability is not spent.
                 if (pendingKind == HopExplainer.SURGE && Ability.SURGE.offCdIgnoreGCD) HopCharges.surgeSpent = false
                 if (pendingKind == HopExplainer.DIVE && diveReadoutReady()) HopCharges.diveSpent = false
+                if (pendingKind == HopExplainer.ESCAPE && Ability.ESCAPE.offCdIgnoreGCD) HopCharges.escapeSpent = false
                 kind = null
             }
         }
@@ -250,6 +299,8 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
             (mid == null || server.plane != mid.plane || server.getLongestDelta(end) < server.getLongestDelta(mid))
         if (oneTick) {
             val direction = if (mid == null || mid == server) null else HopModel.facing(server.x - mid.x, server.y - mid.y)
+            // Escape -> Dive in one tick: a Surge after the dive would go back.
+            if (first == HopExplainer.ESCAPE) surgeBackUntil = now + EscapeRules.SURGE_BACK_HOLD_MS
             if (direction != null && mid != null) heading.hopLanded(mid, server, direction)
             ServerWalk.shared.hopSettled(server, direction)
             hopLandedAt = now
@@ -273,8 +324,7 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
         val start = from
         var hopDirection: Direction? = null
         if (start != null && start != server) {
-            hopDirection = HopModel.facing(server.x - start.x, server.y - start.y)
-            heading.hopLanded(start, server, hopDirection)
+            hopDirection = heading.hopLanded(start, server, HopModel.facing(server.x - start.x, server.y - start.y), first == HopExplainer.ESCAPE)
         }
         ServerWalk.shared.hopSettled(server, hopDirection)
         hopLandedAt = now
@@ -291,7 +341,7 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
         val next = if (surge) MovePrediction.surgeLanding(server, d) else aim?.let { MovePrediction.diveLanding(server, it) }
         clearPair()
         kind = null
-        begin(second, server, next ?: server, if (surge) d else null, if (surge) null else aim, -1)
+        begin(second, server, next ?: server, if (surge) d else null, if (surge) null else aim, -1, fresh = false)
     }
 
     /**
@@ -351,10 +401,17 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
         return now - spentSeenAt >= SHORT_DIVE_SETTLE_MS
     }
 
-    /** The readout still says "ready": the cast never went. Unknown (false) for a surge with a second charge. */
+    /**
+     * The readout still says "ready": the cast never went. With a second charge the readout stays "ready", but every
+     * real cast stamps one of the hop's START varps, so both unchanged since the send means it never went.
+     */
     private fun castNeverStarted(pendingKind: String): Boolean {
-        if (pendingKind == HopExplainer.SURGE) return !HopCharges.doubleSurge() && Ability.SURGE.offCdIgnoreGCD
-        return diveReadoutReady()
+        val starts = pendingStarts
+        return when (pendingKind) {
+            HopExplainer.SURGE -> if (!HopCharges.doubleSurge()) Ability.SURGE.offCdIgnoreGCD else starts != null && starts.contentEquals(SurgeCharges.starts(SurgeCharges.Hop.SURGE))
+            HopExplainer.ESCAPE -> if (!HopCharges.doubleEscape()) Ability.ESCAPE.offCdIgnoreGCD else starts != null && starts.contentEquals(SurgeCharges.starts(SurgeCharges.Hop.ESCAPE))
+            else -> diveReadoutReady()
+        }
     }
 
     private fun diveReadoutReady(): Boolean = Ability.DIVE.offCdIgnoreGCD && Ability.BLADED_DIVE.offCdIgnoreGCD
@@ -412,6 +469,9 @@ internal class HopFlight(val owner: String, private val heading: HeadingTrack) {
 
         /** A dive whose cooldown has shown this long with no jump went short into a wall: settled where the player stands. */
         const val SHORT_DIVE_SETTLE_MS = 1_200L
+
+        /** A move this far between two observations is no hop (a teleport, an object's exit): not its landing. */
+        const val TELEPORTED_TILES = HopModel.DIVE_RANGE + 6
 
         /** How long the player stands on a dive's landing for its chained surge before walking on. */
         const val CHAIN_WAIT_MS = 1_200L

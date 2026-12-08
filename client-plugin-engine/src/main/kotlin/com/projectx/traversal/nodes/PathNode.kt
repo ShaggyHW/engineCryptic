@@ -16,19 +16,30 @@ import kotlin.math.min
  * A walk from [start] to [end]; over [tiles] when the route already gave them, so no route is asked for. With a trusted
  * live map the clicks come from [RouteWalker], like [ChebychevNode]'s, with the hops [abilities] allow.
  */
-class PathNode(
+class PathNode private constructor(
     val start: Tile,
     val end: Tile,
-    val reached: (() -> Boolean)? = null,
-    tiles: List<Tile>? = null,
-    val abilities: ClientAbilities = ClientAbilities.NONE,
+    val reached: (() -> Boolean)?,
+    tiles: List<Tile>?,
+    val abilities: ClientAbilities,
+    copiedRoute: Route?,
 ) : TraversalNode(), WalkEquivalent {
+    constructor(
+        start: Tile,
+        end: Tile,
+        reached: (() -> Boolean)? = null,
+        tiles: List<Tile>? = null,
+        abilities: ClientAbilities = ClientAbilities.NONE,
+    ) : this(start, end, reached, tiles, abilities, null)
+
     @Deprecated("The shipped signature, kept for scripts built against it.", level = DeprecationLevel.HIDDEN)
-    constructor(start: Tile, end: Tile, reached: (() -> Boolean)? = null) : this(start, end, reached, null, ClientAbilities.NONE)
+    constructor(start: Tile, end: Tile, reached: (() -> Boolean)? = null) : this(start, end, reached, null, ClientAbilities.NONE, null)
 
     private val tiles: List<Tile>? = tiles?.takeIf { it.isNotEmpty() }?.toList()
-    private var route: Route =
-        if (this.tiles != null) Route(ArrayDeque(), alternative = false, success = true, distance = 0) else routeToTile(start, end)
+
+    // A copy takes the route as it stands rather than asking for it again.
+    private var route: Route = copiedRoute
+        ?: if (this.tiles != null) Route(ArrayDeque(), alternative = false, success = true, distance = 0) else routeToTile(start, end)
     private var nextClick = 0L
     private var lastClick: Tile? = null
     private val walker = RouteWalker("PathNode", abilities)
@@ -98,7 +109,7 @@ class PathNode(
 
     override fun passableNow(): Boolean = true
 
-    override fun copy(): TraversalNode = PathNode(start, end, null, tiles, abilities).also { it.route = this.route }
+    override fun copy(): TraversalNode = PathNode(start, end, null, tiles, abilities, route)
 
     override fun toString(): String = "[Path $start -> $end]"
 

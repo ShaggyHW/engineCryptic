@@ -1,10 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import org.sqlite.SQLiteDataSource
 import java.time.Instant
-
-buildscript {
-    dependencies { classpath(libs.sqlite.jdbc) }
-}
 
 plugins {
     application
@@ -259,27 +254,6 @@ val engineBuildStamp by tasks.registering {
     }
 }
 
-// The var keys upstream's map gates its rows on, read from that map, so RequirementsBuilder values every one of them.
-val navpathRequirementKeys by tasks.registering {
-    val map = rootProject.layout.projectDirectory.file("navpath/worldReachableTiles.db")
-    val keys = layout.buildDirectory.file("generated/navpath/navpath/requirement-var-keys.txt")
-    inputs.file(map)
-    outputs.file(keys)
-    doLast {
-        val source = SQLiteDataSource().apply { url = "jdbc:sqlite:file:${map.asFile.absolutePath}?immutable=1" }
-        val found = source.connection.use { db ->
-            db.createStatement().executeQuery(
-                "SELECT DISTINCT key FROM teleports_requirements WHERE key LIKE 'varbit\\_%' ESCAPE '\\' OR key LIKE 'varp\\_%' ESCAPE '\\' ORDER BY key",
-            ).use { rows -> generateSequence { if (rows.next()) rows.getString(1).trim() else null }.toList() }
-        }
-        check(found.isNotEmpty()) { "no var requirement keys in ${map.asFile}" }
-        keys.get().asFile.apply {
-            parentFile.mkdirs()
-            writeText(found.joinToString("\n", postfix = "\n"))
-        }
-    }
-}
-
 // Map rows for an area upstream's navpath map lacks, from the game cache: -Pseed=x,y,plane -Pout=file.csv
 tasks.register<JavaExec>("navpathTiles") {
     group = "navpath"
@@ -292,7 +266,6 @@ tasks.register<JavaExec>("navpathTiles") {
 }
 
 tasks.processResources {
-    dependsOn(engineBuildStamp, navpathRequirementKeys)
+    dependsOn(engineBuildStamp)
     from(engineBuildStamp.map { it.outputs.files.singleFile })
-    from(layout.buildDirectory.dir("generated/navpath"))
 }

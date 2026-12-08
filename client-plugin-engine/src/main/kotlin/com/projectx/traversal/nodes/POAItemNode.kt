@@ -127,9 +127,15 @@ class POAItemNode(
 
     private fun resolveItem(): Item? = backpackItem() ?: wornItem()
 
-    private fun backpackItem(): Item? = runCatching { inventory.firstOrNull { it.id == itemId } }.getOrNull()
+    /** The row's id or a variant of it ([ItemVariants]): any arm guards tier for a tier-3 row. */
+    private fun backpackItem(): Item? = runCatching { inventory.firstOrNull(::isRowItem) }.getOrNull()
 
-    private fun wornItem(): Item? = runCatching { equipment.firstOrNull { it.id == itemId } }.getOrNull()
+    private fun wornItem(): Item? = runCatching { equipment.firstOrNull(::isRowItem) }.getOrNull()
+
+    private fun isRowItem(item: Item): Boolean = item.id >= 0 && ItemVariants.matches(itemId, item.id)
+
+    /** True when this step could use [item]: asked before swapping a worn item off ([ItemNode.couldUse]). */
+    fun couldUse(item: Item?): Boolean = item != null && isRowItem(item)
 
     private fun selectFirstMenuOption(target: String): Boolean {
         if (AbyssPassage.isPassage(itemId)) selectAbyssPassageSlot(target)?.let { return it }

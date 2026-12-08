@@ -1,5 +1,6 @@
 package com.projectx.traversal.nodes
 
+import com.projectx.pathfinder.WalkField
 import com.projectx.pathfinder.WalkMap
 import com.projectx.traversal.local.LocalNav
 import world.gregs.voidps.type.Tile
@@ -53,10 +54,33 @@ internal object RoutePicks {
         }
         val atEnd = nearest == route.size - 1 && best <= (if (exactEnd) 0 else 1)
         return when {
-            onRoute >= 0 -> Pick(route[onRoute], onRoute, nearest, true, atEnd)
-            anyReachable >= 0 -> Pick(route[anyReachable], anyReachable, nearest, false, atEnd)
+            onRoute >= 0 -> Pick(endClick(route, onRoute, field), onRoute, nearest, true, atEnd)
+            anyReachable >= 0 -> Pick(endClick(route, anyReachable, field), anyReachable, nearest, false, atEnd)
             else -> Pick(null, -1, nearest, false, atEnd)
         }
+    }
+
+    /**
+     * The tile to click for route index [i]: the route's own tile, except its last tile when that lies in the walk's
+     * arrival area ([HopRules.arrivalTiles]): then the area's tile fewest walking steps from the player ([field], rooted
+     * there), so the server walks straight in rather than along the area's edge. Ties keep the route's tile.
+     */
+    fun endClick(route: List<Tile>, i: Int, field: WalkField): Tile {
+        val end = route[i]
+        if (i != route.size - 1) return end
+        val tiles = HopRules.arrivalTiles(end)
+        if (tiles == null || tiles.size > HopRules.ARRIVAL_AIM_MAX_TILES) return end
+        var bestSteps = field.distanceTo(end)
+        if (bestSteps < 0) return end
+        var best = end
+        for (t in tiles) {
+            val d = field.distanceTo(t)
+            if (d in 0 until bestSteps) {
+                bestSteps = d
+                best = t
+            }
+        }
+        return best
     }
 
     /**
@@ -74,11 +98,29 @@ internal object RoutePicks {
      * and the server walks it from the landing. [before] (from the cast tile) with no prediction or nothing to click from
      * the landing; null when the landing is the route's end.
      */
-    fun clickAfterHop(route: List<Tile>, before: Pick?, landing: Tile?, stepLimit: Int, progress: Int, exactEnd: Boolean): Pick? {
+    fun clickAfterHop(route: List<Tile>, before: Pick?, landing: Tile?, stepLimit: Int, progress: Int, exactEnd: Boolean, here: Tile? = null): Pick? {
         if (landing == null || before?.tile == null) return before
         val after = choose(route, landing, stepLimit, progress, exactEnd) ?: return before
         if (after.tile == null) return if (after.atEnd) null else before
-        return after
+        return withinClickReach(route, after, here)
+    }
+
+    /** How far from the player's drawn tile a walk click is sent (farther ones are refused). */
+    const val WALK_CLICK_REACH = 40
+
+    /**
+     * [p], or when it is beyond [WALK_CLICK_REACH] of [here] (the player's drawn tile) the furthest route tile before it
+     * that is within it. Planned from a hop's landing, the pick can be out of reach until the hop lands, and the walk
+     * click was refused pass after pass.
+     */
+    fun withinClickReach(route: List<Tile>, p: Pick?, here: Tile?): Pick? {
+        val tile = p?.tile
+        if (here == null || tile == null || !p.onRoute || here.withinDistance(tile, WALK_CLICK_REACH)) return p
+        for (j in minOf(p.index, route.size) - 1 downTo p.nearestIndex + 1) {
+            val t = route[j]
+            if (here.withinDistance(t, WALK_CLICK_REACH)) return Pick(t, j, p.nearestIndex, true, false)
+        }
+        return p
     }
 
     /**

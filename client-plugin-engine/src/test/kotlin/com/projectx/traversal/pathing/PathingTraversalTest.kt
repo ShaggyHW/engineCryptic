@@ -88,31 +88,6 @@ class PathingTraversalTest {
     }
 
     @Test
-    fun `action nodes carry their edge, walks none, and only actions give up their edge`() {
-        val macro = NavMacro("object", 7)
-        val steps = listOf(
-            Step.Move(Tile.of(3200, 3200, 0)),
-            Step.Loc(1, null, "Climb-up", 10, null, NavArea(3201, 3200, 3201, 3200, 0), macro = macro),
-        )
-        val nodes = all(TraversalBuilder<Nothing>().also { PathingTraversal.mapSteps(steps, it, NavOptions()) }.buildNodes())
-        val walk = nodes.first()
-        val obj = assertIs<ObjectNode>(nodes.last())
-        assertNull(walk.navMacro)
-        assertEquals(macro, obj.navMacro)
-        assertEquals(macro, TraversalNodeList(obj).copy().head.navMacro)
-        assertTrue(PathingTraversal.gaveUp(obj))
-        assertFalse(PathingTraversal.gaveUp(walk))
-    }
-
-    @Test
-    fun `a door node gives up its edge though it walks`() {
-        val door = Step.Door("IN", DoorInfo(realIdClosed = 3), Tile.of(3200, 3201, 0), Tile.of(3200, 3200, 0), macro = NavMacro("door", 1))
-        val node = TraversalBuilder<Nothing>().also { PathingTraversal.mapSteps(listOf(door), it, NavOptions()) }.buildNodes().head
-        assertIs<DoorNode>(node)
-        assertTrue(PathingTraversal.gaveUp(node))
-    }
-
-    @Test
     fun `the tail walks on to the goal only when the route stops short of it`() = runBlocking {
         val goal = Tile.of(3205, 3200, 0)
         val short = routed(goal, """{"found":true,"cost":1.0,"actions":[{"type":"move","to":[3201,3200,0]},{"type":"move","to":[3203,3200,0]}]}""")
@@ -124,9 +99,9 @@ class PathingTraversalTest {
     }
 
     @Test
-    fun `no route is a failure of its own`() = runBlocking {
+    fun `no route leaves nothing to build`() = runBlocking {
         val failure = runCatching { routed(Tile.of(3205, 3200, 0), """{"found":false,"actions":[]}""") }.exceptionOrNull()
-        assertIs<PathingTraversal.NoRouteException>(failure)
+        assertIs<IllegalArgumentException>(failure)
     }
 
     private suspend fun routed(goal: Tile, answer: String): PathingTraversal.Routed {
@@ -146,7 +121,7 @@ class PathingTraversalTest {
             useItems = false
             seed = 1
         }
-        return PathingTraversal.routeNodes<Nothing>(TestScript(), options, null, emptySet()) { _, _ -> }
+        return PathingTraversal.routeNodes<Nothing>(TestScript(), options, null) { _, _ -> }
     }
 
     private fun all(list: TraversalNodeList): List<TraversalNode> = generateSequence(list.head) { it.next }.toList()

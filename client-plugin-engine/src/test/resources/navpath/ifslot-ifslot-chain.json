@@ -1,11 +1,105 @@
-{"found": true, "cost": 4200.0, "actions": [
-  {"type": "move", "to": [3222, 3218, 0], "cost_ms": 300.0},
-  {"type": "ifslot", "from": {"min": [3222, 3218, 0], "max": [3222, 3218, 0]}, "to": {"min": [2460, 3444, 0], "max": [2462, 3446, 0]}, "cost_ms": 3900.0,
-   "node": {"type": "ifslot", "id": 40},
-   "metadata": {"kind": "ifslot", "first_id": 40, "steps": [
-     {"kind": "ifslot", "id": 40, "cost_ms": 1800.0, "db_row": {"interface_id": 1145, "component_id": 123, "slot_id": -1, "click_id": 1,
-       "dest_min_x": 2460, "dest_max_x": 2462, "dest_min_y": 3444, "dest_max_y": 3446, "dest_plane": 0, "next_node_type": "ifslot", "next_node_id": 41, "requirements": null}},
-     {"kind": "ifslot", "id": 41, "cost_ms": 2100.0, "db_row": {"interface_id": 1188, "component_id": 8, "slot_id": -1, "click_id": 0,
-       "dest_min_x": 2460, "dest_max_x": 2462, "dest_min_y": 3444, "dest_max_y": 3446, "dest_plane": 0, "next_node_type": null, "next_node_id": null, "requirements": null}}
-   ]}}
-]}
+{
+  "found": true,
+  "cost": 4200.0,
+  "actions": [
+    {
+      "type": "move",
+      "to": [
+        3222,
+        3218,
+        0
+      ],
+      "cost_ms": 300.0
+    },
+    {
+      "type": "ifslot",
+      "from": {
+        "min": [
+          3222,
+          3218,
+          0
+        ],
+        "max": [
+          3222,
+          3218,
+          0
+        ]
+      },
+      "to": {
+        "min": [
+          2460,
+          3444,
+          0
+        ],
+        "max": [
+          2462,
+          3446,
+          0
+        ]
+      },
+      "cost_ms": 3900.0,
+      "node": {
+        "type": "ifslot",
+        "id": 40
+      },
+      "metadata": {
+        "kind": "ifslot",
+        "first_id": 40,
+        "steps": [
+          {
+            "kind": "ifslot",
+            "id": 40,
+            "cost_ms": 1800.0,
+            "db_row": {
+              "interface_id": 1145,
+              "component_id": 123,
+              "slot_id": -1,
+              "click_id": 1,
+              "dest_min_x": 2460,
+              "dest_max_x": 2462,
+              "dest_min_y": 3444,
+              "dest_max_y": 3446,
+              "dest_plane": 0,
+              "next_node_type": "ifslot",
+              "next_node_id": 41,
+              "requirements": null
+            }
+          },
+          {
+            "kind": "ifslot",
+            "id": 41,
+            "cost_ms": 2100.0,
+            "db_row": {
+              "interface_id": 1188,
+              "component_id": 8,
+              "slot_id": -1,
+              "click_id": 0,
+              "dest_min_x": 2460,
+              "dest_max_x": 2462,
+              "dest_min_y": 3444,
+              "dest_max_y": 3446,
+              "dest_plane": 0,
+              "next_node_type": null,
+              "next_node_id": null,
+              "requirements": null
+            }
+          }
+        ],
+        "db_row": {
+          "interface_id": 1145,
+          "component_id": 123,
+          "slot_id": -1,
+          "click_id": 1,
+          "dest_min_x": 2460,
+          "dest_max_x": 2462,
+          "dest_min_y": 3444,
+          "dest_max_y": 3446,
+          "dest_plane": 0,
+          "next_node_type": "ifslot",
+          "next_node_id": 41,
+          "requirements": null
+        }
+      }
+    }
+  ]
+}

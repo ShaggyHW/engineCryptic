@@ -140,22 +140,24 @@ class HopScheduleMapTest {
         val landing = MovePrediction.surgeLanding(from, 90.0)
         val gain = RouteProgress.gain(from, landing, eight.last())
         assertEquals(2, HopRules.endSteps(eight, landing))
-        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(eight, 0, from, landing))
+        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(eight, 0, landing))
         assertTrue(gain >= HopRules.SURGE_END_MIN_GAIN && gain < HopRules.SURGE_MIN_GAIN)
-        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(eight.subList(0, 8), 0, from, landing))
-        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(line(20..60, 100), 0, from, landing))
-        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(line(20..33, 100), 0, from, landing))
-        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(line(20..35, 100), 0, from, landing))
+        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(eight.subList(0, 8), 0, landing), "3 past")
+        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(eight.subList(0, 7), 0, landing), "4 past")
+        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(eight.subList(0, 6), 0, landing), "5 past")
+        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(line(20..60, 100), 0, landing))
+        assertEquals(HopRules.SURGE_END_MIN_GAIN, HopRules.surgeNeed(line(20..33, 100), 0, landing))
+        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(line(20..35, 100), 0, landing))
 
         val walled = LiveMapFixture()
         for (y in 90..110) walled.wallEast(28, y, projectile = false)
         walled.install()
-        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(eight, 0, from, t(30, 100)))
+        assertEquals(HopRules.SURGE_MIN_GAIN, HopRules.surgeNeed(eight, 0, t(30, 100)))
 
         LiveMapFixture().block(31, 100).block(31, 99).block(31, 101).install()
         val round = line(20..32, 100)
         val back = HopRules.endSteps(round, landing)
-        assertEquals(back <= HopRules.SURGE_END_SHORT_MAX, HopRules.surgeNeed(round, 0, from, landing) == HopRules.SURGE_END_MIN_GAIN, "round a block: $back")
+        assertEquals(back <= HopRules.SURGE_END_SHORT_MAX, HopRules.surgeNeed(round, 0, landing) == HopRules.SURGE_END_MIN_GAIN, "round a block: $back")
     }
 
     @Test

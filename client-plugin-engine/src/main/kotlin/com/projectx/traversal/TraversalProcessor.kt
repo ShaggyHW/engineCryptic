@@ -18,7 +18,7 @@ import java.util.concurrent.locks.ReentrantLock
  */
 class TraversalProcessor<T : StateMachineScript<T>> internal constructor(internal val core: NodeListProcessor) {
 
-    constructor(finishedCondition: T.() -> Boolean, nodes: TraversalNodeList) : this(finishedCondition, null, nodes, 0L)
+    constructor(finishedCondition: T.() -> Boolean, nodes: TraversalNodeList) : this(finishedCondition, null, nodes, Traversal.NO_MOVEMENT_TIMEOUT_MILLIS)
 
     constructor(
         finishedCondition: T.() -> Boolean,
@@ -132,9 +132,6 @@ internal class NodeListProcessor(
     private var lastPolledServerTick = -1L
 
     @Volatile
-    private var polledAt = 0L
-
-    @Volatile
     private var lastScript: Script? = null
 
     @Volatile
@@ -168,16 +165,10 @@ internal class NodeListProcessor(
     }
 
     /**
-     * True once a stop has latched. Also polls the conditions when the server tick moved on or a few hundred
-     * milliseconds passed since the last poll, so a traversal driven without the tick hook still sees a stop mid-wait.
+     * True once a stop has latched: the finished or interrupt condition fired and the traversal only waits for the node
+     * to return. Nodes poll this from inside their blocking waits.
      */
-    fun stopRequested(): Boolean {
-        if (latchedStop != null) return true
-        val script = lastScript ?: return false
-        val sameTick = seams.serverTick() == lastPolledServerTick
-        if (sameTick && System.currentTimeMillis() - polledAt < CONDITION_POLL_MS) return false
-        return pollConditions(script, waitForLock = false) != null
-    }
+    fun stopRequested(): Boolean = latchedStop != null
 
     fun stopLatched(): Boolean = latchedStop != null
 
@@ -198,7 +189,6 @@ internal class NodeListProcessor(
         if (waitForLock) conditionLock.lock() else if (!conditionLock.tryLock()) return null
         try {
             latchedStop?.let { return it }
-            polledAt = System.currentTimeMillis()
             if (finishedCondition(script)) {
                 println("[Traversal] FINISHED - finished condition met on $curr")
                 latchedStop = TraversalOutcome.FINISHED
@@ -400,7 +390,6 @@ internal class NodeListProcessor(
     private companion object {
         private const val MAX_ADVANCE_PER_PASS = 8
         private const val PROGRESS_LOOKAHEAD = 8
-        private const val CONDITION_POLL_MS = 300L
         private const val MAX_DRAMEN_STAFF_WIELDS = 3
         private const val PREWARM_LOOKAHEAD = 4
         private const val PREWARM_MIN_TILES = 48

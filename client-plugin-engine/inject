@@ -15,6 +15,7 @@ find_all_processes() {
     local pids=()
 
     for pid_dir in /proc/[0-9]*; do
+        [[ "$(cat "$pid_dir/comm" 2>/dev/null)" == "rs2client" ]] || continue
         if grep -q "$process_name" "$pid_dir/cmdline" 2>/dev/null; then
             local pid=$(basename "$pid_dir")
             if [[ -r "/proc/$pid/maps" ]]; then
@@ -23,7 +24,7 @@ find_all_processes() {
         fi
     done
 
-    printf '%s\n' "${pids[@]}"
+    if (( ${#pids[@]} > 0 )); then printf '%s\n' "${pids[@]}"; fi
 }
 
 get_process_cmdline() {
@@ -137,7 +138,8 @@ inject_projectx() {
     return $?
 }
 
-process_name="/.projectx/Jagex/launcher/rs2client"
+# Any launcher's client (the private-server run's ~/.projectx, the live launchers' instances); PROCESS_NAME narrows it.
+process_name="${PROCESS_NAME:-/Jagex/launcher/rs2client}"
 echo "Searching for processes matching: $process_name"
 
 mapfile -t all_pids < <(find_all_processes "$process_name")

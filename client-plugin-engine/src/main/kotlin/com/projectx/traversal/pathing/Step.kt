@@ -21,9 +21,6 @@ data class NavArea(val minX: Int, val minY: Int, val maxX: Int, val maxY: Int, v
     }
 }
 
-/** One edge of navpath's graph, by its table kind and first node: what `exclude_macros` takes back. */
-data class NavMacro(val kind: String, val id: Long)
-
 /** What a door row knows about its door; any field may be missing. */
 data class DoorInfo(
     val realIdOpen: Int? = null,
@@ -36,13 +33,11 @@ data class DoorInfo(
 )
 
 /**
- * One action of a navpath route. Top-level steps carry the [macro] edge they came from; a chain's children carry
- * none. Chained steps also keep the tile the action is taken from and the tile it lands on ([HasChain.from],
- * [HasChain.to]), which the route mapper anchors its links on.
+ * One action of a navpath route. Chained steps keep the tile the action is taken from and the tile it lands on
+ * ([HasChain.from], [HasChain.to]), which the route mapper anchors its links on.
  */
 sealed interface Step {
     val type: String
-    val macro: NavMacro?
 
     sealed interface HasChain : Step {
         val chain: List<Step>
@@ -53,7 +48,7 @@ sealed interface Step {
         val to: Tile?
     }
 
-    data class Move(val tile: Tile, override val macro: NavMacro? = null) : Step {
+    data class Move(val tile: Tile) : Step {
         override val type get() = "move"
     }
 
@@ -63,7 +58,6 @@ sealed interface Step {
         val to: Tile,
         val tilesCovered: Int?,
         val walked: List<Tile> = emptyList(),
-        override val macro: NavMacro? = null,
     ) : Step {
         override val type get() = "surge"
     }
@@ -73,7 +67,6 @@ sealed interface Step {
         val to: Tile,
         val tilesCovered: Int?,
         val walked: List<Tile> = emptyList(),
-        override val macro: NavMacro? = null,
     ) : Step {
         override val type get() = "dive"
     }
@@ -85,12 +78,11 @@ sealed interface Step {
         val from: Tile?,
         val to: Tile,
         val portable: Boolean,
-        override val macro: NavMacro? = null,
     ) : Step {
         override val type get() = "fairy_ring"
     }
 
-    data class TileExact(val tile: Tile, val minimap: Boolean?, override val macro: NavMacro? = null) : Step {
+    data class TileExact(val tile: Tile, val minimap: Boolean?) : Step {
         override val type get() = "tile_exact"
     }
 
@@ -100,7 +92,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "lodestone"
     }
@@ -117,7 +108,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "npc"
     }
@@ -132,7 +122,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "spell"
     }
@@ -148,7 +137,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "ifslot"
     }
@@ -164,7 +152,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "object"
     }
@@ -179,7 +166,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "door"
         val realIdOpen: Int? get() = info?.realIdOpen
@@ -198,7 +184,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "item_click"
     }
@@ -215,7 +200,6 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "poa_item"
     }
@@ -233,28 +217,9 @@ sealed interface Step {
         override val requirements: List<Int> = emptyList(),
         override val from: Tile? = null,
         override val to: Tile? = null,
-        override val macro: NavMacro? = null,
     ) : HasChain {
         override val type get() = "use_on"
     }
-}
-
-/** The step with [macro] as the edge it came from. */
-internal fun Step.withMacro(macro: NavMacro?): Step = when (this) {
-    is Step.Move -> copy(macro = macro)
-    is Step.Surge -> copy(macro = macro)
-    is Step.Dive -> copy(macro = macro)
-    is Step.FairyRing -> copy(macro = macro)
-    is Step.TileExact -> copy(macro = macro)
-    is Step.Lodestone -> copy(macro = macro)
-    is Step.Npc -> copy(macro = macro)
-    is Step.Spell -> copy(macro = macro)
-    is Step.IFSlot -> copy(macro = macro)
-    is Step.Loc -> copy(macro = macro)
-    is Step.Door -> copy(macro = macro)
-    is Step.ItemClick -> copy(macro = macro)
-    is Step.POAItem -> copy(macro = macro)
-    is Step.ItemOnObject -> copy(macro = macro)
 }
 
 /** The destination area of an area-bearing step, or null. */

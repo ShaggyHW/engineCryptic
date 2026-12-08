@@ -77,7 +77,9 @@ class NavpathTest {
         val route = ResultsParser.parse(fixture("ifslot-ifslot-chain.json"))
         val first = assertIs<Step.IFSlot>(route.steps[1])
         assertEquals(1145, first.interfaceId)
-        val next = assertIs<Step.IFSlot>(first.chain.single())
+        // The parent's own row comes first in its chain, then the later click.
+        assertEquals(listOf(1145, 1188), first.chain.map { assertIs<Step.IFSlot>(it).interfaceId })
+        val next = assertIs<Step.IFSlot>(first.chain.last())
         assertEquals(1188, next.interfaceId)
         assertEquals(8, next.component)
     }
@@ -215,7 +217,7 @@ class NavpathTest {
     fun `the request carries the profile, abilities and seed`() {
         val request = NavRequest(
             tile(3200, 3200), tile(3300, 3300, 1), listOf("coins" to 100, "varbit_39" to 1),
-            SurgeOpt(true, 2, ABILITY_COOLDOWN_MS), DiveOpt(false, ABILITY_COOLDOWN_MS, 1200), 77,
+            SurgeOpt(true, 2, ABILITY_COOLDOWN_MS), DiveOpt(false, ABILITY_COOLDOWN_MS), 77,
         )
         val body = JsonParser.parseString(request.toJson()).asJsonObject
         assertEquals(3300, body.getAsJsonObject("goal").get("wx").asInt)
@@ -226,7 +228,8 @@ class NavpathTest {
         assertTrue(body.getAsJsonObject("options").get("only_actions").asBoolean)
         assertFalse(body.getAsJsonObject("options").get("return_geometry").asBoolean)
         assertEquals(2, body.getAsJsonObject("surge").get("charges").asInt)
-        assertEquals(1200, body.getAsJsonObject("dive").get("available_in_ms").asInt)
+        assertFalse(body.getAsJsonObject("dive").has("available_in_ms"))
+        assertTrue(body.getAsJsonObject("profile").has("originGates"))
         assertEquals(77, body.get("seed").asInt)
     }
 
@@ -255,7 +258,7 @@ class NavpathTest {
     private val request = NavRequest(Tile.of(3198, 3200, 0), Tile.of(3213, 3202, 1), emptyList(), seed = 1)
 
     private fun planner(transport: NavTransport, url: String? = "http://127.0.0.1:18889/") =
-        NavPathClient(transport, { url }, pause = {}, log = {})
+        NavPathClient(transport, { url }, log = {})
 
     private fun NavPathClient.plan(request: NavRequest, acceptsTeleports: Boolean) = plan(request, null, acceptsTeleports)
 
@@ -268,14 +271,10 @@ class NavpathTest {
     }
 
     @Test
-    fun `a planner still warming up is asked again, then given up on`() {
-        val busyThenGood = FakeTransport({ NavReply(503, "busy") }, { NavReply(200, fixture("walk-door-stairs.json")) })
-        assertIs<NavPathClient.Outcome.Planned>(planner(busyThenGood).plan(request, true))
-        assertEquals(2, busyThenGood.calls)
-
-        val alwaysBusy = FakeTransport({ NavReply(503, "busy") }, { NavReply(503, "busy") }, { NavReply(503, "busy") })
-        assertIs<NavPathClient.Outcome.Failed>(planner(alwaysBusy).plan(request, true))
-        assertEquals(1 + NavPathClient.BUSY_RETRIES, alwaysBusy.calls)
+    fun `a planner still warming up fails the request at once`() {
+        val busy = FakeTransport({ NavReply(503, "busy") }, { NavReply(200, fixture("walk-door-stairs.json")) })
+        assertIs<NavPathClient.Outcome.Failed>(planner(busy).plan(request, true))
+        assertEquals(1, busy.calls)
     }
 
     @Test
@@ -305,31 +304,6 @@ class NavpathTest {
         val transport = FakeTransport({ NavReply(200, fixture("teleport-npc-item.json")) })
         val outcome = planner(transport).plan(request.copy(start = Tile.of(3000, 3000, 0)), acceptsTeleports = false)
         assertIs<NavPathClient.Outcome.Failed>(outcome)
-    }
-
-    @Test
-    fun `excluded edges are sent sorted, and an empty set sends none`() {
-        assertFalse(request.toJsonObject().has("exclude_macros"))
-        val body = request.copy(exclude = setOf(NavMacro("object", 2), NavMacro("door", 7))).toJsonObject()
-        val sent = body.getAsJsonArray("exclude_macros").map { it.asJsonObject.get("kind").asString to it.asJsonObject.get("id").asLong }
-        assertEquals(listOf("door" to 7L, "object" to 2L), sent)
-    }
-
-    @Test
-    fun `each link remembers the edge it came from`() {
-        val answer = JsonParser.parseString(fixture("walk-door-stairs.json")).asJsonObject
-        val actions = answer.getAsJsonArray("actions")
-        for ((index, kind) in listOf(2 to "door", 5 to "object")) {
-            actions[index].asJsonObject.add("macro", JsonObject().apply {
-                addProperty("kind", kind)
-                addProperty("id", 40 + index)
-            })
-        }
-        val planned = assertIs<NavPathClient.Outcome.Planned>(planner(FakeTransport({ NavReply(200, answer.toString()) })).plan(request, true))
-        assertEquals(NavMacro("door", 42), planned.route.steps[2].macro)
-        val path = planned.path
-        val remembered = (0 until path.size).filter { path.linkAt(it) != null }.map { path.linkAt(it)!!.kind to path.macroAt(it) }
-        assertEquals(listOf(WebLinkKind.DOOR to NavMacro("door", 42), WebLinkKind.OBJECT to NavMacro("object", 45)), remembered)
     }
 
     // ---- routing to an area ----
@@ -375,7 +349,7 @@ class NavpathTest {
         assertFalse(none.route.found)
         assertNull(none.goalReached)
 
-        assertFailsWith<ResultsParseException> { ResultsParser.parseArea(fixture("walk-door-stairs.json")) }
+        assertNull(ResultsParser.parseArea(fixture("walk-door-stairs.json")).goalReached)
         assertFailsWith<ResultsParseException> { ResultsParser.parseArea("""{"found":true,"actions":[],"goal_reached":{"wx":1}}""") }
     }
 
@@ -407,12 +381,9 @@ class NavpathTest {
     @Test
     fun `area planning falls back like single-tile planning`() {
         val goals = WalkGoal.Near(tile(3205, 3200), 4).goalSet(request.start)
-        val alwaysBusy = FakeTransport({ NavReply(503, "busy") }, { NavReply(503, "busy") }, { NavReply(503, "busy") })
-        assertIs<NavPathClient.Outcome.Failed>(planner(alwaysBusy).plan(request, goals, true))
-        assertEquals(1 + NavPathClient.BUSY_RETRIES, alwaysBusy.calls)
-
-        val busyThenGood = FakeTransport({ NavReply(503, "busy") }, { NavReply(200, fixture("area-walk.json")) })
-        assertIs<NavPathClient.Outcome.Planned>(planner(busyThenGood).plan(request, goals, true))
+        val busy = FakeTransport({ NavReply(503, "busy") }, { NavReply(200, fixture("area-walk.json")) })
+        assertIs<NavPathClient.Outcome.Failed>(planner(busy).plan(request, goals, true))
+        assertEquals(1, busy.calls)
 
         assertIs<NavPathClient.Outcome.Failed>(planner(FakeTransport({ throw IOException("reset") })).plan(request, goals, true))
         assertIs<NavPathClient.Outcome.Failed>(planner(FakeTransport({ NavReply(400, "goal_area too large") })).plan(request, goals, true))
@@ -513,7 +484,8 @@ class NavpathTest {
     fun `an interface click with a negative click id is refused`() {
         val json = route(
             """{"type":"ifslot","from":{"min":[3200,3200,0],"max":[3200,3200,0]},"to":{"min":[3300,3300,0],"max":[3300,3300,0]},
-               "metadata":{"kind":"ifslot","steps":[{"kind":"ifslot","db_row":{"interface_id":1092,"component_id":21,"slot_id":-1,"click_id":-1}}]}}""",
+               "metadata":{"kind":"ifslot","db_row":{"interface_id":1092,"component_id":21,"slot_id":-1,"click_id":-1},
+               "steps":[{"kind":"ifslot","db_row":{"interface_id":1092,"component_id":21,"slot_id":-1,"click_id":-1}}]}}""",
         )
         assertIs<NavRouteMapper.Mapped.Refused>(NavRouteMapper.map(tile(3200, 3200), ResultsParser.parse(json)))
     }
@@ -540,15 +512,6 @@ class NavpathTest {
         val door = assertIs<Step.Door>(ResultsParser.parse(json).steps.single())
         assertEquals(tile(3201, 3200), door.tileInside)
         assertEquals(tile(3200, 3200), door.tileOutside)
-    }
-
-    @Test
-    fun `an area given only by its max corner still gives a tile`() {
-        val json = route(
-            """{"type":"object","from":{"max":[3212,3200,0]},"to":{"min":[3212,3201,1],"max":[3212,3201,1]},"id":24350,"action":"Climb-up"}""",
-        )
-        val stairs = assertIs<Step.Loc>(ResultsParser.parse(json).steps.single())
-        assertEquals(tile(3212, 3200), stairs.from)
     }
 
     // ---- spell teleports ----
@@ -687,10 +650,10 @@ class NavpathTest {
             hops = false
             teleports = false
             seed = 9
-            dive = DiveOpt(true, 100, 5)
+            dive = DiveOpt(true, 100)
         }
         val copy = options.copy()
-        assertEquals(listOf(tile(1, 1), tile(2, 2), false, false, false, 9, DiveOpt(true, 100, 5)),
+        assertEquals(listOf(tile(1, 1), tile(2, 2), false, false, false, 9, DiveOpt(true, 100)),
             listOf(copy.start, copy.goal, copy.useItems, copy.hops, copy.teleports, copy.seed, copy.dive))
         copy.useItems = true
         assertFalse(options.useItems)

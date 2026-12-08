@@ -3,12 +3,11 @@ package com.projectx.traversal.hops
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import java.security.MessageDigest
 
 /**
  * Whether this client may write hop knowledge. Switched on by `-Dprojectx.hopLearning=true` or the launcher's
- * `RS3_HOP_LEARNING=1`; the contributor id (16 hex) comes from `-Dprojectx.hopContributor` or `RS3_HOP_CONTRIBUTOR`,
- * else is derived from the user name. Without both, the client only reads the shared data: it never creates the store,
+ * `RS3_HOP_LEARNING=1`; the contributor id (16 hex) comes from `-Dprojectx.hopContributor` or `RS3_HOP_CONTRIBUTOR`.
+ * Without both, the client only reads the shared data: it never creates the store,
  * records an observation or probes. Read once; a change applies at the next start.
  */
 internal object HopLearning {
@@ -31,7 +30,7 @@ internal object HopLearning {
     fun enabled(): Boolean {
         enabled?.let { return it }
         val switchedOn = System.getProperty(PROPERTY_ENABLED) == "true" || System.getenv(ENV_ENABLED) == "1"
-        val id = (System.getProperty(PROPERTY_CONTRIBUTOR) ?: System.getenv(ENV_CONTRIBUTOR) ?: derivedId())
+        val id = (System.getProperty(PROPERTY_CONTRIBUTOR) ?: System.getenv(ENV_CONTRIBUTOR))
             ?.takeIf { CONTRIBUTOR_ID.matches(it) }
         contributor = id
         return (switchedOn && id != null).also { enabled = it }
@@ -43,11 +42,6 @@ internal object HopLearning {
     fun storeDir(): Path = storeOverride ?: Paths.get(System.getProperty("user.home"), ".projectx", "hops").also {
         runCatching { Files.createDirectories(it) }
     }
-
-    private fun derivedId(): String? = runCatching {
-        val digest = MessageDigest.getInstance("SHA-256").digest(System.getProperty("user.name").toByteArray())
-        digest.take(8).joinToString("") { "%02x".format(it) }
-    }.getOrNull()
 
     fun installForTests(dir: Path?, contributorId: String?) {
         storeOverride = dir

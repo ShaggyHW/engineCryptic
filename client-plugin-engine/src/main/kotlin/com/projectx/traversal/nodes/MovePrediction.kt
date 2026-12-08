@@ -52,4 +52,7 @@ internal object MovePrediction {
 
     /** Where a dive from [from] clicked on [aim] lands, or null when the game refuses it. */
     fun diveLanding(from: Tile, aim: Tile): Tile? = HopModel.dive(HopKnowledge.rule(), from, aim)
+
+    /** Where an escape from [from] moving [way] lands (the player faces the opposite way); [from] when it cannot move. */
+    fun escapeLanding(from: Tile, way: Direction?): Tile = if (way == null) from else HopModel.escape(HopKnowledge.rule(), from, way)
 }

@@ -7,9 +7,12 @@ import com.projectx.script.api.AttackMemory
 import com.projectx.script.api.actionbarAbilities
 import com.projectx.script.api.dive
 import com.projectx.script.api.diveThenSurge
+import com.projectx.script.api.escape
+import com.projectx.script.api.escapeThenDive
 import com.projectx.script.api.localPlayer
 import com.projectx.script.api.surge
 import com.projectx.script.api.surgeThenDive
+import com.projectx.script.api.walkThenEscape
 import com.projectx.traversal.EarlyStart
 import com.projectx.traversal.TraversalNode
 import com.projectx.traversal.TraversalOutcome
@@ -27,8 +30,10 @@ import org.projectx.core.game.combat.Ability
 import world.gregs.voidps.type.Direction
 import world.gregs.voidps.type.Tile
 import java.util.Objects
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sign
 
 /**
  * The live-map walking step shared by [ChebychevNode] and [PathNode]; the node calls [step] from `process` and acts on
@@ -42,6 +47,9 @@ import kotlin.math.min
  *   else the route is re-planned.
  * - Surge and Dive are placed by the client where the live map shows a hop toward the walk's end ([castAlongRoute]),
  *   kept for a better spot by [HopSchedule], paired into one-tick combos, and probes cast on a learning client.
+ * - Escape goes last, where the player faces away from the way on or is turned round by a walk click behind
+ *   ([escapeAlongRoute]), or first off a landing with a dive chained ([escapeThenDive]). Surge and Escape share a
+ *   global cooldown.
  * - A Powerburst of acceleration is drunk where [AccelerationPlanner] says the burst pays.
  *
  * Untrusted map: [Step.FALLBACK], and the node walks its keypoints as it did without one.
@@ -98,6 +106,22 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
     private var stepNode: TraversalNode? = null
     private var routeCut = false
     private var steppedBefore = false
+
+    /** When this walker first stepped its node (0 before). */
+    private var firstStepAt = 0L
+    private var takeOffLogged = false
+
+    /** The player has moved off the walk's take-off, or this walker has cast a hop: no take-off hold any more. */
+    private var takeOffPassed = false
+
+    /** The server tile at this walk's first step: a teleport still casting leaves the player on it. */
+    private var takeOffTile: Tile? = null
+
+    /** This pass held the walk click for an escape from a landing's facing ([escapeFromLanding]). */
+    private var holdWalkForEscape = false
+
+    /** The landing tile the map wait was last logged for. */
+    private var mapWaitLogged: Tile? = null
 
     private var jointGo = false
     private var jointLogged: Tile? = null
@@ -168,9 +192,10 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         exactEnd: Boolean,
     ): Step {
         this.stepLimit = stepLimit
+        HopRules.arrivalArea = abilities.arrivalArea
         noteWalkerStep(node, own?.lastOrNull())
         val server = TraversalSupport.serverTileOrNull()
-        if (server != null) LocalNav.observe(server)
+        if (takeOffTile == null) takeOffTile = server
         if (positionJumped(server)) return Step.CONTINUE
         flight.settle(server)
         heading.add(server)
@@ -183,7 +208,19 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         ArrivalWatch.watchGates(server)
         if (server == null) return fallback("no server tile", "")
         if (own.isNullOrEmpty()) return fallback("no route tiles", "")
-        LocalNav.untrustedReason(server)?.let { return fallback("map untrusted: $it", "at $server") }
+        LocalNav.untrustedReason(server)?.let { untrusted ->
+            // Just landed: the map is rebuilt round the landing within moments. Until then, wait rather than fall back to a
+            // blind keypoint click, which the landing's hold drops anyway and which turns the player off the landing's facing.
+            val sinceLanding = System.currentTimeMillis() - LocalNav.lastTeleportAt
+            if (LocalNav.lastTeleportAt != 0L && sinceLanding < EscapeRules.LANDING_MAP_WAIT_MS) {
+                if (server != mapWaitLogged) {
+                    mapWaitLogged = server
+                    println("[$owner] map not ready $sinceLanding ms after the landing at $server ($untrusted): waiting for it, no keypoint click")
+                }
+                return Step.CONTINUE
+            }
+            return fallback("map untrusted: $untrusted", "at $server")
+        }
 
         // The Powerburst decision reads the route through a tour's stops; clicks and hops stop at them.
         val burstRoute = extend(own, node)
@@ -196,7 +233,14 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             return Step.ADVANCE
         }
 
-        val pick = RoutePicks.choose(route, server, stepLimit, progress, exactEnd)
+        val chosen = RoutePicks.choose(route, server, stepLimit, progress, exactEnd)
+        // The step before this walk (a teleport) has not moved the player yet: wait for its landing rather than fall back
+        // to a keypoint leg, whose click goes mid-cast. Only while the player still stands where the walk began.
+        if ((chosen == null || chosen.tile == null) && server == takeOffTile && takeOffHold(node, own, server) != null) {
+            stuck.reset()
+            return Step.CONTINUE
+        }
+        val pick = chosen
             ?: return if (LocalNav.field(server, WalkMap.DEFAULT_MAX_DEPTH) == null) {
                 fallback("no walking field", "from $server (map version ${CollisionMap.snapshot().version})")
             } else {
@@ -204,7 +248,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             }
         progress = RoutePicks.advance(progress, pick, route, server, stepLimit)
 
-        if (pick.tile == null) return noClick(node, route, pick, server, repath)
+        if (pick.tile == null) return noClick(node, own, route, pick, server, repath)
         stuck.reset()
         lastWalkWhy?.let {
             println("[$owner] live-map walk back on at $server (was off: $it)")
@@ -228,6 +272,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         probeWalked = false
         val hopped = castAlongRoute(script, node, route, pick.nearestIndex, server, pick.tile, stop)
         if (probeWalked || stop()) return Step.CONTINUE
+        if (holdWalkForEscape) return Step.CONTINUE
         val inFlight = HopFlight.flying
         if (inFlight != null && inFlight.probe) return Step.CONTINUE
         if (hopped) {
@@ -236,13 +281,19 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             nextClick = 0
         }
         if (inFlight != null && (inFlight.chainAfterDive || inFlight.chainAfterSurge || inFlight.pairSecond != null)) return Step.CONTINUE
+        // Escape: the walk on goes straight after it, except after a same-tick turn (its click back is in that tick).
+        if (inFlight != null && inFlight.kind == HopExplainer.ESCAPE && System.currentTimeMillis() < inFlight.escapeWalkOnAt) return Step.CONTINUE
+        if (EscapeRules.escapeTurn != null) return Step.CONTINUE
         if (!hopped && System.currentTimeMillis() < HopFlight.chainUntil) return Step.CONTINUE
 
-        // The walk click that goes with a hop is planned from where the hop lands, not from the tile it was cast on.
+        // The walk click that goes with a hop is planned from where the hop lands, not from the tile it was cast on; so is
+        // the walk on after an escape that went on an earlier pass.
         var walkPick = pick
-        if (hopped) {
+        val afterEscape = !hopped && inFlight === flight && flight.kind == HopExplainer.ESCAPE && lastClick == null
+        if (hopped || afterEscape) {
             val landing = hopLandingPredicted()
-            walkPick = RoutePicks.clickAfterHop(route, pick, landing, stepLimit, progress, exactEnd) ?: return Step.CONTINUE
+            val drawn = runCatching { localPlayer.tile }.getOrNull()
+            walkPick = RoutePicks.clickAfterHop(route, pick, landing, stepLimit, progress, exactEnd, drawn) ?: return Step.CONTINUE
             if (walkPick !== pick && walkPick.tile != pick.tile) {
                 println(
                     "[$owner] walk click with the hop planned from its predicted landing $landing: ${walkPick.tile} (#${walkPick.index}; " +
@@ -303,7 +354,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
     }
 
     /** Nothing ahead to click: at the end, off the route, far from it (a teleport still landing), or stuck. */
-    private fun noClick(node: TraversalNode, route: List<Tile>, pick: RoutePicks.Pick, server: Tile, repath: () -> Boolean): Step {
+    private fun noClick(node: TraversalNode, own: List<Tile>, route: List<Tile>, pick: RoutePicks.Pick, server: Tile, repath: () -> Boolean): Step {
         if (pick.atEnd) return Step.CONTINUE
         val ahead = route[min(pick.nearestIndex + 1, route.size - 1)]
         val toAhead = LocalNav.distance(server, ahead, Int.MAX_VALUE)
@@ -325,6 +376,11 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
                 println("[$owner] $ahead is far from $server (a teleport still landing?) - holding instead of the stuck check")
             }
             if (farHoldGaveUp(server, ahead)) repath()
+            return Step.CONTINUE
+        }
+        // The step before this walk has not moved the player yet: no stuck check, whose click past could cancel it.
+        if (takeOffHold(node, own, server) != null) {
+            stuck.reset()
             return Step.CONTINUE
         }
         if (!stuck.stuck(ahead)) return Step.CONTINUE
@@ -430,16 +486,55 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         walkClick: Tile?,
         stop: () -> Boolean,
     ): Boolean {
-        if (!abilities.any()) return castHeld("Surge and Dive are off for this walk")
+        holdWalkForEscape = false
+        if (!abilities.any()) return castHeld("Surge, Dive and Escape are off for this walk")
         if (flight.pending) {
             primeReactions()
             return castHeld("own ${flight.kind} not seen landing yet")
         }
         val inAir = HopFlight.flying
         if (inAir != null) return castHeld("a ${inAir.kind} from ${inAir.owner} is in the air")
+        takeOffHold(node, route, server)?.let { return castHeld(it) }
         val now = System.currentTimeMillis()
-        ArrivalWatch.hold(now)?.let { return castHeld(it) }
+        val landed = ArrivalWatch.hold(now)
+        if (landed != null) {
+            noteArrivalFacing(server)
+            // An escape from the landing's own facing: no walk click meanwhile (it would turn the player).
+            holdWalkForEscape = escapeFromLanding(route, nearest, server)
+            if (holdWalkForEscape) nextAbilityCheck = 0
+            return castHeld(landed + if (holdWalkForEscape) "; no walk click: an escape from the landing's facing goes first" else "")
+        }
         if (server == HopFlight.missedFrom && now - HopFlight.missedAt < MISSED_RETRY_MS) return castHeld("the last cast from $server did not happen")
+        val escapeLockEnd = max(HopCharges.escapeLockedUntil, HopCharges.escapeSentAt + EscapeRules.ESCAPE_REPEAT_MS)
+        if (now < EscapeRules.escapeLandingUntil && escapeLockEnd > now) {
+            holdWalkForEscape = true
+            nextAbilityCheck = 0
+            return castHeld("the escape from the landing waits ${escapeLockEnd - now} ms for its lock (no walk click meanwhile)")
+        }
+        if (now < EscapeRules.escapePairWaitUntil) {
+            holdWalkForEscape = true
+            return castHeld("escape -> dive waits ${EscapeRules.escapePairWaitUntil - now} ms for the next tick's start")
+        }
+        val carried = EscapeRules.escapeTurn
+        if (carried != null && EscapeRules.escapeTurnCarried) {
+            // A turn carried from a walk a re-plan stopped: kept when its escape gains on this walk too.
+            EscapeRules.escapeTurnCarried = false
+            val g = progressFor(route, nearest, server).gain(carried.click, carried.landing)
+            if (now - carried.clickedAt >= EscapeRules.ESCAPE_TURN_GIVE_UP_MS || g < EscapeRules.SPARE_ESCAPE_MIN_GAIN) {
+                EscapeRules.escapeTurn = null
+                println(
+                    "[$owner] carried escape turn dropped: " +
+                        if (now - carried.clickedAt >= EscapeRules.ESCAPE_TURN_GIVE_UP_MS) "${now - carried.clickedAt} ms since its click"
+                        else "on this walk it gains $g of ${EscapeRules.SPARE_ESCAPE_MIN_GAIN}",
+                )
+            } else {
+                println("[$owner] carried escape turn kept: ${carried.way} to ${carried.landing} gains $g toward ${route.last()}")
+            }
+        }
+        if (EscapeRules.escapeTurn != null) {
+            if (finishEscapeTurn(server)) return true
+            EscapeRules.escapeTurn?.let { return castHeld("escape turn: waiting for the step back to ${it.click}") }
+        }
         if (now < nextAbilityCheck) return false
         pairTickHeld = false
         jointGo = false
@@ -448,11 +543,18 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         if (route.size - nearest < HopRules.END_GATE_TILES) return castHeld("the route ends in ${route.size - nearest} tiles")
         val ahead = route[min(route.size - 1, nearest + HopRules.SURGE_PROGRESS_AHEAD)]
         val progress = progressFor(route, nearest, server)
-        val surgeReady = abilities.surge && surgeOnBar() && usable(Ability.SURGE, surge = true)
+        val surgeLocked = now < HopCharges.surgeLockedUntil
+        val surgeReady = abilities.surge && surgeOnBar() && !surgeLocked && usable(Ability.SURGE, surge = true)
+        // Off cooldown and only waiting out its reaction delay: Escape still gives way to it (Surge first).
+        val surgeFirst = surgeReady || abilities.surge && surgeOnBar() && !surgeLocked && surgeUsableAt > now && Ability.SURGE.offCdIgnoreGCD
         val diver = HopCharges.diveOnBar()
         val diveReady = abilities.dive && diver != null && usable(diver, surge = false)
         val direction = if (surgeReady) heading.surgeDirection() else null
-        var surgeWhy: String? = if (surgeReady) "ready, no hop" else "not usable"
+        var surgeWhy: String? = when {
+            surgeReady -> "ready, no hop"
+            surgeLocked -> "Escape's shared cooldown, ${HopCharges.surgeLockedUntil - now} ms left"
+            else -> "not usable"
+        }
         var diveWhy = if (diveReady) "ready, no hop" else "not usable"
         // Surge -> Dive: the surge landed with no walk click since, and the dive goes from there now.
         val diveChained = now < HopFlight.diveChainUntil && TraversalSupport.lastWalkClickOrNull() == null
@@ -470,6 +572,27 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         val jointPlan = if (jointAsk) joint(route, nearest, progress, diver, server) else null
 
         val comboPlanned = jointPlan != null && jointPlan.kind != HopSchedule.Joint.Kind.SPLIT
+        // Escape -> Dive: a free escape, the dive chained from its landing. It keeps Surge for later, so it goes when it
+        // gains about as much as the best of the rest.
+        if (abilities.escape && diveReady && !diveChained && !boosted && !pairTickHeld && now >= HopFlight.chainUntil) {
+            val ed = escapeThenDive(script, route, nearest, server, progress, jointPlan, diveNow, surgeFirst)
+            if (ed == null) {
+                EscapeRules.escapeLandingUntil = 0
+                return true
+            }
+            if (pairTickHeld) {
+                // The pair waits for the next tick's start: nothing else goes, and no walk click turns the player off the
+                // escape's facing meanwhile.
+                holdWalkForEscape = true
+                EscapeRules.escapePairWaitUntil = nextAbilityCheck
+                if (EscapeRules.escapeLandingUntil != 0L) EscapeRules.escapeLandingUntil = max(EscapeRules.escapeLandingUntil, now + EscapeRules.LANDING_PAIR_HOLD_MS)
+                return castHeld("escape -> dive $ed")
+            }
+            if (EscapeRules.escapeLandingUntil != 0L) {
+                println("[$owner] the escape from the landing did not go: $ed")
+                EscapeRules.escapeLandingUntil = 0
+            }
+        }
         if ((surgeReady || diveReady) && abilities.exploreHops && !boosted && !comboPlanned && HopExplorer.allowedNow(server)) {
             val surgeBeat = if (surgeReady) surgeGainNow(route, nearest, progress) else 0
             val diveBeat = if (diveNow?.aim != null) max(0, diveNow.gain) else 0
@@ -531,11 +654,11 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             // Chained to a dive with no walk click since: nothing turns the player before it fires.
             val chained = now < HopFlight.chainUntil && TraversalSupport.lastWalkClickOrNull() == null
             plannedReach = surgeReach()
-            var walk = if (chained) null else ServerWalk.shared.fires(server, direction, plannedReach)
+            var walk = if (chained) null else ServerWalk.shared.fires(server, direction, plannedReach, EscapeRules.afterEscapeFacing(now))
             var held = walk?.fires?.let { surgeOnWalk(script, it, route, nearest, server, progress) }
             if (held == TICK_RAN_ON) {
                 plannedReach = surgeReach()
-                walk = ServerWalk.shared.fires(server, direction, plannedReach)
+                walk = ServerWalk.shared.fires(server, direction, plannedReach, EscapeRules.afterEscapeFacing(System.currentTimeMillis()))
                 held = walk.fires?.let { surgeOnWalk(script, it, route, nearest, server, progress) }
             }
             if (walk?.fires != null) {
@@ -565,14 +688,30 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             if (cast == DIVE_PAIR_HELD) return false
             diveWhy = cast
         }
-        castHeld("Surge $surgeWhy; Dive $diveWhy")
+        // Escape, last: neither Surge nor Dive went this pass. It only has to stay clear of their plans.
+        var escapeWhy: String? = if (abilities.escape) "not usable" else null
+        var escapeReady = abilities.escape && escapeOnBar() && usableEscape()
+        if (abilities.escape && !escapeOnBar()) escapeWhy = "not on the action bar"
+        if (escapeReady && now < HopCharges.escapeLockedUntil) {
+            escapeWhy = "Surge's shared cooldown, ${HopCharges.escapeLockedUntil - now} ms left"
+            escapeReady = false
+        }
+        if (escapeReady) {
+            escapeWhy = when {
+                lining -> "the surge is lining up"
+                pairTickHeld -> "a pair is held for the next tick"
+                diveChained || now < HopFlight.chainUntil -> "a chained hop is due"
+                else -> escapeAlongRoute(script, route, nearest, server, progress, onWalk, if (jointHold) jointAhead else -1, surgeFirst) ?: return true
+            }
+        }
+        castHeld("Surge $surgeWhy; Dive $diveWhy" + (if (escapeWhy == null) "" else "; Escape $escapeWhy"))
         if (surgeReady) HopFlight.chainUntil = 0
         if (diveChained) {
             if (!surgeReady) println("[$owner] no dive from the surge's landing $server: $diveWhy")
             HopFlight.diveChainUntil = 0
             HopFlight.chainUntil = 0
         }
-        val tried = surgeReady || diveReady
+        val tried = surgeReady || diveReady || escapeReady
         if (tried) hopHoldUntil = now + if (boosted) BOOSTED_CHECK_MS else HOP_HOLD_MS
         // A spot kept a tile or two on is passed within the usual wait: look again as the player reaches it.
         if (tried && (keptSoon(route, nearest) || jointHold && jointAhead <= KEPT_SOON_TILES)) {
@@ -626,7 +765,11 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         if (pickAim != null && pickLanding != null) {
             val aim: Tile = pickAim
             val landing: Tile = pickLanding
-            val chain = chainedSurge(route, nearest, server, landing, progress)
+            var chain = chainedSurge(route, nearest, server, landing, progress)
+            if (chain != null && EscapeRules.diveFacesBack(System.currentTimeMillis(), HopCharges.escapeSentAt)) {
+                println("[$owner] no surge $chain after this dive: ${System.currentTimeMillis() - HopCharges.escapeSentAt} ms after an escape the surge would go back")
+                chain = null
+            }
             var unsure = if (chain == null) null else pairFacingUnsure(onWalk, server, aim, landing, chain)
             // A far aim lands a tile further fired from a tile on: aimed at its landing it lands there from every fire tile.
             var comboAim = aim
@@ -707,7 +850,8 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         d.gain[0] = if (d0 == null) 0 else progress.gain(from, d0)
         d.land[0] = if (d0 == null) 0 else HopSchedule.landIndex(route, nearest, d0, progress) - nearest
         val c = combos(route, nearest, progress, min(s.head, d.head), server)
-        return HopSchedule.joint(s, d, c, cs, cd, ScheduleLearning.params(true), ScheduleLearning.params(false), ScheduleLearning.comboMargin())
+        // Both Surge charges up: the first surge (alone or in the combo) leaves the other ready.
+        return HopSchedule.joint(s, d, c, cs, cd, ScheduleLearning.params(true), ScheduleLearning.params(false), ScheduleLearning.comboMargin(), HopCharges.secondSurgeCharge())
     }
 
     /** Combos per route index, cached while the route, its root and the map stay the same; index 0 from the player's own tile. */
@@ -1007,6 +1151,16 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
 
     /** The traversal stopped: its holds were planned on its route, so they are dropped and not learned. */
     fun traversalStopped(outcome: TraversalOutcome) {
+        val turn = EscapeRules.escapeTurn
+        if (turn != null && outcome == TraversalOutcome.INTERRUPTED && System.currentTimeMillis() - turn.clickedAt < EscapeRules.ESCAPE_TURN_GIVE_UP_MS) {
+            // A re-plan mid-turn: the step back is already walked, so the next walk takes the turn on if its escape still gains.
+            EscapeRules.escapeTurnCarried = true
+            println("[$owner] delayed escape carried to the next walk: the traversal stopped ($outcome) with the step back to ${turn.click} under way")
+        } else if (turn != null) {
+            println("[$owner] delayed escape dropped: the traversal stopped ($outcome)")
+            EscapeRules.escapeTurn = null
+            EscapeRules.escapeTurnCarried = false
+        }
         for (k in arrayOf(SURGE_KEEP, DIVE_KEEP)) {
             val spot = k.spot
             if (spot != null) println("[$owner] " + (if (k === SURGE_KEEP) "surge" else "dive") + " kept for $spot dropped: the traversal stopped ($outcome), not learned")
@@ -1043,7 +1197,11 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         val k = if (surge) SURGE_KEEP else DIVE_KEEP
         val now = System.currentTimeMillis()
         val wait: Long
-        if (usable(other, otherSurge)) {
+        if (otherSurge && now < HopCharges.surgeLockedUntil) {
+            // Off cooldown but under Escape's shared cooldown: back when that ends.
+            k.otherReadyAt = 0
+            wait = HopCharges.surgeLockedUntil - now
+        } else if (usable(other, otherSurge)) {
             // Castable, yet not cast this pass: held a tick, then both are placed on their own.
             if (k.otherReadyAt == 0L) k.otherReadyAt = now
             if (now - k.otherReadyAt > HopSchedule.PAIR_READY_GRACE_MS) return null
@@ -1092,7 +1250,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
                 val f = walk[i]
                 val fl = MovePrediction.surgeLanding(f, d)
                 val fg = progress.gain(f, fl) + comboBonus(route, nearest, fl, progress)
-                if (fg < HopRules.surgeNeed(route, nearest, f, fl)) {
+                if (fg < HopRules.surgeNeed(route, nearest, fl)) {
                     g = Int.MIN_VALUE
                     break
                 }
@@ -1117,15 +1275,432 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         return "lining up $best toward $bestLanding"
     }
 
+    // ---- Escape ----
+
+    /**
+     * Why no hop goes yet, else null: the step before this walk (an item or menu teleport) has not moved the player. The
+     * walk's first tile is where that step lands, so while no landing has been seen since the walk began and the player
+     * stands over [EscapeRules.TAKE_OFF_TILES] tiles from it, a hop would go from the take-off, or not at all. Only until
+     * the player moves off the tile the walk began on or this walker casts a hop.
+     */
+    private fun takeOffHold(node: TraversalNode, route: List<Tile>?, server: Tile?): String? {
+        val started = firstStepAt
+        val before = node.prev
+        if (takeOffPassed || started == 0L || before == null || before is ChebychevNode || before is PathNode || route.isNullOrEmpty() || server == null) {
+            return null
+        }
+        val start = route[0]
+        val takeOff = takeOffTile
+        if (flight.pending || HopFlight.flying === flight || !EscapeRules.isTakeOff(server, start) || takeOff != null && server != takeOff ||
+            System.currentTimeMillis() - started > EscapeRules.TAKE_OFF_WAIT_MS || LocalNav.lastTeleportAt >= started
+        ) {
+            takeOffPassed = true
+            return null
+        }
+        val why = "${before.javaClass.simpleName} has not landed yet: $server is " +
+            (if (server.plane != start.plane) "on another plane than" else "${server.getLongestDelta(start)} tiles from") + " the walk's first tile $start"
+        if (!takeOffLogged) {
+            takeOffLogged = true
+            println("[$owner] hops wait: $why")
+        }
+        return why
+    }
+
+    /**
+     * Step two of a turn, on any walker's pass: a quick turn's Escape once its delay has passed; a tracked turn's as soon
+     * as the player has turned (on the click, a step toward it, or the drawn facing round to the way back). True when it
+     * was cast. Dropped when the player is elsewhere after [EscapeRules.ESCAPE_TURN_GIVE_UP_MS] or Escape is not castable.
+     */
+    private fun finishEscapeTurn(server: Tile?): Boolean {
+        val t = EscapeRules.escapeTurn ?: return false
+        val now = System.currentTimeMillis()
+        if (t.quick && server != null && now - t.clickedAt >= t.delayMs) {
+            EscapeRules.escapeTurn = null
+            if (now < HopCharges.escapeLockedUntil || !Ability.ESCAPE.offCdIgnoreGCD) {
+                println("[$owner] quick escape dropped at $server: Escape is not castable now")
+                return false
+            }
+            // Facing the walk back's next step (on its last tile, the step into it).
+            val way = EscapeRules.firstStep(server, t.click)?.let(HopModel::opposite) ?: t.way
+            val landing = MovePrediction.escapeLanding(server, way)
+            println("[$owner] client escape from $server $way (quick turn: ${now - t.clickedAt} ms after the click on ${t.click}), predicted landing $landing (planned ${t.landing})")
+            if (!sendEscape(server, landing, way, turn = false)) {
+                println("[$owner] client escape: escape() failed at $server (quick turn)")
+                return false
+            }
+            val fires = LocalNav.serverPath(server, t.click)?.take(ServerWalk.TICK_STEPS + 1).orEmpty()
+            flight.noteFires(fires, fires.map { MovePrediction.escapeLanding(it, way) })
+            return true
+        }
+        if (t.quick) return false
+        val back = HopModel.opposite(t.way)
+        val from = t.clickedFrom
+        val facing = MovePrediction.facingBearing()
+        // The drawn facing only counts once it turned since the click, a server tick has started since, and the server
+        // tile is still the one clicked from: elsewhere the walk back is another step than planned.
+        val turned = when {
+            server != null && server == t.click -> "on the click"
+            server != null && from != null && server != from && server.getLongestDelta(t.click) < from.getLongestDelta(t.click) -> "stepped toward it"
+            EscapeRules.tickSince(t.clickedAt, now) && server != null && server == from &&
+                EscapeRules.facesWithin(facing, back, EscapeRules.TURNED_FACING_TOLERANCE_DEG) &&
+                !EscapeRules.facesWithin(t.facingAtClick, back, EscapeRules.TURNED_FACING_TOLERANCE_DEG) -> "facing $facing"
+            else -> null
+        }
+        if (server != null && turned != null) {
+            EscapeRules.escapeTurn = null
+            if (now < HopCharges.escapeLockedUntil || !Ability.ESCAPE.offCdIgnoreGCD) {
+                println("[$owner] delayed escape dropped at $server: Escape is not castable now")
+                return false
+            }
+            // The player faces the step they took onto it (a run may have carried them a tile or two on before the click).
+            var way = t.way
+            val d = heading.lastServerStep()
+            if (d != null && max(abs(d[0]), abs(d[1])) <= ServerWalk.TICK_STEPS && (d[0] == 0 || d[1] == 0 || abs(d[0]) == abs(d[1]))) {
+                HopModel.direction(d[0].sign, d[1].sign)?.let(HopModel::opposite)?.let { way = it }
+            }
+            if (server == from) way = t.way
+            val landing = MovePrediction.escapeLanding(server, way)
+            println("[$owner] client escape from $server $way (tracked turn: $turned, ${now - t.clickedAt} ms after the click on ${t.click}), predicted landing $landing")
+            if (!sendEscape(server, landing, way, turn = false)) {
+                println("[$owner] client escape: escape() failed at $server (tracked turn)")
+                return false
+            }
+            return true
+        }
+        if (now - t.clickedAt > EscapeRules.ESCAPE_TURN_GIVE_UP_MS) {
+            EscapeRules.escapeTurn = null
+            println("[$owner] delayed escape dropped: the player is at $server, not on ${t.click}, ${now - t.clickedAt} ms after the click")
+        }
+        return false
+    }
+
+    /** Escape alone from [server], noted as the pending hop with its walk on; false when the cast failed. */
+    private fun sendEscape(server: Tile, landing: Tile, way: Direction, turn: Boolean): Boolean {
+        val firstAt = inTick(TraversalSupport.msIntoTickAtSend())
+        if (!escape()) return false
+        HopCharges.escapeSentAt = System.currentTimeMillis()
+        pending(HopExplainer.ESCAPE, server, landing, way, null, -1)
+        flight.escapeWalkOnAt = EscapeRules.walkOnAt(HopCharges.escapeSentAt, inTick(TraversalSupport.msIntoTick()), turn)
+        if (firstAt >= 0) flight.tickMs = firstAt
+        return true
+    }
+
+    /**
+     * An escape with no click: the way the player faces now, reversed. On a walk under way each fire tile's facing;
+     * standing, the last step or hop, else the settled drawn facing. Null when the facing is unknown.
+     */
+    private fun freeEscape(route: List<Tile>, nearest: Int, server: Tile, progress: RouteProgress): EscapeRules.EscapePlan? {
+        val fires = ArrayList<Tile>()
+        val ways = ArrayList<Direction>()
+        var facing = heading.surgeDirection()
+        // Only a walk under way says how the player faces: one that ended is a stale prediction.
+        val moving = TraversalSupport.isMoving()
+        val walk = if (moving) ServerWalk.shared.fires(server, facing, surgeReach(), EscapeRules.afterEscapeFacing(System.currentTimeMillis())) else null
+        val walkFires = walk?.fires
+        val note: String
+        if (walkFires != null) {
+            for (f in walkFires) {
+                fires += f.tile
+                ways += HopModel.opposite(f.direction) ?: return null
+            }
+            note = "facing ${walkFires[0].direction} on the walk"
+        } else if (walk != null && walk.hold) {
+            return null
+        } else {
+            // Standing with a walk click just sent: the queued walk turns the player before it moves them.
+            if (!moving && System.currentTimeMillis() - TraversalSupport.lastWalkClickAt() < ServerWalk.START_WAIT_MS) return null
+            if (facing == null && !moving) {
+                // Standing still the drawn facing is the player's, and an object's exit need not leave it on one of the 8 ways.
+                val b = MovePrediction.facingBearing()
+                facing = HopRules.snap8(b, EscapeRules.ESCAPE_FACING_TOLERANCE_DEG)
+                heading.source = "drawn facing $b"
+            }
+            val f = facing ?: return null
+            fires += server
+            ways += HopModel.opposite(f) ?: return null
+            note = "facing $f (${heading.source})"
+        }
+        return EscapeRules.judgeEscape(route, nearest, progress, fires, ways, null, note)
+    }
+
+    /**
+     * Why an escape landing on [landing] waits for another hop's plan: Surge or Dive is kept for a spot it would land on or
+     * past, or the joint plan keeps both for a combo [jointAhead] route tiles on. Null when none is in the way.
+     */
+    private fun escapePastKept(route: List<Tile>, nearest: Int, landing: Tile, progress: RouteProgress, jointAhead: Int): String? {
+        val lands = HopSchedule.landIndex(route, nearest, landing, progress)
+        if (jointAhead >= 0 && lands >= nearest + jointAhead) return "Surge and Dive are kept for a combo $jointAhead route tiles on, and it would land past it"
+        for (k in arrayOf(SURGE_KEEP, DIVE_KEEP)) {
+            val spot = k.spot ?: continue
+            if (k.greedy || k.beyond) continue
+            val at = RoutePicks.routeIndexOf(route, nearest, spot)
+            if (at >= nearest && lands >= at) return (if (k === SURGE_KEEP) "Surge" else "Dive") + " is kept for $spot and it would land past it"
+        }
+        return null
+    }
+
+    /**
+     * The escape branch of [castAlongRoute]: the better of [freeEscape] and a turned escape (a walk click behind first),
+     * ties to the free one; cast when its least gain clears its need and no kept spot is in the way. While Surge is ready
+     * an escape needs what a surge would. Null when cast, else why not.
+     */
+    private suspend fun escapeAlongRoute(
+        script: Script,
+        route: List<Tile>,
+        nearest: Int,
+        server: Tile,
+        progress: RouteProgress,
+        onWalk: List<Tile>?,
+        jointAhead: Int,
+        surgeReady: Boolean,
+    ): String? {
+        val now = System.currentTimeMillis()
+        if (now - HopCharges.escapeSentAt < EscapeRules.ESCAPE_REPEAT_MS) return "an escape went ${now - HopCharges.escapeSentAt} ms ago"
+        val free = freeEscape(route, nearest, server, progress)
+        val turned = if (abilities.escapeTurn == ClientAbilities.EscapeTurn.QUICK) {
+            EscapeRules.quickEscape(route, nearest, server, progress)
+        } else {
+            EscapeRules.turnedEscape(route, nearest, server, progress, onWalk, EscapeRules.escapeTurnWaits())
+        }
+        var e = (if (free != null && (turned == null || free.gain >= turned.gain)) free else turned) ?: return "no escape moves the player from $server"
+        val baseNeed = e.need
+        e = e.withNeed(EscapeRules.spareNeed(baseNeed, SurgeCharges.Hop.ESCAPE, SurgeCharges.ready(SurgeCharges.Hop.ESCAPE)))
+        val endNeed = HopRules.surgeNeed(route, nearest, e.landing) == HopRules.SURGE_END_MIN_GAIN
+        val surgeFirst = if (surgeReady && !endNeed) EscapeRules.surgeFirstNeed(SurgeCharges.ready(SurgeCharges.Hop.SURGE), e.delayed) else 0
+        if (surgeFirst > e.need) e = e.withNeed(surgeFirst)
+        if (!e.clears()) {
+            if (now >= nextHoldLog) {
+                nextHoldLog = now + HOLD_LOG_MS
+                println("[$owner] escape ready, held: ${e.way} from ${e.fires[0]} would land ${e.landing} (${e.note}; gains ${e.gain} steps toward $progress, need ${e.need})")
+            }
+            return "best ${e.way} (${e.note}) gains ${e.gain} of ${e.need}"
+        }
+        escapePastKept(route, nearest, e.landing, progress, jointAhead)?.let { return it }
+        val click = e.click
+        if (e.quick && click != null) {
+            println(
+                "[$owner] escape quick turn: walking back to $click from $server; Escape ${e.way} ~${EscapeRules.QUICK_DELAY_MEAN_MS} ms later, " +
+                    "predicted landing ${e.landing} (or ${e.landings} as the walk back goes; gains at least ${e.gain} steps toward $progress)",
+            )
+            if (!turnClick(click, now)) return "the walk click back failed"
+            val delay = nonProfiledGaussian(EscapeRules.QUICK_DELAY_MEAN_MS.toInt(), EscapeRules.QUICK_DELAY_SD_MS * EscapeRules.QUICK_DELAY_SD_MS).toLong()
+                .coerceIn(EscapeRules.QUICK_DELAY_MIN_MS, EscapeRules.QUICK_DELAY_MAX_MS)
+            EscapeRules.escapeTurn = EscapeRules.EscapeTurn(click, e.way, e.landing, e.gain, now, owner, true, delay, server, MovePrediction.facingBearing())
+            return null
+        }
+        if (e.delayed && click != null) {
+            // The click back goes one tile behind the server tile, so it has to reach the server before its next step:
+            // sent late in the tick the player first runs on, then walks further back. Held to the next tick's start.
+            val at = TraversalSupport.msIntoTickAtSend()
+            val inTick = if (at < 0) -1 else at % TraversalSupport.TICK_MS
+            val cur = TraversalSupport.msIntoTick()
+            if (inTick >= EscapeRules.LATE_IN_TICK_MS && cur >= 0) {
+                val wait = (at - inTick) + TraversalSupport.TICK_MS - cur + PAIR_TICK_START_MS
+                nextAbilityCheck = now + wait
+                val why = "escape tracked turn held $wait ms: its click back would go $inTick ms into the tick, after the server's next step"
+                println("[$owner] $why")
+                return why
+            }
+            println(
+                "[$owner] escape tracked turn: walking back to $click from $server; Escape ${e.way} once the player has turned (facing or a step back), " +
+                    "predicted landing ${e.landing} (gains ${e.gain} steps toward $progress after the tick back; click " +
+                    (if (inTick < 0) "tick unknown" else "$inTick ms into the tick") + ")",
+            )
+            if (!turnClick(click, now)) return "the walk click back failed"
+            EscapeRules.escapeTurn = EscapeRules.EscapeTurn(click, e.way, e.landing, e.gain, now, owner, false, 0L, server, MovePrediction.facingBearing())
+            return null
+        }
+        if (click != null && waitForTickStart(HopExplainer.ESCAPE, EscapeRules.ESCAPE_TURN_START_MS)) {
+            return "held for the next tick's start (its walk click and the escape go in one tick)"
+        }
+        println(
+            "[$owner] client escape from $server ${e.way} (${e.note}), predicted landing ${e.landing}" +
+                (if (e.fires.size > 1) " (fires from ${e.fires})" else "") + " (gains at least ${e.gain} steps toward $progress" +
+                (if (e.need < baseNeed) {
+                    ", the spare of two charges: need ${e.need}, not $baseNeed"
+                } else if (e.need < EscapeRules.ESCAPE_MIN_GAIN) {
+                    ", walks back ${HopRules.endSteps(route, e.landing)} from the route end"
+                } else {
+                    ""
+                }) + ")",
+        )
+        val firstAt = inTick(TraversalSupport.msIntoTickAtSend())
+        val sent = if (click == null) {
+            if (escape()) 2 else 0
+        } else {
+            script.walkThenEscape(click, TraversalSupport.rollMinimap()).also { if (it >= 1) TraversalSupport.noteWalkClick(click) }
+        }
+        if (sent == 2) {
+            HopCharges.escapeSentAt = System.currentTimeMillis()
+            pending(HopExplainer.ESCAPE, server, e.landing, e.way, null, -1)
+            if (firstAt >= 0) flight.tickMs = firstAt
+            flight.noteFires(e.fires, e.landings)
+            // A free escape: the walk on at once. A same-tick turn: its click back is in this tick, so the walk on waits a tick.
+            flight.escapeWalkOnAt = EscapeRules.walkOnAt(HopCharges.escapeSentAt, inTick(TraversalSupport.msIntoTick()), click != null)
+            return null
+        }
+        if (sent == 1) {
+            println("[$owner] client escape: the walk click on $click went, Escape did not; walking on")
+            lastClick = null
+            nextClick = 0
+            return "the cast failed after its walk click"
+        }
+        println("[$owner] client escape: " + (if (click == null) "escape()" else "walkThenEscape()") + " failed at $server")
+        return CAST_FAILED
+    }
+
+    /** The walk click back of a turn: noted as this walker's click. */
+    private fun turnClick(click: Tile, now: Long): Boolean {
+        if (!TraversalSupport.walkTo(click, TraversalSupport.rollMinimap())) return false
+        TraversalSupport.noteWalkClick(click)
+        lastClick = click
+        lastClickAt = now
+        return true
+    }
+
+    /**
+     * Logs, once per arrival and after its first moments, where the player landed and the way the drawn facing points: an
+     * object's exit or a teleport leaves the player facing one way every time, which a free escape from the landing can use.
+     */
+    private fun noteArrivalFacing(server: Tile) {
+        synchronized(EscapeRules) {
+            val t = LocalNav.lastTeleportAt
+            if (t == 0L || t == EscapeRules.arrivalFacingLogged || System.currentTimeMillis() - t < EscapeRules.ARRIVAL_FACING_LOG_MS) return
+            EscapeRules.arrivalFacingLogged = t
+        }
+        val b = MovePrediction.facingBearing()
+        val snapped = HopRules.snap8(b)
+        println("[arrival] ${ArrivalWatch.lastKey ?: "teleport"}: landed at $server, facing $b" + (if (snapped != null) " ($snapped)" else ""))
+    }
+
+    /**
+     * True while a landing's hold runs and Escape, ready, would go somewhere useful from the drawn facing ([freeEscape]):
+     * the walk click waits so it does not turn the player first. The facing is read once it has settled.
+     */
+    private fun escapeFromLanding(route: List<Tile>, nearest: Int, server: Tile): Boolean {
+        if (!abilities.escape || !Ability.ESCAPE.offCdIgnoreGCD || !escapeOnBar()) return false
+        val now = System.currentTimeMillis()
+        // Locked a moment longer (a surge sent just before the landing): wait for it, within reason.
+        val readyAt = max(HopCharges.escapeLockedUntil, HopCharges.escapeSentAt + EscapeRules.ESCAPE_REPEAT_MS)
+        if (readyAt - now > EscapeRules.LANDING_LOCK_WAIT_MS) return false
+        if (route.size - nearest < HopRules.END_GATE_TILES || TraversalSupport.isMoving()) return false
+        val b = MovePrediction.facingBearing()
+        val sinceLanding = now - LocalNav.lastTeleportAt
+        val was = EscapeRules.landingBearing
+        if (b != was && (was < 0 || EscapeRules.bearingShift(b, was) > EscapeRules.LANDING_BEARING_SLACK_DEG)) {
+            EscapeRules.landingBearing = b
+            EscapeRules.landingBearingSince = now
+        }
+        if (sinceLanding < EscapeRules.LANDING_FACING_MIN_MS || now - EscapeRules.landingBearingSince < EscapeRules.LANDING_FACING_STABLE_MS) return true
+        val e = freeEscape(route, nearest, server, progressFor(route, nearest, server))
+        val go = e != null && e.clears()
+        // The landing's hold is the reaction: the escape is usable as the hold ends.
+        if (go) {
+            HopCharges.escapeUsableAt = now
+            EscapeRules.escapeLandingUntil = max(readyAt, now) + EscapeRules.LANDING_ESCAPE_GRACE_MS
+        }
+        val t = LocalNav.lastTeleportAt
+        if (t != 0L && t != EscapeRules.escapeLandingLogged) {
+            EscapeRules.escapeLandingLogged = t
+            println(
+                "[$owner] escape from the landing $server: " +
+                    (if (e == null) "no facing (drawn ${MovePrediction.facingBearing()})" else "${e.way} (${e.note}) would land ${e.landing}, +${e.gain} of ${e.need}") +
+                    if (go) ": the walk click waits for it" else ": walking on",
+            )
+        }
+        return go
+    }
+
+    /**
+     * Escape -> Dive: a free escape and the dive chained from its landing, which goes when its total gain is within
+     * [EscapeRules.ESCAPE_FIRST_MARGIN] of the best other move from here: it leaves Surge for later. While Surge is ready
+     * the pair has to beat it. Null when cast, else why not.
+     */
+    private suspend fun escapeThenDive(
+        script: Script,
+        route: List<Tile>,
+        nearest: Int,
+        server: Tile,
+        progress: RouteProgress,
+        jointPlan: HopSchedule.Joint?,
+        diveNow: HopRules.DivePick?,
+        surgeReady: Boolean,
+    ): String? {
+        val now = System.currentTimeMillis()
+        if (!escapeOnBar() || now < HopCharges.escapeLockedUntil || now - HopCharges.escapeSentAt < EscapeRules.ESCAPE_REPEAT_MS || !usableEscape()) {
+            return "escape not ready"
+        }
+        val e = freeEscape(route, nearest, server, progress)
+        if (e == null || !e.clears()) return "no free escape"
+        val land = e.landing
+        val at = HopRules.routeIndexNear(route, nearest, land)
+        val d = HopRules.pickDive(route, at, land, progress, listOf(land))
+        val dLanding = d.landing
+        if (d.aim == null || d.gain < HopRules.diveNeed(route, at, dLanding)) return "no dive from its landing"
+        val total = e.gain + d.gain
+        var alt = if (jointPlan != null && jointPlan.kind != HopSchedule.Joint.Kind.SPLIT) jointPlan.gain else 0
+        if (diveNow?.aim != null) alt = max(alt, diveNow.gain)
+        if (surgeReady) alt = max(alt, surgeGainNow(route, nearest, progress))
+        // Both reach the walk's end: the escape -> dive is as good, and keeps Surge.
+        val reachesEnd = HopRules.endSteps(route, dLanding) == 0
+        val margin = if (surgeReady) -1 else EscapeRules.ESCAPE_FIRST_MARGIN
+        if (!reachesEnd && total < alt - margin) return "escape -> dive +$total vs +$alt"
+        escapePastKept(route, nearest, land, progress, -1)?.let { return it }
+        println(
+            "[$owner] client escape from $server ${e.way} (${e.note}), predicted landing $land, then the dive from there toward ${d.aim} (lands $dLanding): " +
+                "+${e.gain} +${d.gain} = +$total steps toward $progress" + (if (reachesEnd) ", the dive onto the walk's end" else "") +
+                " (the best other move +$alt" + (if (surgeReady) ", Surge kept" else "") + ")",
+        )
+        // Same tick: the dive's clicks straight after the escape's, aimed within its reach of the escape's landing.
+        val diver = HopCharges.diveOnBar()
+        var comboAim = if (SAME_TICK_PAIRS && diver != null) HopRules.comboDiveAim(land, d) else null
+        if (comboAim != null && !ScheduleLearning.comboTrusted(ScheduleLearning.comboKey(HopExplainer.ESCAPE, land, dLanding))) comboAim = null
+        if (comboAim != null && waitForTickStart(HopExplainer.ESCAPE, SURGE_FIRST_START_MS)) {
+            return "held with its dive for the next tick's start (sent together then, they land in one tick)"
+        }
+        val firstAt = inTick(TraversalSupport.msIntoTickAtSend())
+        val sent = if (comboAim != null && diver != null) script.escapeThenDive(comboAim, diver) else if (escape()) 1 else 0
+        if (sent == 0) return CAST_FAILED
+        HopCharges.escapeSentAt = System.currentTimeMillis()
+        if (sent == 2) notePair(HopExplainer.DIVE, land, null, comboAim, dLanding, d.gain, firstAt, inTick(TraversalSupport.msIntoTick()), first = HopExplainer.ESCAPE)
+        pending(HopExplainer.ESCAPE, server, land, e.way, null, -1)
+        if (firstAt >= 0) flight.tickMs = firstAt
+        flight.noteFires(e.fires, e.landings)
+        // The dive goes from its landing, no walk click until then.
+        if (sent == 1) flight.chainAfterSurge = true
+        return null
+    }
+
+    /** The log note on a surge's need below [HopRules.SURGE_MIN_GAIN]: the spare charge's, or the walk's end. */
+    private fun needNote(need: Int, route: List<Tile>, landing: Tile): String = when {
+        need == EscapeRules.SPARE_SURGE_MIN_GAIN -> ", the spare of two charges: need $need"
+        need < HopRules.SURGE_MIN_GAIN -> ", walks back ${HopRules.endSteps(route, landing)} from the route end"
+        else -> ""
+    }
+
+    /** Escape's state for the idle-hops log; empty when Escape is off for this walk. */
+    private fun escapeState(): String {
+        if (!abilities.escape) return ""
+        if (!escapeOnBar()) return "; Escape not on the action bar"
+        if (!Ability.ESCAPE.offCdIgnoreGCD) return "; Escape cooldown ${runCatching { Ability.ESCAPE.type.cooldownMsIgnoreGCD() }.getOrDefault(0L)} ms"
+        return if (HopCharges.escapeSpent) "; Escape ready, spent flag" else "; Escape ready"
+    }
+
     /** The node this walker last stepped; the gap to the next walker's first step is the interaction's hop-free time. */
     private fun noteWalkerStep(node: TraversalNode, end: Tile?) {
         val now = System.currentTimeMillis()
         val prev = lastWalker
         val prevNode = prev?.stepNode
+        // Another node since the last walk (an object, a teleport): the Surge / Escape shared cooldown is only for the two back to back.
+        val before = node.prev
+        if (!steppedBefore && before != null && before !is ChebychevNode && before !is PathNode) {
+            HopCharges.clearSharedLock("a ${before.javaClass.simpleName} since")
+        }
         if (!steppedBefore && prev != null && prev !== this && prevNode != null) {
             Interactions.between(prevNode, node)?.let { Interactions.record(it, now - lastWalkerStepAt) }
         }
         if (!steppedBefore && abilities.any()) println("[$owner] after this walk: ${Interactions.describe(Interactions.after(node, end))}")
+        if (!steppedBefore) firstStepAt = now
         steppedBefore = true
         stepNode = node
         lastWalker = this
@@ -1145,9 +1720,13 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         progress: RouteProgress,
     ): String? {
         val now = System.currentTimeMillis()
-        val d = fires[0].direction
+        // Each tile's first way is the walk's next step out of it; a second way on the same tile is the step into it, given
+        // for a few seconds after an escape. A bend between the tiles holds the surge; the step-in way is judged by its gain.
+        val outWay = HashMap<Tile, Direction>()
+        for (f in fires) outWay.putIfAbsent(f.tile, f.direction)
+        var d = fires[0].direction
         for (f in fires) {
-            if (f.direction == d) continue
+            if (f.direction == d || outWay[f.tile] != f.direction) continue
             val why = "the walk turns from $d to ${f.direction} at ${f.tile}"
             if (now >= nextHoldLog) {
                 nextHoldLog = now + HOLD_LOG_MS
@@ -1156,24 +1735,32 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             return why
         }
         // Cast by the walker every surge fired from the server tile: that landing is the one logged; the gain is the least.
+        // With both ways on the first fire tile (after an escape) the step into it is the one predicted.
+        val out = d
+        for (f in fires) if (f.tile == fires[0].tile && f.direction != out) d = f.direction
         val landing = MovePrediction.surgeLanding(fires[0].tile, d)
         var gain = Int.MAX_VALUE
         var need = HopRules.SURGE_MIN_GAIN
         val bonus0 = comboBonus(route, nearest, landing, progress)
+        val charges = SurgeCharges.ready(SurgeCharges.Hop.SURGE)
+        var twoWays = false
         for (f in fires) {
-            val l = MovePrediction.surgeLanding(f.tile, d)
+            val stepIn = outWay[f.tile] != f.direction
+            twoWays = twoWays || stepIn
+            val l = MovePrediction.surgeLanding(f.tile, f.direction)
             val g = progress.gain(f.tile, l) + comboBonus(route, nearest, l, progress)
-            val n = HopRules.surgeNeed(route, nearest, f.tile, l)
+            val n = EscapeRules.spareNeed(HopRules.surgeNeed(route, nearest, l), SurgeCharges.Hop.SURGE, charges)
             if (g < gain) {
                 gain = g
                 need = n
             }
             if (g >= n) continue
+            val after = if (stepIn) " (the step into it, ${now - HopCharges.escapeSentAt} ms after an escape)" else ""
             if (now >= nextHoldLog) {
                 nextHoldLog = now + HOLD_LOG_MS
-                println("[$owner] surge ready, held: on the walk, facing $d from ${f.tile} it would land $l (gains $g steps toward $progress, need $n)")
+                println("[$owner] surge ready, held: on the walk, facing ${f.direction} from ${f.tile}$after it would land $l (gains $g steps toward $progress, need $n)")
             }
-            return "facing $d from ${f.tile} gains $g of $n"
+            return "facing ${f.direction} from ${f.tile}$after gains $g of $n"
         }
         keep(true, Ability.SURGE, route, nearest, landing, gain, progress)?.let { return it }
         // Planned from the server tile alone, and the tick has run past EARLY_CAST_MS since: plan again with a tick's tiles.
@@ -1181,14 +1768,14 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         println(
             "[$owner] client surge from $server on the walk to ${ServerWalk.shared.click} facing $d" +
                 (if (fires.size > 1) " (fires from ${fires[0].tile} to ${fires.last().tile})" else "") +
+                (if (twoWays) " (the step into its tile, ${now - HopCharges.escapeSentAt} ms after an escape; $out, the next step out, gains enough too)" else "") +
                 ", predicted landing $landing (gains at least $gain steps toward $progress" +
-                (if (bonus0 > 0) ", $bonus0 of them by the dive from its landing" else "") +
-                (if (need < HopRules.SURGE_MIN_GAIN) ", walks back ${HopRules.endSteps(route, landing)} from the route end" else "") + ")",
+                (if (bonus0 > 0) ", $bonus0 of them by the dive from its landing" else "") + needNote(need, route, landing) + ")",
         )
         return when (castSurge(script, route, nearest, server, landing, d, progress, bonus0, gain - bonus0)) {
             Cast.HELD -> PAIR_HELD
             Cast.SENT -> {
-                flight.noteFires(fires.map { it.tile }, fires.map { MovePrediction.surgeLanding(it.tile, d) })
+                flight.noteFires(fires.map { it.tile }, fires.map { MovePrediction.surgeLanding(it.tile, it.direction) })
                 null
             }
             Cast.FAILED -> {
@@ -1212,6 +1799,14 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         progress: RouteProgress,
     ): String? {
         val now = System.currentTimeMillis()
+        if (now < flight.surgeBackUntil) {
+            val why = "the dive just landed went right after an escape: a surge now goes back toward its take-off"
+            if (now >= nextHoldLog) {
+                nextHoldLog = now + HOLD_LOG_MS
+                println("[$owner] surge ready, held: $why")
+            }
+            return why
+        }
         var surgeWhy = "ready, no hop"
         var dir = direction
         if (dir == null) {
@@ -1237,7 +1832,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         // Judged by progress, not by closeness to the route tiles: the server often walks a parallel line beside them.
         val bonus = comboBonus(route, nearest, landing, progress)
         val gain = progress.gain(server, landing) + bonus
-        val need = HopRules.surgeNeed(route, nearest, server, landing)
+        val need = EscapeRules.spareNeed(HopRules.surgeNeed(route, nearest, landing), SurgeCharges.Hop.SURGE, SurgeCharges.ready(SurgeCharges.Hop.SURGE))
         if (gain < need) {
             if (now >= nextHoldLog) {
                 nextHoldLog = now + HOLD_LOG_MS
@@ -1248,8 +1843,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         keep(true, Ability.SURGE, route, nearest, landing, gain, progress)?.let { return it }
         println(
             "[$owner] client surge from $server facing $dir (${heading.source}), predicted landing $landing (gains $gain steps toward $progress" +
-                (if (bonus > 0) ", $bonus of them by the dive from its landing" else "") +
-                (if (need < HopRules.SURGE_MIN_GAIN) ", walks back ${HopRules.endSteps(route, landing)} from the route end" else "") + ")",
+                (if (bonus > 0) ", $bonus of them by the dive from its landing" else "") + needNote(need, route, landing) + ")",
         )
         return when (castSurge(script, route, nearest, server, landing, dir, progress, bonus, gain - bonus)) {
             Cast.SENT -> null
@@ -1268,12 +1862,13 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
      */
     private fun chainedSurge(route: List<Tile>, nearest: Int, server: Tile, landing: Tile?, progress: RouteProgress): Direction? {
         if (!abilities.surge || !surgeOnBar() || !surgeBackByLanding()) return null
+        if (System.currentTimeMillis() < HopCharges.surgeLockedUntil) return null
         if (landing == null || landing == server) return null
         val d = HopModel.facing(landing.x - server.x, landing.y - server.y) ?: return null
         val at = HopRules.routeIndexNear(route, nearest, landing)
         val surgeLanding = MovePrediction.surgeLanding(landing, d)
         val gain = progress.gain(landing, surgeLanding)
-        val need = HopRules.surgeNeed(route, at, landing, surgeLanding)
+        val need = HopRules.surgeNeed(route, at, surgeLanding)
         if (gain < need && AccelerationPlanner.active()) {
             println("[$owner] no surge chained to the dive: $d from its landing $landing would land $surgeLanding (gains $gain of $need)")
         }
@@ -1488,7 +2083,8 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         if (!abilities.any() || flight.pending || HopFlight.flying != null) return false
         val now = System.currentTimeMillis()
         if (now < hopHoldUntil || now < nextAbilityCheck) return false
-        if (abilities.surge && surgeOnBar() && usable(Ability.SURGE, surge = true)) return true
+        if (abilities.surge && surgeOnBar() && now >= HopCharges.surgeLockedUntil && usable(Ability.SURGE, surge = true)) return true
+        if (abilities.escape && escapeOnBar() && now >= HopCharges.escapeLockedUntil && usableEscape()) return true
         val diver = HopCharges.diveOnBar()
         return abilities.dive && diver != null && usable(diver, surge = false)
     }
@@ -1500,11 +2096,20 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
 
     /** [kind] was just cast: spent, its reaction delay and kept spot reset (a probe keeps its spot), its chain waits ended. */
     private fun markSpent(kind: String, probeEdge: Long) {
+        takeOffPassed = true
         jointHoldSince = 0
         comboHoldGain = 0
         jointGreedy = false
         val now = System.currentTimeMillis()
-        if (kind == HopExplainer.SURGE) {
+        val gcdEnd = EscapeRules.sharedGcdEnd(now, inTick(TraversalSupport.msIntoTick()))
+        if (kind == HopExplainer.SURGE) HopCharges.escapeLockedUntil = max(HopCharges.escapeLockedUntil, gcdEnd)
+        if (kind == HopExplainer.ESCAPE) HopCharges.surgeLockedUntil = max(HopCharges.surgeLockedUntil, gcdEnd)
+        if (kind == HopExplainer.ESCAPE) {
+            // With Double Escape the readout stays "ready" while a charge is left, as Surge's.
+            HopCharges.escapeSpent = !HopCharges.doubleEscape()
+            HopCharges.escapeSpentAt = now
+            HopCharges.escapeUsableAt = 0
+        } else if (kind == HopExplainer.SURGE) {
             HopCharges.surgeSpent = !HopCharges.doubleSurge()
             HopCharges.surgeSpentAt = now
             surgeSentAt = now
@@ -1525,13 +2130,23 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         }
     }
 
-    private fun notePair(kind: String, mid: Tile, d: Direction?, aim: Tile?, end: Tile?, gain: Int, firstAt: Long, secondAt: Long) {
+    private fun notePair(
+        kind: String,
+        mid: Tile,
+        d: Direction?,
+        aim: Tile?,
+        end: Tile?,
+        gain: Int,
+        firstAt: Long,
+        secondAt: Long,
+        first: String = if (kind == HopExplainer.SURGE) HopExplainer.DIVE else HopExplainer.SURGE,
+    ) {
         flight.notePair(kind, mid, d, aim, end, secondAt)
         val surge = kind == HopExplainer.SURGE
         markSpent(kind, -1)
         ScheduleLearning.cast(surge, gain)
         println(
-            "[$owner] client $kind sent with the " + (if (surge) "dive" else "surge") + " (combo): from its predicted landing $mid" +
+            "[$owner] client $kind sent with the $first (combo): from its predicted landing $mid" +
                 (if (surge) " facing $d" else " toward $aim") + ", predicted landing $end (gains $gain); clicks $firstAt to $secondAt ms into the tick",
         )
     }
@@ -1571,6 +2186,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         if (abilities.surge && surgeOnBar()) usable(Ability.SURGE, surge = true)
         val diver = HopCharges.diveOnBar()
         if (abilities.dive && diver != null) usable(diver, surge = false)
+        if (abilities.escape && escapeOnBar()) usableEscape()
     }
 
     private fun progressFor(route: List<Tile>, nearest: Int, server: Tile): RouteProgress {
@@ -1597,33 +2213,41 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
     private fun maybeDrinkAcceleration(route: List<Tile>, nearest: Int, server: Tile): Boolean {
         if (!abilities.accelerationPotion || flight.pending) return false
         val now = System.currentTimeMillis()
-        if (now < nextBurstCheck) return false
+        // A forced walk skips the route-end hold, the spent check and the saving floor; just after a landing it drinks standing.
+        val forced = abilities.forceAccelerationPotion
+        val landedAt = LocalNav.lastTeleportAt
+        val landing = forced && landedAt > 0 && now - landedAt < LANDING_DOSE_MS
+        if (now < nextBurstCheck && !(landing && nextBurstCheck - BURST_CHECK_MS < landedAt)) return false
         nextBurstCheck = now + BURST_CHECK_MS
         // A route that ends close by holds the dose unless the script says the walking goes on past it.
         val beyondMs = WalkOutlook.continuesMs()
-        if (route.size - nearest < BURST_MIN_ROUTE_TILES && beyondMs < AccelerationPlanner.BURST_MS) return holdBurst("the route ends within $BURST_MIN_ROUTE_TILES tiles", false)
+        if (!forced && route.size - nearest < BURST_MIN_ROUTE_TILES && beyondMs < AccelerationPlanner.BURST_MS) return holdBurst("the route ends within $BURST_MIN_ROUTE_TILES tiles", false)
         val surge = abilities.surge && surgeOnBar()
         val diver = HopCharges.diveOnBar()
         val diveOk = abilities.dive && diver != null
         if (!surge && !diveOk) return holdBurst("neither Surge nor Dive is usable from the action bar", false)
         AccelerationPlanner.notDrinkable()?.let { return holdBurst(it, false) }
-        if (!TraversalSupport.isMoving()) return holdBurst("not walking", false)
+        if (!landing && !TraversalSupport.isMoving()) return holdBurst("not walking", false)
         // The dose resets both cooldowns: drunk with one still ready, that hop is thrown away.
-        if (surge && HopCharges.cooldownLeftMs(Ability.SURGE, true) == 0L) return holdBurst("Surge is off cooldown: use it first", false)
-        if (diver != null && diveOk && HopCharges.cooldownLeftMs(diver, false) == 0L) return holdBurst("${diver.name} is off cooldown: use it first", false)
+        if (!forced && surge && HopCharges.cooldownLeftMs(Ability.SURGE, true) == 0L) return holdBurst("Surge is off cooldown: use it first", false)
+        if (!forced && diver != null && diveOk && HopCharges.cooldownLeftMs(diver, false) == 0L) return holdBurst("${diver.name} is off cooldown: use it first", false)
         val anyway = (if (surge) anywayHops(Ability.SURGE, true) else 0.0) + (if (diver != null && diveOk) anywayHops(diver, false) else 0.0)
         var bearing = heading.heading()
         if (bearing < 0) bearing = MovePrediction.bearing(server, route[min(route.size - 1, nearest + BURST_FACING_AHEAD)])
         val charges = if (surge && HopCharges.doubleSurge()) 2 else 1
         val kit = AccelerationPlanner.Kit(surge, diveOk, charges, anyway, stepLimit, beyondMs / 1000.0)
         val why = StringBuilder()
-        val e = AccelerationPlanner.evaluate(route, nearest, server, HopModel.fromBearing(bearing), kit, why) ?: return holdBurst(why.toString(), true)
+        val facing = HopModel.fromBearing(bearing)
+        val e = (if (forced) AccelerationPlanner.forced(route, nearest, server, facing, kit, why) else AccelerationPlanner.evaluate(route, nearest, server, facing, kit, why))
+            ?: return holdBurst(why.toString(), true)
         if (!AccelerationPlanner.drink()) {
             println("[$owner] Powerburst of acceleration: drink click failed at $server")
             return false
         }
         println(
-            "[$owner] drank Powerburst of acceleration at $server: projected ${e.hops} hops gaining ${e.steps} steps (${e.plan}), saves ~" +
+            "[$owner] drank Powerburst of acceleration at $server" +
+                (if (landing) " (forced by the script, ${now - landedAt} ms after the landing)" else if (forced) " (forced by the script)" else "") +
+                ": projected ${e.hops} hops gaining ${e.steps} steps (${e.plan}), saves ~" +
                 "${HopRules.fmt(e.savingS)} s (less ${HopRules.fmt(anyway)} hops that come back anyway)",
         )
         surgeUsableAt = 0
@@ -1702,7 +2326,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         // Not stepped for a while (a leg wait): hops may have been cast or on cooldown since the last look.
         if (now - nextIdleCheck > IDLE_SAMPLE_GAP_MS) hopsIdleSince = 0
         // Any hop cast since the stretch began ends it, even with an ability still ready after it.
-        if (max(HopCharges.surgeSpentAt, HopCharges.diveSpentAt) > hopsIdleSince) hopsIdleSince = 0
+        if (max(max(HopCharges.surgeSpentAt, HopCharges.diveSpentAt), HopCharges.escapeSpentAt) > hopsIdleSince) hopsIdleSince = 0
         nextIdleCheck = now + IDLE_CHECK_MS
         val diver = HopCharges.diveOnBar()
         val surgeIdle = abilities.surge && surgeOnBar() && Ability.SURGE.offCdIgnoreGCD
@@ -1717,7 +2341,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         val inAir = HopFlight.flying
         println(
             "[$owner] hops idle ${now - hopsIdleSince} ms while walking at $server: Surge ${abilityState(Ability.SURGE, true, abilities.surge, surgeOnBar(), now)}; " +
-                "${diver?.name ?: "Dive"} ${abilityState(diver, false, abilities.dive, diver != null, now)}; walk " +
+                "${diver?.name ?: "Dive"} ${abilityState(diver, false, abilities.dive, diver != null, now)}" + escapeState() + "; walk " +
                 (if (lastWalkWhy == null) "live map" else "keypoints ($lastWalkWhy)") + "; last cast check: $lastCastWhy" +
                 (if (lastCastWhyAt == 0L) "" else " (${now - lastCastWhyAt} ms ago)") +
                 (if (inAir == null) "" else "; in the air: ${inAir.kind} from ${inAir.owner}" + (if (inAir === flight) "" else " (another walker)")) +
@@ -1813,6 +2437,9 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         const val BOOSTED_DELAY_MAX_MS = 300L
         const val BURST_CHECK_MS = 1_000L
         const val BURST_LOG_MS = 5_000L
+
+        /** A forced walk drinks standing this long after a landing (a lodestone hands over ~2 s after it). */
+        const val LANDING_DOSE_MS = 5_000L
         const val HOP_HOLD_MS = 600L
         const val HOLD_LOG_MS = 3_000L
         const val FALLBACK_LOG_MS = 10_000L
@@ -1883,11 +2510,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
         private const val CAST_FAILED = "the cast failed"
         private const val DIVE_PAIR_HELD = "held with its surge for the next tick's start"
 
-        /** The order the 8 ways are tried in: the first of equal line-ups wins. */
-        private val EIGHT_WAYS = listOf(
-            Direction.WEST, Direction.SOUTH, Direction.EAST, Direction.NORTH,
-            Direction.NORTH_WEST, Direction.SOUTH_WEST, Direction.SOUTH_EAST, Direction.NORTH_EAST,
-        )
+        private val EIGHT_WAYS = EscapeRules.EIGHT_WAYS
 
         private val SURGE_KEEP = Keep()
         private val DIVE_KEEP = Keep()
@@ -1923,6 +2546,39 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
 
         private fun surgeOnBar(): Boolean = runCatching { actionbarAbilities[Ability.SURGE.type] != null }.getOrDefault(false)
 
+        private fun escapeOnBar(): Boolean = runCatching { actionbarAbilities[Ability.ESCAPE.type] != null }.getOrDefault(false)
+
+        /** The human-like reaction before a hop off cooldown is used: short and still varied during the burst. */
+        private fun reactionDelay(boosted: Boolean): Long = if (boosted) {
+            nonProfiledGaussian(BOOSTED_DELAY_MEAN_MS.toInt(), BOOSTED_DELAY_SD_MS * BOOSTED_DELAY_SD_MS).toLong().coerceIn(BOOSTED_DELAY_MIN_MS, BOOSTED_DELAY_MAX_MS)
+        } else {
+            nonProfiledGaussian(HopRules.READY_DELAY_MEAN_MS.toInt(), READY_DELAY_SD_MS * READY_DELAY_SD_MS).toLong()
+                .coerceIn(HopRules.READY_DELAY_MIN_MS, HopRules.READY_DELAY_MAX_MS)
+        }
+
+        /**
+         * [usable] for Escape: off cooldown (a charge up, with Double Escape) and past its own human-like reaction delay,
+         * drawn once per off-cooldown stretch and shared by every walk node.
+         */
+        private fun usableEscape(): Boolean {
+            val now = System.currentTimeMillis()
+            if (HopCharges.escapeSpent) {
+                if (now - HopCharges.escapeSpentAt < HopCharges.SPENT_MAX_MS && Ability.ESCAPE.offCdIgnoreGCD) return false
+                HopCharges.escapeSpent = false
+            }
+            if (!Ability.ESCAPE.offCdIgnoreGCD) {
+                HopCharges.escapeUsableAt = 0
+                return false
+            }
+            var at = HopCharges.escapeUsableAt
+            val boosted = AccelerationPlanner.active()
+            if (at == 0L || boosted && at - now > BOOSTED_DELAY_MAX_MS) {
+                at = now + reactionDelay(boosted)
+                HopCharges.escapeUsableAt = at
+            }
+            return now >= at
+        }
+
         /**
          * True once [ability] is off cooldown and has been for its human-like delay, drawn once per off-cooldown stretch.
          * A hop just sent reads spent until the readout shows its cooldown, for at most [HopCharges.SPENT_MAX_MS].
@@ -1943,13 +2599,7 @@ internal class RouteWalker(private val owner: String, abilities: ClientAbilities
             val boosted = AccelerationPlanner.active()
             // During the burst the cooldowns are 1.2 s: the reaction is short, still drawn and varied.
             if (at == 0L || boosted && at - now > BOOSTED_DELAY_MAX_MS) {
-                val delay = if (boosted) {
-                    nonProfiledGaussian(BOOSTED_DELAY_MEAN_MS.toInt(), BOOSTED_DELAY_SD_MS * BOOSTED_DELAY_SD_MS).toLong().coerceIn(BOOSTED_DELAY_MIN_MS, BOOSTED_DELAY_MAX_MS)
-                } else {
-                    nonProfiledGaussian(HopRules.READY_DELAY_MEAN_MS.toInt(), READY_DELAY_SD_MS * READY_DELAY_SD_MS).toLong()
-                        .coerceIn(HopRules.READY_DELAY_MIN_MS, HopRules.READY_DELAY_MAX_MS)
-                }
-                at = now + delay
+                at = now + reactionDelay(boosted)
                 if (surge) surgeUsableAt = at else diveUsableAt = at
             }
             return now >= at

@@ -30,9 +30,9 @@ class AbilityStepMapperTest {
     }
 
     @Test
-    fun `with the walker placing hops a planner's surge or dive is walked`() {
-        assertFalse(mapped(Step.Surge(from, to, 10), clientPlaced = true) is SurgeNode)
-        assertFalse(mapped(Step.Dive(from, to, 10), clientPlaced = true) is DiveNode)
+    fun `a chained planner's surge or dive is a surge or dive node even with the walker placing hops`() {
+        assertIs<SurgeNode>(mapped(Step.Surge(from, to, 10), clientPlaced = true))
+        assertIs<DiveNode>(mapped(Step.Dive(from, to, 10), clientPlaced = true))
     }
 
     @Test

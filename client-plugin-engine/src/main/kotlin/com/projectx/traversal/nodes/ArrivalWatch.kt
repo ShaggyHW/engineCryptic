@@ -56,6 +56,7 @@ internal object ArrivalWatch {
         val now = System.currentTimeMillis()
         if (t != 0L && t != arrivalSeen) {
             arrivalSeen = t
+            HopCharges.clearSharedLock("a landing since")
             arrivalAt = t
             arrivalTile = LocalNav.lastTeleportTile
             arrivalKey = key(node)
@@ -175,6 +176,9 @@ internal object ArrivalWatch {
                 "live ${rel(gateLiveAt)}, landing hold released ${rel(gateHoldAt)}; last gate: $last",
         )
     }
+
+    /** What sent the player to the last arrival seen, for the logs; null before one. */
+    val lastKey: String? get() = arrivalKey
 
     private fun rel(at: Long): String = if (at == 0L) "never" else "+${at - gateArrival} ms"
 

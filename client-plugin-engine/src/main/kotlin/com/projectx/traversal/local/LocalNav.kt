@@ -11,6 +11,7 @@ import com.projectx.pathfinder.StepRule
 import com.projectx.pathfinder.WalkField
 import com.projectx.pathfinder.WalkMap
 import com.projectx.traversal.hops.HopKnowledge
+import com.projectx.traversal.nodes.SurgeCharges
 import com.projectx.traversal.nodes.TraversalSupport
 import world.gregs.voidps.type.Tile
 import kotlinx.coroutines.asContextElement
@@ -62,6 +63,7 @@ object LocalNav : WalkMap({ StepRule { _, _, _, _ -> false } }) {
         lastTeleportTile = null
         newest = null
         older = null
+        multi = null
     }
 
     // ---- static opt-in (per thread, nestable) ----
@@ -136,8 +138,9 @@ object LocalNav : WalkMap({ StepRule { _, _, _, _ -> false } }) {
 
     val lastTeleportPlane: Int get() = lastTeleportTile?.plane ?: -1
 
-    /** Run from the main logic every frame, so a teleport is seen whether or not a walk is running. */
+    /** Run from the main logic every frame, so a teleport and a hop's charges are seen whether or not a walk is running. */
     internal fun tick() {
+        SurgeCharges.install()
         TraversalSupport.serverTileOrNull()?.let(::observe)
     }
 
@@ -306,6 +309,36 @@ object LocalNav : WalkMap({ StepRule { _, _, _, _ -> false } }) {
         val field = WalkField(window, from, depth, GridSearch.fill(ruleOf(snapshot), window, from.x, from.y, depth))
         older = newest
         newest = Cached(snapshot.version, field)
+        return field
+    }
+
+    private class CachedMulti(val version: Int, val ref: List<Tile>, val starts: List<Tile>, val depth: Int, val field: WalkField)
+
+    @Volatile
+    private var multi: CachedMulti? = null
+
+    /**
+     * Walking distances out to [maxDepth] steps from the nearest of [starts] (a goal area's tiles), 0 on each. Starts on
+     * another plane than the first, untrusted or off the window are left out; null when none is left. The field's
+     * [WalkField.start] is the first start kept. The last such field is reused for the same starts, depth and map.
+     */
+    fun field(starts: List<Tile>, maxDepth: Int): WalkField? {
+        if (starts.isEmpty() || !live) return null
+        val snapshot = CollisionMap.snapshot()
+        val depth = maxDepth.coerceAtLeast(1)
+        multi?.let { if (it.version == snapshot.version && it.depth >= depth && (it.ref === starts || it.starts == starts)) return it.field }
+        val plane = starts[0].plane
+        val window = window(snapshot, plane)
+        val kept = ArrayList<Int>(starts.size)
+        var first: Tile? = null
+        for (tile in starts) {
+            if (tile.plane != plane || !window.contains(tile.x, tile.y) || !trusted(snapshot, tile.x, tile.y, plane)) continue
+            kept += window.index(tile.x, tile.y)
+            if (first == null) first = tile
+        }
+        if (first == null) return null
+        val field = WalkField(window, first, depth, GridSearch.fill(ruleOf(snapshot), window, kept.toIntArray(), depth))
+        multi = CachedMulti(snapshot.version, starts, starts.toList(), depth, field)
         return field
     }
 

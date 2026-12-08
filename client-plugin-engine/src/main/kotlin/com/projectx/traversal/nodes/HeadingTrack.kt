@@ -26,6 +26,11 @@ internal class HeadingTrack {
     var lastHopAt = 0L
         private set
 
+    /** The last hop was an Escape: the player faces away from the way it moved. */
+    @Volatile
+    var lastHopReversed = false
+        private set
+
     /** Where [surgeDirection] got its answer, for the logs. */
     var source = ""
 
@@ -40,11 +45,18 @@ internal class HeadingTrack {
     @Synchronized
     fun newest(): Tile? = track.lastOrNull()?.second
 
-    /** A hop moved the player from [from] to [to]: until a walking step, a surge goes its way. */
-    fun hopLanded(from: Tile, to: Tile, direction: Direction?) {
-        lastHopBearing = HopModel.bearing(from, to)
-        lastHopDirection = direction
+    /**
+     * A hop moved the player from [from] to [to]: until a walking step, a surge goes its way; after an [escape] the
+     * player faces the other way. Returns the way the player now faces.
+     */
+    fun hopLanded(from: Tile, to: Tile, direction: Direction?, escape: Boolean = false): Direction? {
+        val bearing = HopModel.bearing(from, to)
+        lastHopBearing = if (escape) (bearing + 180.0) % 360.0 else bearing
+        val faced = if (escape) HopModel.opposite(direction) else direction
+        lastHopDirection = faced
+        lastHopReversed = escape
         lastHopAt = System.currentTimeMillis()
+        return faced
     }
 
     /** Bearing (0 N, 90 E) of the server tile's movement over the last ~0.5-2 s, else the last hop's for 1.5 s; -1 when unknown. */
@@ -69,7 +81,7 @@ internal class HeadingTrack {
 
     /** (dx, dy) of the server tile's latest change within the tracked ~2 s, or null when it did not move. */
     @Synchronized
-    private fun lastServerStep(): IntArray? {
+    fun lastServerStep(): IntArray? {
         if (track.size < 2) return null
         val newest = track.last().second
         for (i in track.indices.reversed()) {
@@ -94,7 +106,17 @@ internal class HeadingTrack {
             val ax = abs(dx)
             val ay = abs(dy)
             source = "last step $dx,$dy"
-            if (max(ax, ay) > 2) return hopFacing(HopModel.facing(dx, dy))
+            if (max(ax, ay) > HopModel.SURGE_RANGE + 1) {
+                // Longer than any hop: a teleport or an object's exit, which says nothing of the facing.
+                source += " (a teleport, not a hop)"
+                return null
+            }
+            if (max(ax, ay) > 2) {
+                val f = HopModel.facing(dx, dy)
+                val escaped = lastHopReversed && System.currentTimeMillis() - lastHopAt <= EscapeRules.ESCAPE_REVERSED_MS
+                if (escaped) source += " (an escape: facing the other way)"
+                return hopFacing(if (escaped) HopModel.opposite(f) else f)
+            }
             if (ax == 0 || ay == 0 || ax == ay) return HopModel.direction(dx.sign, dy.sign)
             source = "knight's move $dx,$dy"
             return null

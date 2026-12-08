@@ -26,7 +26,7 @@ class JavaTraversal<S : JavaStateMachineScript<S>> @JvmOverloads constructor(
     nodes: TraversalNodeList,
     finishedCondition: BooleanSupplier,
     interruptCondition: BooleanSupplier? = null,
-    noMovementTimeoutMillis: Long = 0L,
+    noMovementTimeoutMillis: Long = Traversal.NO_MOVEMENT_TIMEOUT_MILLIS,
 ) : JavaState<S> {
     internal val driver = TraversalDriver(finishedCondition.onAnyScript(), interruptCondition?.onAnyScript(), nodes, noMovementTimeoutMillis)
     private var interruptedNext: JavaState<S>? = null

@@ -319,7 +319,7 @@ internal object HopSchedule {
         val from = route[i]
         if (!p.counts(from)) return null
         val landing = MovePrediction.surgeLanding(from, d)
-        return if (p.gain(from, landing) >= HopRules.surgeNeed(route, i, from, landing)) landing else null
+        return if (p.gain(from, landing) >= HopRules.surgeNeed(route, i, landing)) landing else null
     }
 
     // ---- both ready: a same-tick combo as one move ----
@@ -382,7 +382,7 @@ internal object HopSchedule {
             if (d != null) {
                 val secondSurge = MovePrediction.surgeLanding(firstDive, d)
                 val at = landIndex(route, i, firstDive, p)
-                if (p.gain(firstDive, secondSurge) >= HopRules.surgeNeed(route, at, firstDive, secondSurge) && p.gain(from, secondSurge) > best) {
+                if (p.gain(firstDive, secondSurge) >= HopRules.surgeNeed(route, at, secondSurge) && p.gain(from, secondSurge) > best) {
                     best = p.gain(from, secondSurge)
                     end = secondSurge
                     diveFirst = true
@@ -402,7 +402,7 @@ internal object HopSchedule {
                     val g = p.gain(from, secondSurge)
                     if (g <= best) continue
                     val at = landIndex(route, i, land, p)
-                    if (p.gain(land, secondSurge) < HopRules.surgeNeed(route, at, land, secondSurge)) continue
+                    if (p.gain(land, secondSurge) < HopRules.surgeNeed(route, at, secondSurge)) continue
                     best = g
                     end = secondSurge
                     diveFirst = true
@@ -458,10 +458,11 @@ internal object HopSchedule {
     }
 
     /**
-     * The joint plan for two ready abilities, played out in order along the route: V(k, ws, wd) with Surge back in ws
+     * The joint plan for two ready abilities, played out in order along the route: V(k, ws, wd, e) with Surge back in ws
      * running steps and Dive in wd is the best of walking on, a surge or a dive when back, or the combo when both are.
      * A hop skips every spot it jumps past, so two abilities are never counted as independent. [margin] is the combo
-     * hold margin ([ScheduleLearning.comboMargin]).
+     * hold margin ([ScheduleLearning.comboMargin]). [spareSurge]: Double Surge with both charges up, so the first surge
+     * (alone or in a combo) leaves the other ready.
      */
     fun joint(
         surge: Spots,
@@ -472,17 +473,19 @@ internal object HopSchedule {
         ps: Params,
         pd: Params,
         margin: Int = max(ps.marginWalk, pd.marginWalk),
+        spareSurge: Boolean = false,
     ): Joint {
         val n = min(JOINT_MAX_HORIZON, min(c.horizon, min(surge.horizon, dive.horizon)))
         if (cycleS <= 0 || cycleD <= 0 || n < 2) return Joint(Joint.Kind.SPLIT, -1, 0, false, 0.0, 0.0, "no schedule")
         val t = JointTable(surge, dive, c, n, cycleS, cycleD, ps.base, pd.base)
         t.fill()
-        val surgeNow = if (surge.gain[0] > 0) t.surgeAt(0, 0) else Double.NEGATIVE_INFINITY
-        val diveNow = if (dive.gain[0] > 0) t.diveAt(0, 0) else Double.NEGATIVE_INFINITY
-        val comboNow = if (c.gain[0] > 0) t.comboAt(0) else Double.NEGATIVE_INFINITY
+        val e = if (spareSurge) 1 else 0
+        val surgeNow = if (surge.gain[0] > 0) t.surgeAt(0, 0, e) else Double.NEGATIVE_INFINITY
+        val diveNow = if (dive.gain[0] > 0) t.diveAt(0, 0, e) else Double.NEGATIVE_INFINITY
+        val comboNow = if (c.gain[0] > 0) t.comboAt(0, e) else Double.NEGATIVE_INFINITY
         val now = max(comboNow, max(surgeNow, diveNow))
-        val hold = t.v(1, 0, 0)
-        val ahead = t.firstCombo(1)
+        val hold = t.v(1, 0, 0, e)
+        val ahead = t.firstCombo(1, e)
         val nowWhat = when {
             now == Double.NEGATIVE_INFINITY -> "nothing"
             now == comboNow -> HopRules.fmt(now) + " (combo +" + c.gain[0] + " (" + order(c.diveFirst[0]) + "))"
@@ -492,7 +495,7 @@ internal object HopSchedule {
         val detail = "both ready: now " + nowWhat + " [combo " + fmtv(comboNow) + ", surge " + fmtv(surgeNow) +
             ", dive " + fmtv(diveNow) + "], best from +1 " + HopRules.fmt(hold) +
             (if (ahead > 0) " by a combo at +" + ahead + " +" + c.gain[ahead] + " (" + order(c.diveFirst[ahead]) + ")" else "") +
-            "; margin " + margin + ", cycles " + cycleS + "/" + cycleD
+            "; margin " + margin + ", cycles " + cycleS + "/" + cycleD + (if (spareSurge) ", 2 surge charges" else "")
         if (ahead > 0 && hold > now + margin) {
             return Joint(Joint.Kind.COMBO_AHEAD, ahead, c.gain[ahead], c.diveFirst[ahead], now, hold, detail)
         }
@@ -506,7 +509,17 @@ internal object HopSchedule {
 
     private fun fmtv(x: Double): String = if (x == Double.NEGATIVE_INFINITY) "-" else HopRules.fmt(x)
 
-    /** [joint]'s table: V over (index, surge wait, dive wait), filled backwards. */
+    /**
+     * Running steps until Double Surge's second charge can go after the first: a surge sent one tick after another
+     * plays but does not move, so two ticks.
+     */
+    const val SPARE_SURGE_STEPS = 2 * ServerWalk.TICK_STEPS
+
+    /**
+     * [joint]'s table: V(k, ws, wd, e) with e = 1 while Double Surge's second charge is still in hand, filled backwards.
+     * A surge cast on the spare charge leaves Surge back [SPARE_SURGE_STEPS] on and no spare; without it Surge is back a
+     * whole cycle on. A spent charge never comes back as a spare within the table, so this undercounts a little.
+     */
     private class JointTable(
         private val s: Spots,
         private val d: Spots,
@@ -517,74 +530,82 @@ internal object HopSchedule {
         private val bs: Int,
         private val bd: Int,
     ) {
-        private val v = DoubleArray(n * (cs + 1) * (cd + 1))
+        private val v = DoubleArray(2 * n * (cs + 1) * (cd + 1))
         private val act = ByteArray(v.size)
 
-        private fun idx(k: Int, ws: Int, wd: Int) = (k * (cs + 1) + ws) * (cd + 1) + wd
+        private fun idx(k: Int, ws: Int, wd: Int, e: Int) = ((e * n + k) * (cs + 1) + ws) * (cd + 1) + wd
 
-        /** V(k, ws, wd); past the horizon each ability's tail from when it is back. */
-        fun v(k: Int, ws: Int, wd: Int): Double {
-            if (k >= n) return tail(k + ws, s.tailEnd, cs, bs) + tail(k + wd, d.tailEnd, cd, bd)
-            return v[idx(k, min(ws, cs), min(wd, cd))]
+        /** V(k, ws, wd, e); past the horizon each ability's tail from when it is back. */
+        fun v(k: Int, ws: Int, wd: Int, e: Int): Double {
+            if (k >= n) {
+                return tail(k + ws, s.tailEnd, cs, bs) + tail(k + wd, d.tailEnd, cd, bd) +
+                    if (e > 0) tail(k + ws + SPARE_SURGE_STEPS, s.tailEnd, cs, bs) else 0.0
+            }
+            return v[idx(k, min(ws, cs), min(wd, cd), e)]
         }
 
         /** A hop cannot gain more than the stretch has left: steps past its end are not saved. */
         private fun capped(gain: Int, k: Int, tailEnd: Int) = min(gain, max(0, tailEnd - k))
 
-        fun surgeAt(k: Int, wd: Int): Double {
+        /** Surge back after a cast: soon on the spare charge, else a whole cycle. */
+        private fun surgeBack(e: Int) = if (e > 0) SPARE_SURGE_STEPS else cs
+
+        fun surgeAt(k: Int, wd: Int, e: Int): Double {
             val l = max(k + 1, s.land[k])
-            return capped(s.gain[k], k, s.tailEnd) + v(l, cs, max(0, wd - ServerWalk.TICK_STEPS))
+            return capped(s.gain[k], k, s.tailEnd) + v(l, surgeBack(e), max(0, wd - ServerWalk.TICK_STEPS), 0)
         }
 
-        fun diveAt(k: Int, ws: Int): Double {
+        fun diveAt(k: Int, ws: Int, e: Int): Double {
             val l = max(k + 1, d.land[k])
-            return capped(d.gain[k], k, d.tailEnd) + v(l, max(0, ws - ServerWalk.TICK_STEPS), cd)
+            return capped(d.gain[k], k, d.tailEnd) + v(l, max(0, ws - ServerWalk.TICK_STEPS), cd, e)
         }
 
-        fun comboAt(k: Int): Double {
+        fun comboAt(k: Int, e: Int): Double {
             val l = max(k + 1, c.land[k])
-            return capped(c.gain[k], k, min(s.tailEnd, d.tailEnd)) + COMBO_TICK_STEPS + v(l, cs, cd)
+            return capped(c.gain[k], k, min(s.tailEnd, d.tailEnd)) + COMBO_TICK_STEPS + v(l, surgeBack(e), cd, 0)
         }
 
         fun fill() {
             for (k in n - 1 downTo 0) {
-                for (ws in 0..cs) {
-                    for (wd in 0..cd) {
-                        var best = v(k + 1, max(0, ws - 1), max(0, wd - 1))
-                        var a = WALK
-                        if (k > 0 && ws == 0 && s.gain[k] > 0) {
-                            val x = surgeAt(k, wd)
-                            if (x > best) {
-                                best = x
-                                a = SURGE
+                for (e in 0..1) {
+                    for (ws in 0..cs) {
+                        for (wd in 0..cd) {
+                            var best = v(k + 1, max(0, ws - 1), max(0, wd - 1), e)
+                            var a = WALK
+                            if (k > 0 && ws == 0 && s.gain[k] > 0) {
+                                val x = surgeAt(k, wd, e)
+                                if (x > best) {
+                                    best = x
+                                    a = SURGE
+                                }
                             }
-                        }
-                        if (k > 0 && wd == 0 && d.gain[k] > 0) {
-                            val x = diveAt(k, ws)
-                            if (x > best) {
-                                best = x
-                                a = DIVE
+                            if (k > 0 && wd == 0 && d.gain[k] > 0) {
+                                val x = diveAt(k, ws, e)
+                                if (x > best) {
+                                    best = x
+                                    a = DIVE
+                                }
                             }
-                        }
-                        if (k > 0 && ws == 0 && wd == 0 && c.gain[k] > 0) {
-                            val x = comboAt(k)
-                            if (x > best) {
-                                best = x
-                                a = COMBO
+                            if (k > 0 && ws == 0 && wd == 0 && c.gain[k] > 0) {
+                                val x = comboAt(k, e)
+                                if (x > best) {
+                                    best = x
+                                    a = COMBO
+                                }
                             }
+                            val i = idx(k, ws, wd, e)
+                            v[i] = best
+                            act[i] = a
                         }
-                        val i = idx(k, ws, wd)
-                        v[i] = best
-                        act[i] = a
                     }
                 }
             }
         }
 
-        /** The index from [from] where the best plan (both back) first acts, when that act is a combo; else -1. */
-        fun firstCombo(from: Int): Int {
+        /** The index from [from] where the best plan (both back, spare [e]) first acts, when that act is a combo; else -1. */
+        fun firstCombo(from: Int, e: Int): Int {
             for (k in from until n) {
-                val a = act[idx(k, 0, 0)]
+                val a = act[idx(k, 0, 0, e)]
                 if (a == WALK) continue
                 return if (a == COMBO) k else -1
             }

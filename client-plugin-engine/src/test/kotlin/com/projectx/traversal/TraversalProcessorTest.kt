@@ -202,7 +202,9 @@ class TraversalProcessorTest {
         }
         val p = processor(list(node))
         p.process(script)
-        assertTrue(seen)
+        assertFalse(seen, "only a latched stop is seen")
+        p.core.pollConditionsNow(script)
+        assertTrue(p.stopRequested())
     }
 
     @Test

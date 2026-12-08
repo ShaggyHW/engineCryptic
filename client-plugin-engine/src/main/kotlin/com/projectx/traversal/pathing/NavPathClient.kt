@@ -5,7 +5,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.projectx.game.bootstrap.EngineThreads
 import com.projectx.script.api.localPlayer
-import com.projectx.util.nonProfiledGaussian
 import com.projectx.webwalker.WebArea
 import com.projectx.webwalker.WebPath
 import world.gregs.voidps.type.Tile
@@ -37,8 +36,7 @@ data class SurgeOpt(val enabled: Boolean, val charges: Int, val cooldownMs: Long
     }
 }
 
-/** [availableInMs]: how long until Dive is off cooldown, so the planner places the first one where it can be cast. */
-data class DiveOpt(val enabled: Boolean, val cooldownMs: Long, val availableInMs: Long = 0) {
+data class DiveOpt(val enabled: Boolean, val cooldownMs: Long) {
     companion object {
         val DISABLED = DiveOpt(false, ABILITY_COOLDOWN_MS)
     }
@@ -54,7 +52,6 @@ data class NavRequest(
     val surge: SurgeOpt = SurgeOpt.DISABLED,
     val dive: DiveOpt = DiveOpt.DISABLED,
     val seed: Int = 0,
-    val exclude: Set<NavMacro> = emptySet(),
     val onlyActions: Boolean = true,
     val returnGeometry: Boolean = false,
 ) {
@@ -71,6 +68,8 @@ data class NavRequest(
                     addProperty("value", value)
                 })
             })
+            // Without them the service would plan a gated teleport (the Disk of returning) as usable from anywhere.
+            add("originGates", OriginGates.json())
         })
         body.add("options", JsonObject().apply {
             addProperty("return_geometry", returnGeometry)
@@ -83,18 +82,9 @@ data class NavRequest(
         })
         body.add("dive", JsonObject().apply {
             addProperty("enabled", dive.enabled)
-            addProperty("available_in_ms", dive.availableInMs)
             addProperty("cooldown_ms", dive.cooldownMs)
         })
         body.addProperty("seed", if (seed > 0) seed else NavPathClient.generateSeed())
-        if (exclude.isNotEmpty()) {
-            body.add("exclude_macros", JsonArray().apply {
-                for (macro in exclude.sortedWith(compareBy({ it.kind }, { it.id }))) add(JsonObject().apply {
-                    addProperty("kind", macro.kind)
-                    addProperty("id", macro.id)
-                })
-            })
-        }
         return body
     }
 }
@@ -161,14 +151,10 @@ object NavHttp : NavTransport {
     }
 }
 
-/**
- * The client of the navpath the launcher runs on this machine. A planner still warming up (503) is asked again once or
- * twice after a short pause. Every call blocks: run it off the game thread ([executor]).
- */
+/** The client of the navpath the launcher runs on this machine. Every call blocks: run it off the game thread ([executor]). */
 class NavPathClient(
     private val transport: NavTransport,
     private val baseUrl: () -> String?,
-    private val pause: (Long) -> Unit = { Thread.sleep(it) },
     private val clock: () -> Long = System::currentTimeMillis,
     private val log: (String) -> Unit = ::println,
 ) {
@@ -278,29 +264,20 @@ class NavPathClient(
     private fun exchange(path: String, body: String?, timeoutMs: Long): Reply {
         val base = baseUrl()?.takeIf { it.isNotBlank() } ?: return Reply.Unavailable(NOT_RUNNING)
         val url = base.trimEnd('/') + path
-        var attempt = 0
-        while (true) {
-            val reply = try {
-                if (body == null) transport.get(url, timeoutMs) else transport.post(url, body, timeoutMs)
-            } catch (e: IOException) {
-                return Reply.Unavailable("$NOT_RUNNING (${e.javaClass.simpleName})")
-            } catch (e: InterruptedException) {
-                Thread.currentThread().interrupt()
-                return Reply.Rejected("interrupted")
-            } catch (e: RuntimeException) {
-                return Reply.Rejected("the request failed (${e.javaClass.simpleName})")
-            }
-            when {
-                reply.status == 503 && attempt < BUSY_RETRIES -> {
-                    attempt++
-                    pause(nonProfiledGaussian(BUSY_BACKOFF_MS, BUSY_BACKOFF_VARIANCE).toLong().coerceIn(BUSY_BACKOFF_MIN_MS, BUSY_BACKOFF_MAX_MS))
-                }
-                reply.status == 404 -> return Reply.NotFound
-                reply.status == 400 -> return Reply.Rejected("navpath refused the request: ${reply.body.take(120)}")
-                reply.status !in 200..299 -> return Reply.Rejected("navpath answered HTTP ${reply.status}")
-                reply.body.isBlank() -> return Reply.Rejected("navpath answered with nothing")
-                else -> return Reply.Ok(reply.body)
-            }
+        val reply = try {
+            if (body == null) transport.get(url, timeoutMs) else transport.post(url, body, timeoutMs)
+        } catch (e: IOException) {
+            return Reply.Unavailable("$NOT_RUNNING (${e.javaClass.simpleName})")
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return Reply.Rejected("interrupted")
+        }
+        return when {
+            reply.status == 404 -> Reply.NotFound
+            reply.status == 400 -> Reply.Rejected("navpath refused the request: ${reply.body.take(120)}")
+            reply.status !in 200..299 -> Reply.Rejected("navpath answered HTTP ${reply.status}")
+            reply.body.isBlank() -> Reply.Rejected("navpath answered with nothing")
+            else -> Reply.Ok(reply.body)
         }
     }
 
@@ -317,12 +294,7 @@ class NavPathClient(
     companion object {
         const val ROUTE_PATH = "/route"
         const val AREA_PATH = "/route_area"
-        const val BUSY_RETRIES = 2
         const val NOT_RUNNING = "navpath isn't running on this machine; start the Project X launcher"
-        private const val BUSY_BACKOFF_MS = 250
-        private const val BUSY_BACKOFF_VARIANCE = 80 * 80
-        private const val BUSY_BACKOFF_MIN_MS = 100L
-        private const val BUSY_BACKOFF_MAX_MS = 600L
         private const val LOG_REPEAT_MS = 30_000L
 
         /** The launcher's navpath on this machine. */

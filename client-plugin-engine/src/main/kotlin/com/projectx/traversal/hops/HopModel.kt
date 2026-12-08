@@ -33,6 +33,9 @@ internal object HopModel {
     const val SURGE_RANGE = 10
     const val DIVE_RANGE = 10
 
+    /** Escape's reach: straight back from the way the player faces. */
+    const val ESCAPE_RANGE = 7
+
     /** The greedy walk from [from] to [target]: [target] when reached, null when a step has no legal choice. */
     fun greedy(rule: StepRule, from: Tile, target: Tile, path: MutableList<Tile>? = null): Tile? {
         if (from.plane != target.plane) return null
@@ -76,6 +79,10 @@ internal object HopModel {
 
     fun surge(rule: StepRule, from: Tile, direction: Direction, path: MutableList<Tile>? = null): Tile =
         ray(rule, from, direction, SURGE_RANGE, path)
+
+    /** Escape moving the player [way]: the player faces the opposite way, and keeps facing it on landing. */
+    fun escape(rule: StepRule, from: Tile, way: Direction, path: MutableList<Tile>? = null): Tile =
+        ray(rule, from, way, ESCAPE_RANGE, path)
 
     /**
      * A dive clicked on [aim]: within reach the greedy walk to it, null when refused ("You can't dive through

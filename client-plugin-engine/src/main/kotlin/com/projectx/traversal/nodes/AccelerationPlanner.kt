@@ -59,6 +59,9 @@ internal object AccelerationPlanner {
     const val TILES_PER_SECOND = HopRules.TILES_PER_SECOND
     const val MIN_SAVING_S = 12.0
 
+    /** Keeps a forced dose off a re-walk of a few tiles: a forced walk is not weighed further. */
+    const val FORCED_MIN_HOPS = 2
+
     /** Wait when a point this far along the route (route tiles) would save [BETTER_AHEAD] times more. */
     val LOOK_AHEAD = intArrayOf(10, 20, 30, 45)
     const val BETTER_AHEAD = 1.25
@@ -124,6 +127,17 @@ internal object AccelerationPlanner {
             }
         }
         return here
+    }
+
+    /**
+     * The decision on a forced walk ([ClientAbilities.forceAccelerationPotion]): the estimate from where the player
+     * stands when it projects [FORCED_MIN_HOPS] hops, whatever they save.
+     */
+    fun forced(route: List<Tile>, nearest: Int, server: Tile, facing: Direction?, kit: Kit, why: StringBuilder): Estimate? {
+        val here = simulate(route, nearest, server, facing, kit)
+        if (here.hops >= FORCED_MIN_HOPS) return here
+        why.append("forced, but ").append(here.hops).append(" hops here (").append(planOf(here)).append("), need ").append(FORCED_MIN_HOPS)
+        return null
     }
 
     /** The way the step into [walk]`[j]` goes; null for the first tile. */
@@ -244,11 +258,12 @@ internal object AccelerationPlanner {
             } else {
                 if (t < surgeHeldUntil) return null
                 from = here
-                d = if (walkIdx > 0) stepInto(walk, walkIdx) else entry
+                // 952-4: the walk's next step out of the tile, the step into it at the walk's end (ServerWalk.facingOn).
+                d = if (walkIdx + 1 < walk.size) stepInto(walk, walkIdx + 1) else if (walkIdx > 0) stepInto(walk, walkIdx) else entry
             }
             if (d == null) return null
             val l = MovePrediction.surgeLanding(from, d)
-            return if (ahead.gain(from, l) >= HopRules.surgeNeed(route, at, from, l)) Hop(true, from, l) else null
+            return if (ahead.gain(from, l) >= HopRules.surgeNeed(route, at, l)) Hop(true, from, l) else null
         }
 
         /** Fires from the server tile or the 2 walk tiles after it. */
@@ -298,7 +313,7 @@ internal object AccelerationPlanner {
         private fun chains(landing: Tile, d: Direction): Boolean {
             val i = HopRules.routeIndexNear(route, at, landing)
             val s = MovePrediction.surgeLanding(landing, d)
-            return gauge().gain(landing, s) >= HopRules.surgeNeed(route, i, landing, s)
+            return gauge().gain(landing, s) >= HopRules.surgeNeed(route, i, s)
         }
 
         /** [root], or the old measure from where the replay has got to when there is none. */
