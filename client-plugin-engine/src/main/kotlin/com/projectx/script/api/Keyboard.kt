@@ -35,6 +35,7 @@ suspend fun Script.typeText(text: String): Boolean {
 }
 
 private suspend fun Script.strike(stroke: Keystroke) {
+    println("PRESSED SYNTHETIC key ${stroke.key} char ${stroke.char}")
     if (stroke.shift) {
         ActionInput.keyDown(Keystroke.SHIFT)
         delay(KeyTiming.modifierLeadMillis())

@@ -1018,13 +1018,17 @@ fun isDialogOpen(): Boolean {
 
 @JvmSynthetic
 suspend fun Script.clickKey(key: Int) {
+    println("PRESSED SYNTHETIC key $key")
     ActionInput.keyDown(key)
     delay(22, 15)
     ActionInput.keyUp(key)
 }
 
 fun keyDown(key: Char) = Key.forChar(key)?.let { keyDown(it) }
-fun keyDown(key: Key) = ActionInput.keyDown(key.native)
+fun keyDown(key: Key) {
+    println("PRESSED SYNTHETIC key ${key.native} down")
+    ActionInput.keyDown(key.native)
+}
 
 fun keyUp(key: Char) = Key.forChar(key)?.let { keyUp(it) }
 fun keyUp(key: Key) = ActionInput.keyUp(key.native)

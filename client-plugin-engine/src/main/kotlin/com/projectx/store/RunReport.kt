@@ -51,7 +51,7 @@ internal data class RunReport(
 
         private val STAMP = Regex("""^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})] ?""")
         private val STAMP_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
-        private val ENGINE_LINE = Regex("""^(FIRED SYNTHETIC|Refreshing AFK|\[(DoAction|Scripts|instances|store|Engine|pathfinder|Cache)]|\s)""")
+        private val ENGINE_LINE = Regex("""^(FIRED SYNTHETIC|SKIPPED SYNTHETIC|PRESSED SYNTHETIC|RAN CS2 |Refreshing AFK|\[(DoAction|Scripts|instances|store|Engine|pathfinder|Cache)]|\s)""")
         private val TAG = Regex("""^\[[^\]]{1,40}]:?\s*""")
 
         fun source(store: Boolean) = if (store) "store" else "local"

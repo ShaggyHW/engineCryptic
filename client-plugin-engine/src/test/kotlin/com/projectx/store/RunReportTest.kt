@@ -98,6 +98,9 @@ class RunReportTest {
         val lines = listOf(
             "[2026-11-04 12:00:02.100] [LividFarm] Out of runes - stopping.",
             "[2026-11-04 12:00:02.150] FIRED SYNTHETIC click at 100,200",
+            "[2026-11-04 12:00:02.152] SKIPPED SYNTHETIC DIALOGUE 720:41 slot -1: not on screen",
+            "[2026-11-04 12:00:02.154] PRESSED SYNTHETIC key 27 char 27",
+            "[2026-11-04 12:00:02.156] RAN CS2 12778[9, 0]",
             "[2026-11-04 12:00:02.160] [Scripts] Stopped Livid Farm (LividFarm)",
             "[2026-11-04 12:00:02.170] LividFarm stopped.",
         )
