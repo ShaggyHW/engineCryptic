@@ -366,6 +366,62 @@
         "verified_build": "952-4-vulkan"
       }
     },
+    "OScriptHookRequest": {
+      "SCRIPT_ID": {
+        "value": "0x4",
+        "confidence": "HIGH",
+        "note": "Read as the clientscript id by ExecuteHookInner and copied by the request's copy constructor.",
+        "verified_build": "952-4-vulkan"
+      },
+      "ARGS_BEGIN": {
+        "value": "0x10",
+        "confidence": "HIGH",
+        "note": "Argument fixed_vector begin; ExecuteHookInner walks begin..end in 0x20-byte entries.",
+        "verified_build": "952-4-vulkan"
+      },
+      "ARGS_END": {
+        "value": "0x18",
+        "confidence": "HIGH",
+        "note": "Argument fixed_vector end.",
+        "verified_build": "952-4-vulkan"
+      },
+      "ARGS_CAPACITY": {
+        "value": "0x20",
+        "confidence": "HIGH",
+        "note": "Argument fixed_vector capacity; the copy constructor sets it to the end of its inline buffer.",
+        "verified_build": "952-4-vulkan"
+      },
+      "ARGS_POOL": {
+        "value": "0x30",
+        "confidence": "HIGH",
+        "note": "Argument fixed_vector pool pointer; the copy constructor points it at its own inline buffer.",
+        "verified_build": "952-4-vulkan"
+      },
+      "INLINE_ARGS": {
+        "value": "0x38",
+        "confidence": "HIGH",
+        "note": "Inline argument buffer, six 0x20-byte entries up to 0xf8, where the copy constructor places copied arguments.",
+        "verified_build": "952-4-vulkan"
+      },
+      "EVENT_OPBASE": {
+        "value": "0x180",
+        "confidence": "HIGH",
+        "note": "Event op-base string (EASTL, 0x18); ExecuteHookInner substitutes it for the matching argument sentinel.",
+        "verified_build": "952-4-vulkan"
+      },
+      "EVENT_TEXT": {
+        "value": "0x198",
+        "confidence": "HIGH",
+        "note": "Event text string (EASTL, 0x18), read the same way as the op base.",
+        "verified_build": "952-4-vulkan"
+      },
+      "SIZE": {
+        "value": "0x1b0",
+        "confidence": "HIGH",
+        "note": "Request size: the last member is the event text string ending here; the deferred-run copy reads up to it.",
+        "verified_build": "952-4-vulkan"
+      }
+    },
     "OMiniMenuAction": {
       "ACTION_VTABLE": {
         "value": "0x0",

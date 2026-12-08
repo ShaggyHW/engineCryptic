@@ -555,13 +555,13 @@ object ActionTools {
         server.addTool(
             name = "execute_cs2_script",
             description = """
-                **WRITE OPERATION.** Purpose: Queue a CS2 client script for execution on the next game tick via `CS2Executor.executeScript`. Up to 20 arguments are accepted (int / long / string; >6 are staged in a side buffer). Returns the post-enqueue queue depth and the captured ScriptRunner heap pointer.
+                **WRITE OPERATION.** Purpose: Queue a CS2 client script for execution on the next game tick via `CS2Executor.executeScript`. Up to 6 arguments are accepted (int / long / string). Returns the post-enqueue queue depth and the captured ScriptRunner heap pointer.
                 || Returns: JSON envelope with: ok, queued, script_id, args (echo of typed args), pending_count, script_runner_addr, called.
                 || Inputs: `script_id` (required int). `args` (optional array of either bare primitives [numbers + strings] OR `{type:"int"|"long"|"string", value: ...}` typed objects to disambiguate int vs long).
                 || Use cases: "Run quest script 75 with quest_id=4", "Execute a dialog continuation script", "Trigger a varbit update via its CS2 setter script".
                 || Related tools: get_cs2_script (read the source first), cs2_executor_status (check if the executor is ready), get_varbit / get_varp (verify aftermath).
                 || Return values: pass `want_result: true` to run synchronously and marshal back the values the script leaves on its operand stacks as `result.{ints,longs,strings}` (in push order). Without it, the run is fire-and-forget (queued).
-                || Pitfalls: Requires CS2Executor.isReady() (ScriptRunner captured). Args > 20 are rejected. Strings are SSO-truncated at 22 bytes. Long-running scripts exceeding 1,000,000 steps are killed by the engine.
+                || Pitfalls: Requires CS2Executor.isReady() (ScriptRunner captured). More than 6 args, or a string over 23 characters or outside windows-1252, is rejected. Long-running scripts exceeding 1,000,000 steps are killed by the engine.
             """.trimIndent().replace("\n", " "),
             inputSchema = ToolSchema(
                 properties = buildJsonObject {
@@ -603,13 +603,14 @@ object ActionTools {
                     }
                     coerced.add(v)
                 }
-                if (coerced.size > 20) throw BadRequest("max 20 args; got ${coerced.size}")
+                if (coerced.size > CS2Executor.MAX_ARGS) throw BadRequest("max ${CS2Executor.MAX_ARGS} args; got ${coerced.size}")
+                coerced.forEachIndexed { idx, a -> if (a is String) CS2Executor.stringArgProblem(a)?.let { throw BadRequest("arg[$idx]: $it") } }
                 if (!CS2Executor.isReady()) throw EngineState("CS2Executor not ready - ScriptRunner pointer not yet captured")
 
                 val wantResult = args["want_result"]?.jsonPrimitive?.booleanOrNull == true
                 if (wantResult) {
                     val result = CS2Executor.executeScriptForResultSync(scriptId, coerced)
-                        ?: throw EngineState("ScriptRunner not captured / no state recorded")
+                        ?: throw EngineState("ScriptRunner not captured, or the client deferred the script so its stacks could not be read")
                     put("ok", true)
                     put("script_id", scriptId)
                     put("called", "CS2Executor.executeScriptForResultSync($scriptId, ${coerced.size} args)")

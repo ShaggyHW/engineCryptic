@@ -4,31 +4,18 @@ import com.projectx.game.memory.NativeAccess
 import com.projectx.game.memory.NativeAccess.toFunctionHandle
 import com.projectx.game.memory.SafeNativeAccess
 import com.projectx.game.nxt.OFunctions
+import com.projectx.game.nxt.OScriptHookRequest
 import java.lang.foreign.Arena
 import java.lang.foreign.FunctionDescriptor
 import java.lang.foreign.MemorySegment
 import java.lang.foreign.ValueLayout.*
 import java.lang.invoke.MethodHandle
+import java.nio.charset.Charset
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 
 object CS2Executor {
-    private object HookContext {
-        const val SCRIPT_ID = 0x00L
-        const val ARGS_START = 0x08L
-        const val ARGS_END = 0x10L
-        const val ARGS_CAPACITY = 0x18L
-        const val INLINE_ARGS = 0x30L
-        const val INLINE_ARGS_END = 0xF0L
-        const val EVENT_OPBASE = 0x138L
-        const val EVENT_OPBASE_SSO = 0x14FL
-        const val EVENT_TEXT = 0x158L
-        const val EVENT_TEXT_SSO = 0x16FL
-        const val MAX_STEPS = 0x170L
-        const val SIZE = 0x178L
-    }
-
     private object Arg {
         const val SIZE = 0x20L
         const val TYPE_OFFSET = 0x18L
@@ -123,13 +110,13 @@ object CS2Executor {
         if (sizeByte and 0x80 == 0) {
             val len = 23 - sizeByte
             if (len <= 0) return ""
-            return buildString { for (i in 0 until len) append((slot.get(JAVA_BYTE, i.toLong()).toInt() and 0xFF).toChar()) }
+            return String(slot.asSlice(0, len.toLong()).toArray(JAVA_BYTE), GAME_CHARSET)
         }
         val ptr = slot.get(JAVA_LONG_UNALIGNED, 0L)
         val size = slot.get(JAVA_LONG_UNALIGNED, 0x08L)
         if (ptr == 0L || size !in 1..8192) return ""
         val data = SafeNativeAccess.snapshotInto(ptr, size) ?: return ""
-        return buildString { for (i in 0 until size.toInt()) append((data.get(JAVA_BYTE, i.toLong()).toInt() and 0xFF).toChar()) }
+        return String(data.asSlice(0, size).toArray(JAVA_BYTE), GAME_CHARSET)
     }
 
     /** Result of a script run: the values left on each operand stack, in push order. */
@@ -140,8 +127,30 @@ object CS2Executor {
         override fun toString() = "Cs2Result(ints=${ints.toList()}, longs=${longs.toList()}, strings=$strings)"
     }
 
+    /** The most arguments a clientscript call takes: the interpreter's inline argument buffer holds no more. */
+    const val MAX_ARGS = 6
+
+    /** The longest string argument, in characters: the client keeps each one in its inline 24-byte string. */
+    const val MAX_STRING_CHARS = 23
+
+    private val GAME_CHARSET: Charset = Charset.forName("windows-1252")
+
+    /** Why [value] can't be a clientscript string argument, or null when it can. */
+    fun stringArgProblem(value: String): String? = when {
+        value.length > MAX_STRING_CHARS -> "${value.length} characters; the limit is $MAX_STRING_CHARS"
+        !GAME_CHARSET.newEncoder().canEncode(value) -> "a character outside windows-1252"
+        else -> null
+    }
+
+    private fun checkArgs(scriptId: Int, args: List<Any>) {
+        require(args.size <= MAX_ARGS) { "Clientscript $scriptId takes at most $MAX_ARGS arguments, got ${args.size}" }
+        args.forEachIndexed { index, arg ->
+            if (arg is Number || arg is Boolean) return@forEachIndexed
+            stringArgProblem(arg.toString())?.let { throw IllegalArgumentException("Clientscript $scriptId string argument $index: $it") }
+        }
+    }
+
     private const val SSO_EMPTY_MARKER: Byte = 0x17
-    private const val MAX_INLINE_ARGS = 6
     private const val DEFAULT_MAX_STEPS = 1_000_000
 
     @Volatile
@@ -168,11 +177,12 @@ object CS2Executor {
 
     /**
      * Fired from [com.projectx.game.hooks.impl.ScriptRunnerCapture] on every ExecuteScript call.
-     * Captures the live ScriptRunner once, and — while a result run is in flight — records the
+     * Follows the ScriptRunner the client is running scripts on, and — while a result run is in flight — records the
      * outermost script's state pointer so its return stacks can be read after it completes.
      */
     fun onExecuteScript(scriptRunner: MemorySegment, state: MemorySegment) {
-        if (scriptRunnerPtr.address() == 0L && scriptRunner.address() != 0L) {
+        // The client can replace its runner; one captured at injection and kept would send every later call nowhere.
+        if (scriptRunner.address() != 0L && scriptRunner.address() != scriptRunnerPtr.address()) {
             scriptRunnerPtr = scriptRunner.reinterpret(Long.MAX_VALUE)
         }
         if (capturingResult && recordedState.address() == 0L && state.address() != 0L) {
@@ -180,9 +190,14 @@ object CS2Executor {
         }
     }
 
-    /** Queue a CS2 script for execution on the next game tick. Thread-safe. */
+    /**
+     * Queue a CS2 script for execution on the next game tick. Thread-safe. Throws [IllegalArgumentException] for more
+     * than [MAX_ARGS] arguments or a string [stringArgProblem] refuses, rather than running it on a clipped list.
+     */
     fun executeScript(scriptId: Int, vararg args: Any) {
-        pendingScripts.offer(CS2Request(scriptId, args.toList()))
+        val list = args.toList()
+        checkArgs(scriptId, list)
+        pendingScripts.offer(CS2Request(scriptId, list))
     }
 
     /** Process queued scripts on the game thread. Called from the ClientMainLogic hook. */
@@ -211,12 +226,14 @@ object CS2Executor {
     /**
      * Execute [scriptId] and return the values it leaves on the operand stacks. Thread-safe: the run
      * is queued and performed on the game thread; the caller blocks up to [timeoutMs] for the result.
-     * Returns null if the ScriptRunner isn't captured yet or the run times out. Must NOT be called
+     * Returns null if the ScriptRunner isn't captured yet, the run times out, or the client deferred the script
+     * instead of running it where its stacks could be read. Must NOT be called
      * from the game thread (it would deadlock waiting on its own tick).
      */
     fun executeScriptForResult(scriptId: Int, args: List<Any>, timeoutMs: Long = 2000): Cs2Result? {
+        checkArgs(scriptId, args)
         if (scriptRunnerPtr.address() == 0L) return null
-        val future = CompletableFuture<Cs2Result>()
+        val future = CompletableFuture<Cs2Result?>()
         pendingScripts.offer(CS2Request(scriptId, args, future))
         return try {
             future.get(timeoutMs, TimeUnit.MILLISECONDS)
@@ -229,9 +246,10 @@ object CS2Executor {
      * Queue [scriptId] and return the future its result completes on the next game tick, without waiting;
      * null when the ScriptRunner isn't captured yet. Safe from any thread, the game thread included.
      */
-    fun queueForResult(scriptId: Int, args: List<Any>): CompletableFuture<Cs2Result>? {
+    fun queueForResult(scriptId: Int, args: List<Any>): CompletableFuture<Cs2Result?>? {
+        checkArgs(scriptId, args)
         if (scriptRunnerPtr.address() == 0L) return null
-        return CompletableFuture<Cs2Result>().also { pendingScripts.offer(CS2Request(scriptId, args, it)) }
+        return CompletableFuture<Cs2Result?>().also { pendingScripts.offer(CS2Request(scriptId, args, it)) }
     }
 
     /**
@@ -240,12 +258,13 @@ object CS2Executor {
      * drain that completes the queue can't run while the game thread is blocked here.
      */
     fun executeScriptForResultSync(scriptId: Int, args: List<Any>): Cs2Result? {
+        checkArgs(scriptId, args)
         if (scriptRunnerPtr.address() == 0L) return null
         return executeForResultInternal(scriptId, args)
     }
 
-    /** Runs the script with result-capture armed, then reads the recorded state's stacks. */
-    private fun executeForResultInternal(scriptId: Int, args: List<Any>): Cs2Result {
+    /** Runs the script with result-capture armed, then reads the recorded state's stacks; null when the client deferred it. */
+    private fun executeForResultInternal(scriptId: Int, args: List<Any>): Cs2Result? {
         recordedState = MemorySegment.NULL
         capturingResult = true
         try {
@@ -256,8 +275,8 @@ object CS2Executor {
         return readResults()
     }
 
-    private fun readResults(): Cs2Result {
-        if (recordedState.address() == 0L) return Cs2Result(IntArray(0), LongArray(0), emptyList())
+    private fun readResults(): Cs2Result? {
+        if (recordedState.address() == 0L) return null
         return readStacks(recordedState)
     }
 
@@ -279,6 +298,7 @@ object CS2Executor {
 
     /** Execute a script immediately (must be on the game thread). */
     private fun executeScriptInternal(scriptId: Int, args: List<Any>) {
+        println("RAN CS2 $scriptId$args")
         Arena.ofConfined().use { arena ->
             val ctx = buildHookContext(arena, scriptId, args)
             executeHookInner.invoke(scriptRunnerPtr, ctx, DEFAULT_MAX_STEPS)
@@ -286,41 +306,20 @@ object CS2Executor {
     }
 
     private fun buildHookContext(arena: Arena, scriptId: Int, args: List<Any>): MemorySegment {
-        val ctx = arena.allocate(HookContext.SIZE)
+        val ctx = arena.allocate(OScriptHookRequest.SIZE)
         ctx.fill(0)
-        ctx.set(JAVA_INT, HookContext.SCRIPT_ID, scriptId)
+        ctx.set(JAVA_INT, OScriptHookRequest.SCRIPT_ID, scriptId)
 
-        // Stage arguments. Up to MAX_INLINE_ARGS fit in the context's inline buffer; beyond that we
-        // allocate a separate arena segment and point the arg vector at it. ExecuteHookInner reads
-        // args_start..args_end regardless of where they live, and the confined arena keeps the
-        // external storage alive through the native call.
-        val argCount = args.size
-        val argBase: MemorySegment
-        val argsStartAddr: Long
-        val argsCapacityAddr: Long
-        if (argCount <= MAX_INLINE_ARGS) {
-            argBase = ctx
-            argsStartAddr = ctx.address() + HookContext.INLINE_ARGS
-            argsCapacityAddr = ctx.address() + HookContext.INLINE_ARGS_END
-            for (i in 0 until argCount) writeArgument(ctx, HookContext.INLINE_ARGS + i * Arg.SIZE, args[i])
-        } else {
-            argBase = arena.allocate(argCount.toLong() * Arg.SIZE)
-            argBase.fill(0)
-            argsStartAddr = argBase.address()
-            argsCapacityAddr = argsStartAddr + argCount * Arg.SIZE
-            for (i in 0 until argCount) writeArgument(argBase, i.toLong() * Arg.SIZE, args[i])
-        }
-        val argsEndAddr = argsStartAddr + argCount * Arg.SIZE
+        val inlineArgs = OScriptHookRequest.INLINE_ARGS
+        args.forEachIndexed { i, arg -> writeArgument(ctx, inlineArgs + i * Arg.SIZE, arg) }
+        val argsAddr = ctx.address() + inlineArgs
+        ctx.set(JAVA_LONG, OScriptHookRequest.ARGS_BEGIN, argsAddr)
+        ctx.set(JAVA_LONG, OScriptHookRequest.ARGS_END, argsAddr + args.size * Arg.SIZE)
+        ctx.set(JAVA_LONG, OScriptHookRequest.ARGS_CAPACITY, argsAddr + MAX_ARGS * Arg.SIZE)
+        ctx.set(JAVA_LONG, OScriptHookRequest.ARGS_POOL, argsAddr)
 
-        ctx.set(JAVA_LONG, HookContext.ARGS_START, argsStartAddr)
-        ctx.set(JAVA_LONG, HookContext.ARGS_END, argsEndAddr)
-        ctx.set(JAVA_LONG, HookContext.ARGS_CAPACITY, argsCapacityAddr)
-
-        ctx.set(JAVA_BYTE, HookContext.EVENT_OPBASE_SSO, SSO_EMPTY_MARKER)
-        ctx.set(JAVA_BYTE, HookContext.EVENT_TEXT_SSO, SSO_EMPTY_MARKER)
-
-        ctx.set(JAVA_INT, HookContext.MAX_STEPS, DEFAULT_MAX_STEPS)
-
+        ctx.set(JAVA_BYTE, OScriptHookRequest.EVENT_OPBASE + MAX_STRING_CHARS, SSO_EMPTY_MARKER)
+        ctx.set(JAVA_BYTE, OScriptHookRequest.EVENT_TEXT + MAX_STRING_CHARS, SSO_EMPTY_MARKER)
         return ctx
     }
 
@@ -338,6 +337,10 @@ object CS2Executor {
                 writeStringArgument(ctx, offset, value)
                 ctx.set(JAVA_BYTE, offset + Arg.TYPE_OFFSET, Arg.TYPE_STRING)
             }
+            is Boolean -> {
+                ctx.set(JAVA_INT, offset, if (value) 1 else 0)
+                ctx.set(JAVA_BYTE, offset + Arg.TYPE_OFFSET, Arg.TYPE_INT)
+            }
             is Number -> {
                 if (value.toLong() > Int.MAX_VALUE || value.toLong() < Int.MIN_VALUE) {
                     ctx.set(JAVA_LONG, offset, value.toLong())
@@ -354,27 +357,12 @@ object CS2Executor {
         }
     }
 
-    /** Write a string argument using EASTL SSO format (<= 22 chars inline, marker at offset 0x17). */
+    /** An EASTL inline string: the bytes, a terminator while there's room, and the spare capacity in the last byte. */
     private fun writeStringArgument(ctx: MemorySegment, offset: Long, value: String) {
-        val bytes = value.toByteArray(Charsets.UTF_8)
-        val maxSsoLen = 22
-
-        if (bytes.size <= maxSsoLen) {
-            for (i in bytes.indices) {
-                ctx.set(JAVA_BYTE, offset + i, bytes[i])
-            }
-            if (bytes.size < maxSsoLen) {
-                ctx.set(JAVA_BYTE, offset + bytes.size, 0)
-            }
-            val ssoMarker = (0x17 - bytes.size).toByte()
-            ctx.set(JAVA_BYTE, offset + 0x17, ssoMarker)
-        } else {
-            println("[CS2Executor] Warning: String argument truncated to $maxSsoLen bytes")
-            for (i in 0 until maxSsoLen) {
-                ctx.set(JAVA_BYTE, offset + i, bytes[i])
-            }
-            ctx.set(JAVA_BYTE, offset + 0x17, 0)
-        }
+        val bytes = value.toByteArray(GAME_CHARSET)
+        bytes.forEachIndexed { i, byte -> ctx.set(JAVA_BYTE, offset + i, byte) }
+        if (bytes.size < MAX_STRING_CHARS) ctx.set(JAVA_BYTE, offset + bytes.size, 0)
+        ctx.set(JAVA_BYTE, offset + MAX_STRING_CHARS, (MAX_STRING_CHARS - bytes.size).toByte())
     }
 
     fun isReady(): Boolean = scriptRunnerPtr.address() != 0L
@@ -384,6 +372,6 @@ object CS2Executor {
     private data class CS2Request(
         val scriptId: Int,
         val args: List<Any>,
-        val result: CompletableFuture<Cs2Result>? = null
+        val result: CompletableFuture<Cs2Result?>? = null
     )
 }
