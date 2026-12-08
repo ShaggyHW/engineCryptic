@@ -57,6 +57,8 @@ private const val ROUTES_COMPARED = 3
 private const val BANK_ARRIVE_DISTANCE = 4
 private const val BANK_REACH = 15
 private const val ACROSS_COUNTER = 4
+// A walk to within ACROSS_COUNTER - 1 tiles can stop diagonally, a little past ACROSS_COUNTER as the crow flies.
+private const val AFTER_COUNTER_WALK = ACROSS_COUNTER + 1
 private const val FIRST_BANK_SIDE_OP = 8
 
 /** The params holding an item's own bank-side options, in the order the bank's backpack offers them. */
@@ -132,7 +134,9 @@ private suspend fun Script.clickBankInReach(): Boolean {
     if (openClosestBank(checkReachable = true, range = BANK_REACH) || openClosestBank(range = ACROSS_COUNTER)) return true
     val counter = BankReach.closestBankTile(BANK_REACH) ?: return false
     if (!webWalk(counter, ACROSS_COUNTER - 1).isSuccess) return false
-    return openClosestBank(range = ACROSS_COUNTER)
+    // The walk ends once its last step is clicked, before the player has taken it.
+    delayUntil(gaussian(2400L, 90_000L)) { BankReach.closestBankTile(AFTER_COUNTER_WALK) != null }
+    return openClosestBank(range = AFTER_COUNTER_WALK)
 }
 
 /**
