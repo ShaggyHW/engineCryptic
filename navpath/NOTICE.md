@@ -3,7 +3,7 @@
 The route planner the web walker plans on. The launcher runs one copy per machine on localhost.
 
 The source is ShaggyHW's navpathService (https://github.com/ShaggyHW/navpathService), vendored at
-commit 2d4f35591627aa7f87baac33ba0b636e99a27832 (2026-12-04). The upstream repository has no licence;
+commit 353ee4a74f9c5e8487fe95426df5c0699b297882 (2026-12-08). The upstream repository has no licence;
 we build it, ship it to players and keep its source here, in this public repository, with its author's permission.
 
 Our changes on top of upstream:
